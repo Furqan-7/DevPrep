@@ -23,7 +23,7 @@ const STARS = (() => {
 
 export function SpaceBackdrop({ fixed = true }: { fixed?: boolean }) {
   return (
-    <div aria-hidden="true" className={`pointer-events-none ${fixed ? "fixed" : "absolute"} inset-0 -z-10 overflow-hidden bg-[#09090d]`}>
+    <div aria-hidden="true" className={`pointer-events-none ${fixed ? "fixed" : "absolute"} inset-0 -z-10 overflow-hidden bg-[#08080a]`}>
       <svg className="absolute inset-0 h-full w-full">
         {STARS.map((s, i) => (
           <circle
@@ -38,15 +38,15 @@ export function SpaceBackdrop({ fixed = true }: { fixed?: boolean }) {
           />
         ))}
       </svg>
-      {/* violet atmosphere, strongest at the centre of the horizon */}
-      <div className="absolute bottom-[-30vh] left-1/2 h-[90vh] w-[110vw] -translate-x-1/2 bg-[radial-gradient(ellipse_42%_46%_at_50%_64%,rgba(150,120,255,0.5),rgba(98,76,224,0.26)_38%,rgba(48,36,130,0.1)_62%,rgba(9,9,13,0)_80%)]" />
+      {/* blue atmosphere (the dashboard accent), strongest at the centre of the horizon */}
+      <div className="absolute bottom-[-30vh] left-1/2 h-[90vh] w-[110vw] -translate-x-1/2 bg-[radial-gradient(ellipse_42%_46%_at_50%_64%,rgba(77,124,255,0.42),rgba(45,85,210,0.22)_38%,rgba(25,45,120,0.08)_62%,rgba(8,8,10,0)_80%)]" />
       {/* the planet: a very large circle whose top edge forms the horizon */}
-      <div className="absolute left-1/2 top-[calc(100%-min(14.5vh,130px))] h-[448vw] w-[448vw] -translate-x-1/2 rounded-full bg-[#09090d] shadow-[0_-16px_80px_8px_rgba(176,150,255,0.22)]" />
+      <div className="absolute left-1/2 top-[calc(100%-min(14.5vh,130px))] h-[448vw] w-[448vw] -translate-x-1/2 rounded-full bg-[#08080a] shadow-[0_-16px_80px_8px_rgba(120,160,255,0.2)]" />
       {/* lit rim, brightest at the centre and fading toward the screen edges */}
-      <div className="absolute left-1/2 top-[calc(100%-min(14.5vh,130px))] h-[448vw] w-[448vw] -translate-x-1/2 rounded-full shadow-[inset_0_3px_3px_#fff,inset_0_7px_18px_rgba(235,228,255,0.8)] [mask-image:radial-gradient(ellipse_14%_5%_at_50%_0%,#000_25%,rgba(0,0,0,0.3)_100%)]" />
-      {/* light cresting the horizon: a wide lavender halo and a small white hot spot */}
-      <div className="absolute left-1/2 top-[calc(100%-min(14.5vh,130px)-150px)] h-[220px] w-[64vw] -translate-x-1/2 bg-[radial-gradient(ellipse_50%_50%_at_50%_68%,rgba(200,180,255,0.42),rgba(150,125,255,0.16)_50%,rgba(9,9,13,0)_75%)]" />
-      <div className="absolute left-1/2 top-[calc(100%-min(14.5vh,130px)-62px)] h-[124px] w-[34vw] -translate-x-1/2 bg-[radial-gradient(ellipse_50%_50%_at_50%_50%,rgba(255,252,255,0.62),rgba(220,205,255,0.26)_42%,rgba(9,9,13,0)_72%)] blur-[2px]" />
+      <div className="absolute left-1/2 top-[calc(100%-min(14.5vh,130px))] h-[448vw] w-[448vw] -translate-x-1/2 rounded-full shadow-[inset_0_3px_3px_#fff,inset_0_7px_18px_rgba(220,232,255,0.8)] [mask-image:radial-gradient(ellipse_14%_5%_at_50%_0%,#000_25%,rgba(0,0,0,0.3)_100%)]" />
+      {/* light cresting the horizon: a wide cool-blue halo and a small white hot spot */}
+      <div className="absolute left-1/2 top-[calc(100%-min(14.5vh,130px)-150px)] h-[220px] w-[64vw] -translate-x-1/2 bg-[radial-gradient(ellipse_50%_50%_at_50%_68%,rgba(170,195,255,0.4),rgba(77,124,255,0.15)_50%,rgba(8,8,10,0)_75%)]" />
+      <div className="absolute left-1/2 top-[calc(100%-min(14.5vh,130px)-62px)] h-[124px] w-[34vw] -translate-x-1/2 bg-[radial-gradient(ellipse_50%_50%_at_50%_50%,rgba(255,255,255,0.62),rgba(205,220,255,0.26)_42%,rgba(8,8,10,0)_72%)] blur-[2px]" />
     </div>
   );
 }

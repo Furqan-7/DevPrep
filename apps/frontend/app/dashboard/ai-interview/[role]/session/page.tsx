@@ -457,20 +457,20 @@ export default function InterviewSessionPage() {
             <p className="m-0 mt-0.5 text-[12.5px] text-white/45">{note}</p>
           </div>
           {state === "done" ? (
-            <span className="flex items-center gap-1.5 text-[13px] text-[#9fe0b7]">
+            <span className="flex items-center gap-1.5 text-[13px] text-[#6ee7b7]">
               <Check size={14} aria-hidden="true" /> Allowed
             </span>
           ) : (
             <button
               type="button"
               onClick={() => requestPermission(kind)}
-              className="h-[34px] cursor-pointer rounded-[9px] px-3.5 text-[13px] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)] transition-shadow hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.32)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#a27ce9]"
+              className="h-[34px] cursor-pointer rounded-[9px] px-3.5 text-[13px] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)] transition-shadow hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.32)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#4d7cff]"
             >
               {state === "blocked" ? "Try again" : `Allow ${kind}`}
             </button>
           )}
           {state === "blocked" && message ? (
-            <p role="alert" className="col-start-2 col-end-4 m-0 text-[12.5px] text-[#ffb4b4]">
+            <p role="alert" className="col-start-2 col-end-4 m-0 text-[12.5px] text-[#fecaca]">
               {message}
             </p>
           ) : null}
@@ -479,7 +479,7 @@ export default function InterviewSessionPage() {
     };
 
     return (
-      <div className="relative isolate min-h-dvh font-sans text-[#f0f0f0] antialiased selection:bg-[#a27ce9]/30">
+      <div className="relative isolate min-h-dvh font-sans text-[#f0f0f0] antialiased selection:bg-[#4d7cff]/30">
         <SpaceBackdrop fixed={false} />
         <header className="mx-auto flex max-w-[1444px] items-center justify-between px-5 pt-7 sm:px-8">
           <Logo />
@@ -517,7 +517,7 @@ export default function InterviewSessionPage() {
               type="button"
               disabled={!micReady}
               onClick={handleStartInterview}
-              className="mt-6 flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#f0f0f0] text-[14px] font-bold uppercase tracking-[0.04em] text-[#0a0a0a] transition-colors hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a27ce9] disabled:cursor-not-allowed disabled:bg-white/[0.08] disabled:text-white/35"
+              className="mt-6 flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#f0f0f0] text-[14px] font-bold uppercase tracking-[0.04em] text-[#0a0a0a] transition-colors hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4d7cff] disabled:cursor-not-allowed disabled:bg-white/[0.08] disabled:text-white/35"
               style={mono}
             >
               <Mic size={16} aria-hidden="true" /> Start interview
@@ -528,7 +528,7 @@ export default function InterviewSessionPage() {
           </section>
 
           <aside>
-            <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-[16px] bg-[#0d0c11]/80 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
+            <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-[16px] bg-[#0f0f11]/80 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
               <ViewfinderCorners />
               {cameraPermission === "done" && (
                 <video ref={videoRef} autoPlay muted playsInline className={`absolute inset-0 h-full w-full scale-x-[-1] object-cover ${cameraLiveSetup ? "opacity-100" : "opacity-0"}`} />
@@ -539,12 +539,12 @@ export default function InterviewSessionPage() {
                   {cameraPermission === "blocked" ? "Camera blocked" : "Camera is off"}
                 </div>
               )}
-              <span className="absolute bottom-3.5 left-3.5 flex h-8 items-center gap-2 rounded-full bg-[#0d0c11]/80 px-3 text-[12.5px] text-white/80 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] backdrop-blur-sm">
-                <span className={`h-2 w-2 rounded-full ${cameraLiveSetup ? "bg-[#22e06b]" : "bg-white/30"}`} />
+              <span className="absolute bottom-3.5 left-3.5 flex h-8 items-center gap-2 rounded-full bg-[#0f0f11]/80 px-3 text-[12.5px] text-white/80 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] backdrop-blur-sm">
+                <span className={`h-2 w-2 rounded-full ${cameraLiveSetup ? "bg-[#34d399]" : "bg-white/30"}`} />
                 Camera preview
               </span>
             </div>
-            <div className="mt-3.5 rounded-[14px] bg-[#0d0c11]/80 px-4 py-3.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
+            <div className="mt-3.5 rounded-[14px] bg-[#0f0f11]/80 px-4 py-3.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
               <div className="mb-2.5 flex justify-between text-[12.5px] text-white/45">
                 <span>Mic level</span>
                 <span>{micReady ? "Say hello" : "Off"}</span>
@@ -558,7 +558,7 @@ export default function InterviewSessionPage() {
                 aria-valuenow={Math.round(micLevel * 100)}
               >
                 {Array.from({ length: segments }, (_, i) => (
-                  <span key={i} className={`rounded-[2px] ${micReady && i < lit ? "bg-[#a27ce9]" : "bg-white/[0.08]"}`} />
+                  <span key={i} className={`rounded-[2px] ${micReady && i < lit ? "bg-[#4d7cff]" : "bg-white/[0.08]"}`} />
                 ))}
               </div>
             </div>
@@ -573,7 +573,7 @@ export default function InterviewSessionPage() {
   if (phase === "done") {
     const asked = data.questions.length;
     return (
-      <div className="relative isolate min-h-dvh font-sans text-[#f0f0f0] antialiased selection:bg-[#a27ce9]/30">
+      <div className="relative isolate min-h-dvh font-sans text-[#f0f0f0] antialiased selection:bg-[#4d7cff]/30">
         <SpaceBackdrop fixed={false} />
         <header className="mx-auto flex max-w-[1444px] items-center justify-between px-5 pt-7 sm:px-8">
           <Logo />
@@ -613,7 +613,7 @@ export default function InterviewSessionPage() {
                 <li key={i} className="grid grid-cols-[36px_1fr_auto] items-start border-b border-white/[0.08] py-3 text-[14.5px] text-white/80">
                   <span className="pt-0.5 text-[12px] tabular-nums text-white/30">{i ? String(i).padStart(2, "0") : "In"}</span>
                   <span>{q}</span>
-                  {answered.has(i) ? <Check size={14} className="mt-1 text-[#9fe0b7]" aria-label="Answered" /> : <span className="text-[12px] text-white/30">Skipped</span>}
+                  {answered.has(i) ? <Check size={14} className="mt-1 text-[#6ee7b7]" aria-label="Answered" /> : <span className="text-[12px] text-white/30">Skipped</span>}
                 </li>
               ))}
             </ol>
@@ -660,7 +660,7 @@ export default function InterviewSessionPage() {
 
   return (
     <TooltipProvider>
-      <div className="relative isolate h-[100dvh] overflow-hidden font-sans text-[#f0f0f0] antialiased selection:bg-[#a27ce9]/30" data-theme="dark">
+      <div className="relative isolate h-[100dvh] overflow-hidden font-sans text-[#f0f0f0] antialiased selection:bg-[#4d7cff]/30" data-theme="dark">
         <SpaceBackdrop />
 
         {/* The desktop layout is drawn at the reference size (1855×848) and zoomed to fit the window,
@@ -672,7 +672,7 @@ export default function InterviewSessionPage() {
             <div className="mt-5 flex items-center justify-between gap-6 lg:mt-9">
               <div className="flex min-w-0 items-center gap-3 lg:w-[280px] lg:shrink-0 lg:justify-between">
                 <span className="flex min-w-0 items-center gap-3">
-                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#22e06b]" />
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#34d399]" />
                   <span className="truncate text-[15px]">{data.title}</span>
                 </span>
                 <span aria-hidden="true" className="hidden h-5 w-px bg-white/20 lg:block" />
@@ -681,13 +681,13 @@ export default function InterviewSessionPage() {
                 {topicTabs.map((item) => (
                   <div key={item} className="w-[166px] text-center">
                     <p className="m-0 truncate text-[15px] text-[#f0f0f0]">{item}</p>
-                    <span aria-hidden="true" className="mt-2.5 block h-[5px] rounded-full bg-[#a27ce9]" />
+                    <span aria-hidden="true" className="mt-2.5 block h-[5px] rounded-full bg-[#4d7cff]" />
                   </div>
                 ))}
               </nav>
               <div className="flex shrink-0 items-center justify-between lg:w-[254px] lg:pr-[22px]">
                 <span aria-hidden="true" className="hidden h-5 w-px bg-white/20 lg:block" />
-                <div className="flex h-12 shrink-0 items-center gap-3 rounded-full bg-[#16151a] px-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]" role="timer" aria-label="Elapsed time">
+                <div className="flex h-12 shrink-0 items-center gap-3 rounded-full bg-[#141416] px-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]" role="timer" aria-label="Elapsed time">
                   <Clock3 size={20} aria-hidden="true" />
                   <span className="text-[18px] font-semibold tabular-nums tracking-[0.02em]">{formatTime(elapsed)}</span>
                 </div>
@@ -697,7 +697,7 @@ export default function InterviewSessionPage() {
               {topicTabs.map((item) => (
                 <div key={item} className="shrink-0">
                   <p className="m-0 whitespace-nowrap text-[13px] text-white/85">{item}</p>
-                  <span aria-hidden="true" className="mt-1.5 block h-1 rounded-full bg-[#a27ce9]" />
+                  <span aria-hidden="true" className="mt-1.5 block h-1 rounded-full bg-[#4d7cff]" />
                 </div>
               ))}
             </nav>
@@ -708,7 +708,7 @@ export default function InterviewSessionPage() {
             {/* LEFT – mic + camera */}
             <section aria-label="Your microphone and camera" className="flex min-h-0 flex-col">
               <div className="flex items-center gap-3">
-                {isMuted ? <MicOff size={20} className="text-[#da4228]" aria-hidden="true" /> : <Mic size={20} className="text-[#da4228]" aria-hidden="true" />}
+                {isMuted ? <MicOff size={20} className="text-[#f87171]" aria-hidden="true" /> : <Mic size={20} className="text-[#f87171]" aria-hidden="true" />}
                 <p className="m-0 text-[15px]">{isMuted ? "Mic muted" : "Mic active"}</p>
                 <div className="ml-auto flex items-center gap-4">
                   <Tooltip>
@@ -727,7 +727,7 @@ export default function InterviewSessionPage() {
                   </Tooltip>
                   <div className="flex h-[22px] items-end gap-[3px]" aria-hidden="true">
                     {[9, 12, 15, 18, 22].map((h, i) => (
-                      <span key={i} style={{ height: h }} className={`w-[5px] rounded-full transition-colors duration-150 ${i < litBars ? "bg-[#a27ce9]" : "bg-[#a27ce9]/20"}`} />
+                      <span key={i} style={{ height: h }} className={`w-[5px] rounded-full transition-colors duration-150 ${i < litBars ? "bg-[#4d7cff]" : "bg-[#4d7cff]/20"}`} />
                     ))}
                   </div>
                   <DropdownMenu>
@@ -751,8 +751,8 @@ export default function InterviewSessionPage() {
                 </div>
               </div>
 
-              <span className="mt-5 hidden w-fit items-center gap-2.5 rounded-full bg-[#0d0c11] px-4 py-2 text-[15px] shadow-[inset_0_0_0_1px_#29282b] lg:mt-7 lg:flex">
-                <span className={`h-2.5 w-2.5 rounded-full ${cameraLive ? "bg-[#22e06b]" : "bg-white/30"}`} />
+              <span className="mt-5 hidden w-fit items-center gap-2.5 rounded-full bg-[#0f0f11] px-4 py-2 text-[15px] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] lg:mt-7 lg:flex">
+                <span className={`h-2.5 w-2.5 rounded-full ${cameraLive ? "bg-[#34d399]" : "bg-white/30"}`} />
                 Camera preview
               </span>
 
@@ -779,7 +779,7 @@ export default function InterviewSessionPage() {
                 <ZaraAvatar speaking={aiSpeaking} />
                 <div>
                   <p className="m-0 text-[15.5px] font-semibold">DevPrep Interviewer</p>
-                  <p aria-live="polite" className="m-0 text-[14.5px] text-[#b597f0]">
+                  <p aria-live="polite" className="m-0 text-[14.5px] text-[#8fb0ff]">
                     {statusText}
                   </p>
                 </div>
@@ -801,7 +801,7 @@ export default function InterviewSessionPage() {
                 )}
                 {userIsSpeaking && !transcript && (
                   <div className="flex justify-end">
-                    <div className="flex items-center gap-1.5 rounded-[16px] bg-[#5934d3] px-5 py-4" aria-label="You are speaking">
+                    <div className="flex items-center gap-1.5 rounded-[16px] bg-[#3d6bf0] px-5 py-4" aria-label="You are speaking">
                       {[0, 1, 2].map((dot) => (
                         <motion.span
                           key={dot}
@@ -820,7 +820,7 @@ export default function InterviewSessionPage() {
                         key={dot}
                         animate={{ opacity: [0.3, 1, 0.3] }}
                         transition={{ repeat: Infinity, duration: 0.9, delay: dot * 0.15 }}
-                        className="h-1.5 w-1.5 rounded-full bg-[#b597f0]"
+                        className="h-1.5 w-1.5 rounded-full bg-[#8fb0ff]"
                       />
                     ))}
                   </div>
@@ -828,9 +828,9 @@ export default function InterviewSessionPage() {
               </div>
 
               {(error || realtimeError) && (
-                <Alert variant="destructive" className="mb-3 flex-shrink-0 rounded-[12px] border-[rgba(255,120,120,0.25)] bg-[rgba(255,90,90,0.08)] py-3 text-[13px]">
+                <Alert variant="destructive" className="mb-3 flex-shrink-0 rounded-[12px] border-[rgba(248,113,113,0.25)] bg-[rgba(248,113,113,0.08)] py-3 text-[13px]">
                   <CircleAlert />
-                  <AlertDescription className="text-[#ffb4b4]">{error || realtimeError}</AlertDescription>
+                  <AlertDescription className="text-[#fecaca]">{error || realtimeError}</AlertDescription>
                 </Alert>
               )}
 
@@ -841,18 +841,18 @@ export default function InterviewSessionPage() {
                 </Button>
                 <Popover open={helpOpen} onOpenChange={setHelpOpen}>
                   <PopoverTrigger asChild>
-                    <Button variant="outline" className={`${PILL} border-white/[0.22] bg-[#09090d]/60 text-[#f0f0f0] hover:border-white/40 hover:bg-[#09090d]/60`} style={mono}>
+                    <Button variant="outline" className={`${PILL} border-white/[0.22] bg-[#08080a]/60 text-[#f0f0f0] hover:border-white/40 hover:bg-[#08080a]/60`} style={mono}>
                       Having problem
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent data-theme="dark" style={portalZoom} side="top" align="end" className="w-[340px] rounded-[16px] border-white/10 bg-[#16151a] p-5 font-sans">
+                  <PopoverContent data-theme="dark" style={portalZoom} side="top" align="end" className="w-[340px] rounded-[16px] border-white/10 bg-[#141416] p-5 font-sans">
                     <p className="m-0 mb-3 text-[13px] font-medium">Troubleshooting</p>
                     <ul className="m-0 list-disc space-y-2 pl-4 text-[13px] leading-relaxed text-white/80">
                       <li>Allow microphone access from the lock icon in your address bar.</li>
                       <li>Pause for about a second when you finish. Zara replies once you stop speaking.</li>
                       <li>Use headphones if Zara&apos;s voice is being picked up by your mic.</li>
                     </ul>
-                    <Button variant="link" size="sm" className="mt-4 h-auto p-0 text-[13px] text-[#b597f0] has-[>svg]:px-0" onClick={() => window.location.reload()}>
+                    <Button variant="link" size="sm" className="mt-4 h-auto p-0 text-[13px] text-[#8fb0ff] has-[>svg]:px-0" onClick={() => window.location.reload()}>
                       <RotateCcw className="size-[13px]" /> Reload session
                     </Button>
                   </PopoverContent>
@@ -888,13 +888,13 @@ function Logo() {
 function ZaraAvatar({ speaking = false }: { speaking?: boolean }) {
   return (
     <motion.div
-      animate={speaking ? { boxShadow: ["0 0 0 0 rgba(162,124,233,0)", "0 0 0 6px rgba(162,124,233,0.22)", "0 0 0 0 rgba(162,124,233,0)"] } : { boxShadow: "0 0 0 0 rgba(162,124,233,0)" }}
+      animate={speaking ? { boxShadow: ["0 0 0 0 rgba(77,124,255,0)", "0 0 0 6px rgba(77,124,255,0.25)", "0 0 0 0 rgba(77,124,255,0)"] } : { boxShadow: "0 0 0 0 rgba(77,124,255,0)" }}
       transition={{ repeat: speaking ? Infinity : 0, duration: 1.6 }}
       className="shrink-0 rounded-full motion-reduce:!shadow-none"
     >
       <Avatar className="size-[52px]">
-        <AvatarFallback className="bg-[#26262a] text-[22px] font-bold leading-none text-[#f0f0f0]">
-          D<span className="text-[#a968e4]">.</span>
+        <AvatarFallback className="bg-[#1c1c1f] text-[22px] font-bold leading-none text-[#f0f0f0]">
+          D<span className="text-[#4d7cff]">.</span>
         </AvatarFallback>
       </Avatar>
     </motion.div>
@@ -925,7 +925,7 @@ function AiMessage({ text, timestamp }: { text: string; timestamp: string }) {
 function UserMessage({ text, timestamp }: { text: string; timestamp: string }) {
   return (
     <div className="flex justify-end">
-      <div className="max-w-[85%] rounded-[16px] bg-[#5934d3] px-[18px] py-3 text-white">
+      <div className="max-w-[85%] rounded-[16px] bg-[#3d6bf0] px-[18px] py-3 text-white">
         <p className="m-0 text-[14px] leading-[1.45]">{text}</p>
         <p className="m-0 mt-1 text-[13px] text-white/85">{timestamp}</p>
       </div>
