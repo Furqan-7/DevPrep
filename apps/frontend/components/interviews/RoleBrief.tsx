@@ -287,7 +287,7 @@ export function RoleBrief({ slug }: { slug: string }) {
         </div>
 
         {/* ── setup panel ── */}
-        <motion.aside initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.1, ease }} className="lg:sticky lg:top-[72px] lg:self-start">
+        <motion.aside initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.1, ease }} className="order-first lg:order-none lg:sticky lg:top-[72px] lg:self-start">
           <div className="rounded-2xl border border-white/[0.08] bg-card p-5">
             <h2 className="m-0 text-[17px] font-semibold tracking-[-0.025em] text-white">Set up your interview</h2>
             <p className="m-0 mt-1 text-[12.5px] text-white/45">Choose a level, tailor it if you like, then start.</p>

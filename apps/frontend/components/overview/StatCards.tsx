@@ -108,8 +108,8 @@ export function StatCards({ insights }: { insights: Insights }) {
             <span className={cn("grid size-6 shrink-0 place-items-center rounded-md", s.tone)}>
               <s.icon className="size-3.5" />
             </span>
-            <span className="truncate text-[13px] text-white/60">{s.label}</span>
-            <span className="ml-auto">
+            <span className="min-w-0 text-[13px] leading-tight text-white/60">{s.label}</span>
+            <span className="ml-auto hidden sm:inline-flex">
               <InfoTip>{s.hint}</InfoTip>
             </span>
           </div>

@@ -85,6 +85,7 @@ export function RecentInterviews({ sessions, limit = 5, delay }: { sessions: Ses
       delay={delay}
       title="Recent interviews"
       aside={
+        sessions.length ? (
         <>
           <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
             <TabsList className="h-7 bg-white/[0.04] p-0.5">
@@ -103,6 +104,7 @@ export function RecentInterviews({ sessions, limit = 5, delay }: { sessions: Ses
             View all
           </Link>
         </>
+        ) : null
       }
     >
       {shown.length ? (
