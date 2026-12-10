@@ -5,6 +5,7 @@ import { z } from "zod";
 import { answerDelivery, sessionDelivery } from "../services/delivery.service";
 import { evaluateAttempt, evaluateSession, type AnswerEvaluation } from "../services/evaluation.service";
 import { forgetSession, TOTAL_QUESTIONS } from "../services/interview-engine.service";
+import { deleteInterviews } from "../services/cleanup.service";
 
 /**
  * Post-interview feedback: the session report (per-answer rubric feedback plus an
@@ -60,6 +61,8 @@ function serialize(session: LoadedSession) {
         role: session.role,
         difficulty: session.difficulty,
         status: session.status,
+        // order of the question being asked; an unfinished interview resumes here
+        currentQues: session.currentQues,
         createdAt: session.createdAt,
         tailored: { resume: !!session.resume, job: !!session.jobDescription },
         shareToken: session.shareToken,
@@ -146,6 +149,22 @@ export const getSession = async (req: Request, res: Response) => {
     } catch (err: any) {
         console.error("[getSession]", err?.message ?? err);
         return res.status(500).json({ success: false, message: "Couldn't load this interview." });
+    }
+};
+
+/* ───────── DELETE /sessions/:id ───────── */
+
+/** Deletes one of the user's interviews, with its answers, retries and report. */
+export const deleteSession = async (req: Request, res: Response) => {
+    const id = idParam(req);
+    if (!id) return res.status(400).json({ success: false, message: "Invalid session id." });
+    try {
+        const count = await deleteInterviews({ id, userId: userIdOf(res) });
+        if (!count) return res.status(404).json({ success: false, message: "Interview not found." });
+        return res.json({ success: true });
+    } catch (err: any) {
+        console.error("[deleteSession]", err?.message ?? err);
+        return res.status(500).json({ success: false, message: "Couldn't delete this interview." });
     }
 };
 

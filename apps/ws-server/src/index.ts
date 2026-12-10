@@ -213,7 +213,9 @@ wss.on("connection", (client) => {
                     const reg = activeSessionRegistry.get(sessId);
                     if (reg) reg.hasSpokenQuestion1 = true;
 
-                    const greeting = `Hi, I'm Zara, your AI interviewer at DevPrep. ${parsedMessage.firstQuestion}`;
+                    const greeting = parsedMessage.resumed === true
+                        ? `Welcome back. Let's pick up where we left off. ${parsedMessage.firstQuestion}`
+                        : `Hi, I'm Zara, your AI interviewer at DevPrep. ${parsedMessage.firstQuestion}`;
                     console.log(`[ws-server] Delivering authoritative Question 1: "${greeting}"`);
 
                     session.isSpeaking = true;

@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Ellipsis, FileChartColumn, Mic, RotateCcw } from "lucide-react";
+import { Mic } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { formatDate, levelLabel, roleTitle, type SessionSummary } from "@/lib/interview/report";
+import { canResume, formatDate, levelLabel, resumeHref, roleTitle, type SessionSummary } from "@/lib/interview/report";
+import { SessionActions } from "@/components/report/SessionActions";
 import { cn } from "@/lib/utils";
 import { Card, scoreColor } from "@/components/app/kit";
 
@@ -26,10 +26,10 @@ const initials = (title: string) =>
     .map((w) => w[0])
     .join("");
 
-export function SessionRow({ s }: { s: SessionSummary }) {
+export function SessionRow({ s, onDeleted }: { s: SessionSummary; onDeleted: (id: number) => void }) {
   const st = status(s);
   const title = roleTitle(s.role);
-  const href = `/dashboard/reports/${s.id}`;
+  const href = canResume(s) ? resumeHref(s) : `/dashboard/reports/${s.id}`;
   return (
     <li className="group flex items-center gap-3 px-5 py-3 transition-colors hover:bg-white/[0.02]">
       <span
@@ -52,30 +52,12 @@ export function SessionRow({ s }: { s: SessionSummary }) {
       <span className="w-9 text-right text-[14px] font-semibold tabular-nums" style={{ color: s.overallScore !== null ? scoreColor(s.overallScore) : "rgba(255,255,255,0.25)" }}>
         {s.overallScore ?? "—"}
       </span>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${title}`} className="text-white/40 hover:text-white">
-            <Ellipsis />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-[190px] border-white/10">
-          <DropdownMenuItem asChild>
-            <Link href={href}>
-              <FileChartColumn /> Open report
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild>
-            <Link href={`/dashboard/ai-interview/${s.role}`}>
-              <RotateCcw /> Practise this role
-            </Link>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <SessionActions s={s} onDeleted={onDeleted} />
     </li>
   );
 }
 
-export function RecentInterviews({ sessions, limit = 5, delay }: { sessions: SessionSummary[]; limit?: number; delay?: number }) {
+export function RecentInterviews({ sessions, limit = 5, delay, onDeleted }: { sessions: SessionSummary[]; limit?: number; delay?: number; onDeleted: (id: number) => void }) {
   const [filter, setFilter] = useState<Filter>("all");
   const filtered = sessions.filter((s) => (filter === "all" ? true : filter === "scored" ? s.overallScore !== null : s.overallScore === null));
   const shown = filtered.slice(0, limit);
@@ -110,7 +92,7 @@ export function RecentInterviews({ sessions, limit = 5, delay }: { sessions: Ses
       {shown.length ? (
         <ul className="m-0 list-none divide-y divide-white/[0.05] p-0 pb-2">
           {shown.map((s) => (
-            <SessionRow key={s.id} s={s} />
+            <SessionRow key={s.id} s={s} onDeleted={onDeleted} />
           ))}
         </ul>
       ) : (

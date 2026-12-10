@@ -129,7 +129,7 @@ export function RoleBrief({ slug }: { slug: string }) {
           level,
         }),
       );
-      router.push(`${here}/session`);
+      router.push(`${here}/session?session=${data.sessionId}`);
     } catch (err) {
       const e = err as { response?: { status?: number; data?: { message?: string } } };
       const status = e.response?.status;

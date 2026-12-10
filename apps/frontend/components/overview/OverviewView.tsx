@@ -14,6 +14,7 @@ import { motion } from "motion/react";
 import { EmptyState, panel } from "@/components/app/AppPage";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Toaster } from "@/components/ui/sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAccount } from "@/hooks/useAccount";
 import { ApiError, signInHref } from "@/lib/api";
@@ -67,6 +68,12 @@ export function OverviewView() {
     setRefreshing(false);
   };
 
+  // drop the row right away, then refresh the numbers it counted towards
+  const onDeleted = (id: number) => {
+    setData((d) => (d ? { ...d, sessions: d.sessions.filter((s) => s.id !== id) } : d));
+    void load(true);
+  };
+
   const retry = async () => {
     setRefreshing(true);
     setError("");
@@ -90,6 +97,7 @@ export function OverviewView() {
 
   return (
     <main className="mx-auto max-w-[1400px] px-4 pb-16 pt-6 sm:px-6 lg:px-8">
+      <Toaster position="bottom-center" />
       <Tabs defaultValue="summary" className="gap-0">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
@@ -149,10 +157,10 @@ export function OverviewView() {
         ) : (
           <>
             <TabsContent value="summary" className="mt-6">
-              <Summary insights={data.insights} sessions={data.sessions} account={account} />
+              <Summary insights={data.insights} sessions={data.sessions} account={account} onDeleted={onDeleted} />
             </TabsContent>
             <TabsContent value="interviews" className="mt-6">
-              <RecentInterviews sessions={data.sessions} limit={50} />
+              <RecentInterviews sessions={data.sessions} limit={50} onDeleted={onDeleted} />
             </TabsContent>
             <TabsContent value="activity" className="mt-6">
               <Activity insights={data.insights} />
@@ -164,7 +172,17 @@ export function OverviewView() {
   );
 }
 
-function Summary({ insights, sessions, account }: { insights: Insights; sessions: SessionSummary[]; account: ReturnType<typeof useAccount>["account"] }) {
+function Summary({
+  insights,
+  sessions,
+  account,
+  onDeleted,
+}: {
+  insights: Insights;
+  sessions: SessionSummary[];
+  account: ReturnType<typeof useAccount>["account"];
+  onDeleted: (id: number) => void;
+}) {
   const { trend, rubric } = insights;
   const isNew = sessions.length === 0 && insights.stats.interviews === 0 && insights.stats.codingSolved === 0 && insights.activity.length === 0;
   return (
@@ -194,7 +212,7 @@ function Summary({ insights, sessions, account }: { insights: Insights; sessions
           </Card>
         </div>
 
-        <RecentInterviews sessions={sessions} delay={0.2} />
+        <RecentInterviews sessions={sessions} delay={0.2} onDeleted={onDeleted} />
       </div>
 
       <ProfilePanel account={account} insights={insights} />

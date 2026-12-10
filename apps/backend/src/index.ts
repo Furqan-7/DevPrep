@@ -18,8 +18,12 @@ import codingRouter from "./routes/coding.route";
 import insightsRouter from "./routes/insights.route";
 import adminRouter from "./routes/admin.route";
 import publicRouter from "./routes/public.route";
+import accountRouter from "./routes/account.route";
 
 const app = express();
+// Behind one proxy (Render, Railway…) req.ip is the client's address, which the rate
+// limits key on. Set TRUST_PROXY to the number of proxies in front of the server.
+app.set("trust proxy", Number(process.env.TRUST_PROXY ?? 1));
 app.use(express.json());
 // Parse cookies — required for reading the httpOnly "token" cookie set by
 // the Google OAuth callback (used by the /api/auth/me endpoint).
@@ -48,6 +52,7 @@ app.use('/api/coding', codingRouter);
 app.use('/api/insights', insightsRouter);
 app.use('/api/admin', adminRouter);
 app.use('/api/public', publicRouter);
+app.use('/api/account', accountRouter);
 
 
 

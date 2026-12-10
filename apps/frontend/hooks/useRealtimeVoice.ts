@@ -40,6 +40,8 @@ export interface StartInterviewConfig {
   role?: string;
   difficulty?: string;
   firstQuestion?: string;
+  /** Continuing an unfinished interview: Zara welcomes the candidate back instead of introducing herself. */
+  resumed?: boolean;
 }
 
 export interface UseRealtimeVoiceOptions {
@@ -646,6 +648,7 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
             role: config.role,
             difficulty: config.difficulty,
             firstQuestion: config.firstQuestion,
+            resumed: config.resumed === true,
           }));
         }
 

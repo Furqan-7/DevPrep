@@ -7,7 +7,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CircleHelp, Code, LogOut, Mic } from "lucide-react";
+import { CircleHelp, Code, LogOut, Mic, Settings } from "lucide-react";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator, CommandShortcut } from "@/components/ui/command";
 import { ROLES, roleSlug } from "@/data/roles";
 import { listCodingProblems, type CodingProblem } from "@/lib/practice";
@@ -45,6 +45,10 @@ export function CommandMenu({ open, onOpenChange, onSignOut }: { open: boolean; 
               {item.label}
             </CommandItem>
           ))}
+          <CommandItem value="page settings account password delete" onSelect={() => go("/dashboard/settings")}>
+            <Settings />
+            Settings
+          </CommandItem>
           <CommandItem value="page how it works help" onSelect={() => go("/dashboard/ai-interview/how-it-works")}>
             <CircleHelp />
             How it works

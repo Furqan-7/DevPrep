@@ -10,7 +10,7 @@ import type { ReactElement } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
-import { ChevronsUpDown, CircleHelp, Flame, LogIn, LogOut, PanelLeft, Plus } from "lucide-react";
+import { ChevronsUpDown, CircleHelp, Flame, LogIn, LogOut, PanelLeft, Plus, Settings } from "lucide-react";
 import { LogoTile } from "@/components/brand/Logo";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -214,6 +214,11 @@ export function AppSidebar({
                 <span className="block text-xs text-muted-foreground">Free · Early access</span>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link href="/dashboard/settings" onClick={onNavigate}>
+                  <Settings /> Settings
+                </Link>
+              </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link href="/dashboard/ai-interview/how-it-works" onClick={onNavigate}>
                   <CircleHelp /> How it works

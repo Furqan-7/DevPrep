@@ -75,6 +75,7 @@ function SignInForm() {
       const { status, network } = readAxiosError(err);
       if (network) setServerError("Can't reach the server. Check your connection and try again.");
       else if (status && status >= 500) setServerError("Something went wrong on our side. Please try again.");
+      else if (status === 429) setServerError(readAxiosError(err).message ?? "Too many attempts. Please wait a few minutes and try again.");
       else setServerError(BAD_CREDENTIALS);
     }
     setLoading(false);
@@ -123,6 +124,14 @@ function SignInForm() {
             error={errors.password}
             required
           />
+          <div className="mt-2 flex justify-end">
+            <Link
+              href={email.trim() ? `/auth/forgot-password?email=${encodeURIComponent(email.trim())}` : "/auth/forgot-password"}
+              className="text-[12.5px] tracking-[-0.02em] text-white/50 underline-offset-4 transition-colors hover:text-[#f0f0f0] hover:underline"
+            >
+              Forgot password?
+            </Link>
+          </div>
         </motion.div>
         <motion.div {...reveal(0.29)} className="pt-1.5">
           <SubmitButton loading={loading} label="Sign in" loadingLabel="Signing in…" />
