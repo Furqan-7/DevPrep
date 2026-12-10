@@ -88,7 +88,7 @@ export function HistoryView() {
       }
     >
       {error ? (
-        <StateMessage title="Couldn't load your interviews" body={error.message}>
+        <StateMessage title="We couldn't load your reports right now" body={`${error.message} Your interviews are safe.`}>
           <button type="button" onClick={() => location.reload()} className={primaryBtn}>
             Try again
           </button>

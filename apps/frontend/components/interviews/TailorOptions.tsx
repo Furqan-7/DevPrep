@@ -38,7 +38,7 @@ export function TailorOptions({
         <Checkbox checked={useResume} onCheckedChange={(v) => onUseResume(v === true)} disabled={!resumeName} className="mt-0.5 border-white/25 data-[state=checked]:border-[#4d7cff] data-[state=checked]:bg-[#4d7cff] data-[state=checked]:text-white" />
         <span className="min-w-0 text-[13.5px] font-medium leading-[1.4] text-white">
           Ask about my resume
-          <span className="block truncate text-[12px] font-normal text-white/45">
+          <span className="block text-[12px] font-normal leading-[1.45] text-white/45">
             {resumeName === undefined ? (
               "Checking for a resume…"
             ) : resumeName ? (

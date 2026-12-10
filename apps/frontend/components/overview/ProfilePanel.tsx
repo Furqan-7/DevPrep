@@ -76,7 +76,13 @@ export function ProfilePanel({ account, insights }: { account: Account | null; i
             <div className="flex items-center justify-between text-[12.5px]">
               <span className="text-white/60">Overall readiness</span>
               <span className="font-semibold tabular-nums text-white">
-                <AnimatedNumber value={overall} />%
+                {readiness.length ? (
+                  <>
+                    <AnimatedNumber value={overall} />%
+                  </>
+                ) : (
+                  <span className="text-white/30">—</span>
+                )}
               </span>
             </div>
             <div className="relative mt-2.5 h-1.5 rounded-full bg-white/[0.07]">
@@ -86,14 +92,16 @@ export function ProfilePanel({ account, insights }: { account: Account | null; i
                 animate={{ width: `${overall}%` }}
                 transition={{ duration: 1.2, ease }}
               />
+              {readiness.length ? (
               <motion.span
                 className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#4d7cff] shadow-[0_0_10px_rgba(77,124,255,0.8)]"
                 initial={{ left: 0 }}
                 animate={{ left: `${overall}%` }}
                 transition={{ duration: 1.2, ease }}
               />
+              ) : null}
             </div>
-            <p className="m-0 mt-2 text-[11.5px] text-white/35">Average across the roles you&rsquo;ve practised</p>
+            <p className="m-0 mt-2 text-[11.5px] text-white/35">{readiness.length ? <>Average across the roles you&rsquo;ve practised</> : "Shows up after your first interview report"}</p>
           </div>
         </div>
       </motion.section>

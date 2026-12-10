@@ -9,7 +9,8 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Clock, Flame, Mic, RefreshCw } from "lucide-react";
+import { ArrowRight, Clock, Code, FileText, Flame, Mic, RefreshCw, Sparkles } from "lucide-react";
+import { motion } from "motion/react";
 import { EmptyState, panel } from "@/components/app/AppPage";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -20,7 +21,7 @@ import { getInsights, type Insights } from "@/lib/insights";
 import { listSessions, type SessionSummary } from "@/lib/interview/report";
 import { cn } from "@/lib/utils";
 import { ActivityHeatmap } from "./ActivityHeatmap";
-import { Card, Chip } from "@/components/app/kit";
+import { Card, Chip, ease } from "@/components/app/kit";
 import { ProfilePanel } from "./ProfilePanel";
 import { ReadinessStrip } from "./Readiness";
 import { RecentInterviews } from "./RecentInterviews";
@@ -62,6 +63,13 @@ export function OverviewView() {
 
   const refresh = async () => {
     setRefreshing(true);
+    await load(true);
+    setRefreshing(false);
+  };
+
+  const retry = async () => {
+    setRefreshing(true);
+    setError("");
     await load(true);
     setRefreshing(false);
   };
@@ -114,9 +122,14 @@ export function OverviewView() {
 
         {error ? (
           <div className={cn(panel, "mt-6")}>
-            <EmptyState title="Your overview didn't load" body={error}>
-              <Button variant="outline" onClick={() => void load(true)}>
-                Try again
+            <EmptyState icon={RefreshCw} title="We couldn't load your dashboard right now" body={`${error} Your progress is safe.`}>
+              <Button variant="outline" onClick={() => void retry()} disabled={refreshing}>
+                <RefreshCw className={cn(refreshing && "animate-spin")} /> Try again
+              </Button>
+              <Button asChild>
+                <Link href="/dashboard/ai-interview">
+                  <Mic /> Start an interview
+                </Link>
               </Button>
             </EmptyState>
           </div>
@@ -153,9 +166,11 @@ export function OverviewView() {
 
 function Summary({ insights, sessions, account }: { insights: Insights; sessions: SessionSummary[]; account: ReturnType<typeof useAccount>["account"] }) {
   const { trend, rubric } = insights;
+  const isNew = sessions.length === 0 && insights.stats.interviews === 0 && insights.stats.codingSolved === 0 && insights.activity.length === 0;
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
       <div className="grid min-w-0 content-start gap-4">
+        {isNew ? <Welcome name={account?.name.split(/\s+/)[0] ?? ""} /> : null}
         <StatCards insights={insights} />
         <ReadinessStrip readiness={insights.readiness} delay={0.08} />
 
@@ -220,5 +235,81 @@ function Activity({ insights }: { insights: Insights }) {
         </Button>
       </div>
     </div>
+  );
+}
+
+const FIRST_STEPS = [
+  {
+    icon: Mic,
+    title: "Take a mock interview",
+    body: "Pick a role, answer 10 questions out loud and get a scored report on every answer.",
+    href: "/dashboard/ai-interview",
+    cta: "Choose a role",
+  },
+  {
+    icon: Code,
+    title: "Solve a coding problem",
+    body: "Write JavaScript in the browser, run the tests and get your code reviewed.",
+    href: "/dashboard/coding",
+    cta: "Open problems",
+  },
+  {
+    icon: FileText,
+    title: "Add your resume",
+    body: "Upload it once and interviews can ask about your own projects.",
+    href: "/dashboard/resume",
+    cta: "Upload resume",
+  },
+] as const;
+
+/** First-run card: what DevPrep does and three ways to get started. */
+function Welcome({ name }: { name: string }) {
+  return (
+    <motion.section
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.6, ease }}
+      className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-card p-5 sm:p-6"
+    >
+      <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 size-64 rounded-full bg-[#4d7cff]/15 blur-3xl" />
+      <div className="relative flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0 max-w-[560px]">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-[11.5px] font-medium text-white/70">
+            <Sparkles className="size-3.5 text-[#8fb0ff]" /> Getting started
+          </span>
+          <h2 className="m-0 mt-3 text-[20px] font-semibold tracking-[-0.03em] text-white">Welcome to DevPrep{name ? `, ${name}` : ""}</h2>
+          <p className="m-0 mt-1.5 text-[13.5px] leading-[1.55] text-white/55">
+            Your dashboard is empty for now. Do any of these and your scores, streaks and readiness start filling in here.
+          </p>
+        </div>
+        <Button asChild variant="ghost" size="sm" className="h-8 text-[12.5px] text-white/70">
+          <Link href="/dashboard/ai-interview/how-it-works">
+            How it works <ArrowRight />
+          </Link>
+        </Button>
+      </div>
+      <ol className="relative m-0 mt-5 grid list-none gap-3 p-0 md:grid-cols-3">
+        {FIRST_STEPS.map((step, i) => (
+          <li key={step.href}>
+            <Link
+              href={step.href}
+              className="group flex h-full flex-col rounded-xl border border-white/[0.07] bg-white/[0.02] p-4 transition-colors hover:border-white/[0.14] hover:bg-white/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <span className="flex items-center justify-between">
+                <span className="grid size-8 place-items-center rounded-lg border border-white/[0.08] bg-white/[0.04] text-white/80">
+                  <step.icon className="size-4" />
+                </span>
+                <span className="text-[11.5px] tabular-nums text-white/30">0{i + 1}</span>
+              </span>
+              <span className="mt-3 text-[14px] font-semibold tracking-[-0.015em] text-white">{step.title}</span>
+              <span className="mt-1 flex-1 text-[12.5px] leading-[1.5] text-white/50">{step.body}</span>
+              <span className="mt-3 inline-flex items-center gap-1 text-[12.5px] font-medium text-white/75 group-hover:text-white">
+                {step.cta} <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </motion.section>
   );
 }

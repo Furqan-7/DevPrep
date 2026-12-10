@@ -189,7 +189,7 @@ export function ApplicationsBoard() {
           <DndContext sensors={sensors} onDragStart={(e) => setDragging(apps.find((a) => a.id === e.active.id) ?? null)} onDragCancel={() => setDragging(null)} onDragEnd={onDragEnd}>
             <div className="grid snap-x grid-flow-col auto-cols-[minmax(200px,1fr)] gap-3 overflow-x-auto pb-2">
               {STAGES.map((stage) => (
-                <Column key={stage} stage={stage} apps={apps.filter((a) => a.stage === stage)} onOpen={(app) => setDialog({ open: true, app, stage: app.stage })} onAdd={() => setDialog({ open: true, app: null, stage })} />
+                <Column key={stage} stage={stage} compact={apps.length === 0} apps={apps.filter((a) => a.stage === stage)} onOpen={(app) => setDialog({ open: true, app, stage: app.stage })} onAdd={() => setDialog({ open: true, app: null, stage })} />
               ))}
             </div>
             <DragOverlay>{dragging ? <CardBody app={dragging} className="rotate-[1.5deg] shadow-2xl" /> : null}</DragOverlay>
@@ -201,14 +201,15 @@ export function ApplicationsBoard() {
   );
 }
 
-function Column({ stage, apps, onOpen, onAdd }: { stage: Stage; apps: Application[]; onOpen: (a: Application) => void; onAdd: () => void }) {
+function Column({ stage, apps, compact, onOpen, onAdd }: { stage: Stage; apps: Application[]; compact?: boolean; onOpen: (a: Application) => void; onAdd: () => void }) {
   const { setNodeRef, isOver } = useDroppable({ id: stage });
   return (
     <section
       ref={setNodeRef}
       aria-label={STAGE_LABELS[stage]}
       className={cn(
-        "relative flex min-h-[420px] snap-start flex-col overflow-hidden rounded-2xl border bg-card transition-colors",
+        "relative flex snap-start flex-col overflow-hidden rounded-2xl border bg-card transition-colors",
+        compact ? "min-h-0" : "min-h-[420px]",
         isOver ? "border-white/25 bg-white/[0.03]" : "border-white/[0.07]",
       )}
     >
