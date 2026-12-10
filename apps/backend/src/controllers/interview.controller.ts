@@ -4,6 +4,7 @@ import { prewarmSession, processInterviewTurn, TOTAL_QUESTIONS } from "../servic
 import type { Level } from "../data/question-bank";
 import { planInterview } from "../data/question-bank/planner";
 import type { Request, Response } from "express";
+import { ownsSession } from "../lib/session-access";
 import dotenv from "dotenv";
 import path from "path";
 dotenv.config({ path: path.resolve(__dirname, "../../../packages/database/.env") });
@@ -13,6 +14,8 @@ const BANK_LEVELS: Record<string, Level> = { fresher: "fresher", "mid-level": "m
 
 // Stored as question 1 when there is no planned question; the intro turn replaces it
 const FIRST_QUESTION_FALLBACK = "Can you walk me through your technical background and a recent project you built?";
+
+const signedInUser = (res: Response) => parseInt(String(res.locals.userId), 10);
 
 /**
  * Start a new interview session and initialize Question 1.
@@ -111,14 +114,21 @@ export const startInterview = async (req: Request, res: Response) => {
 };
 
 /**
- * Called by ws-server when a turn is about to happen (session start, candidate pausing).
- * Loads the session into the engine's cache and warms the Gemini connection, then answers
- * 204 straight away; it returns no data, so it needs no more checks than turn-stream.
+ * Called by ws-server when a turn is about to happen (session start, candidate pausing),
+ * with the candidate's token. Loads the session into the engine's cache and warms the
+ * Gemini connection, then answers 204; only for the candidate's own interviews.
  */
-export const prewarmInterview = (req: Request, res: Response) => {
+export const prewarmInterview = async (req: Request, res: Response) => {
     const sessionId = parseInt(String(req.body?.sessionId), 10);
-    if (Number.isInteger(sessionId) && sessionId > 0) void prewarmSession(sessionId);
-    res.status(204).end();
+    if (!Number.isInteger(sessionId) || sessionId <= 0) return res.status(400).end();
+    try {
+        if (!(await ownsSession(sessionId, signedInUser(res)))) return res.status(404).end();
+        void prewarmSession(sessionId);
+        res.status(204).end();
+    } catch (err: any) {
+        console.error("[prewarmInterview]", err?.message ?? err);
+        res.status(500).end();
+    }
 };
 
 /**
@@ -139,6 +149,9 @@ export const streamInterviewTurn = async (req: Request, res: Response) => {
         const sessIdNum = parseInt(String(sessionId), 10);
         if (isNaN(sessIdNum)) {
             return res.status(400).json({ success: false, error: "Invalid sessionId" });
+        }
+        if (!(await ownsSession(sessIdNum, signedInUser(res)))) {
+            return res.status(404).json({ success: false, error: "Interview not found" });
         }
 
         // Set up Server-Sent Events headers for low latency streaming
@@ -169,9 +182,9 @@ export const streamInterviewTurn = async (req: Request, res: Response) => {
     } catch (err: any) {
         console.error("[streamInterviewTurn] Error:", err?.message || err);
         if (!res.headersSent) {
-            return res.status(500).json({ success: false, error: err?.message || "Internal server error" });
+            return res.status(500).json({ success: false, error: "Internal server error" });
         }
-        res.write(`data: ${JSON.stringify({ type: "error", error: err?.message || "Turn generation failed" })}\n\n`);
+        res.write(`data: ${JSON.stringify({ type: "error", error: "Turn generation failed" })}\n\n`);
         res.end();
     }
 };
@@ -192,6 +205,9 @@ export const submitAnswer = async (req: Request, res: Response) => {
 
         const { sessionId, answer } = parseResult.data;
         const sessIdNum = parseInt(sessionId, 10);
+        if (!Number.isInteger(sessIdNum) || !(await ownsSession(sessIdNum, signedInUser(res)))) {
+            return res.status(404).json({ success: false, error: "Interview not found" });
+        }
 
         let spokenAccumulator = "";
         const result = await processInterviewTurn({
@@ -213,7 +229,7 @@ export const submitAnswer = async (req: Request, res: Response) => {
         console.error("[/api/interview/answer] Error:", error?.message ?? error);
         return res.status(500).json({
             success: false,
-            error: error?.message ?? "Internal server error",
+            error: "Internal server error",
         });
     }
 };

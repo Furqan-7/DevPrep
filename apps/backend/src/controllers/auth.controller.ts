@@ -2,7 +2,10 @@ import { signinSchema, signupSchema } from "../types";
 import { prisma } from "@repo/database";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
-import { response, type Request, type Response } from "express";
+import type { Request, Response } from "express";
+import crypto from "crypto";
+import { z } from "zod";
+import { frontendUrl, sendMail } from "../lib/mailer";
 import dotenv from "dotenv";
 import path from "path";
 // Load .env file for local dev; in production (Render), env vars are injected directly.
@@ -49,12 +52,8 @@ const getGoogleOAuthConfig = () => {
 
 export const signup = async (req: Request, res: Response) => {
     const Response = signupSchema.safeParse(req.body);
-    console.log("Reached sign up");
-
-    console.log(req.body);
 
     if (!Response.success) {
-        console.log("Error", Response.error);
         return res.status(411).json({
             message: "Invalid input",
             success: false
@@ -107,15 +106,13 @@ export const signup = async (req: Request, res: Response) => {
         console.error("[SIGNUP ERROR]", e?.message ?? e);
         return res.status(500).json({
             message: "Internal Server Error",
-            success: false,
-            error: e?.message ?? String(e)
+            success: false
         });
     }
 };
 
 export const signin = async (req: Request, res: Response) => {
     const Response = signinSchema.safeParse(req.body);
-    console.log("Reached at signin ");
     if (!Response.success) {
         return res.status(411).json({
             message: "Invalid Format",
@@ -134,19 +131,12 @@ export const signin = async (req: Request, res: Response) => {
             }
         });
 
-        if (!user) {
+        // Same answer for an unknown email and a wrong password, so the API doesn't
+        // reveal which addresses have accounts.
+        const isPasswordCorrect = user?.password ? await bcrypt.compare(password, user.password) : false;
+        if (!user || !isPasswordCorrect) {
             return res.status(400).json({
-                message: "Invalid user",
-                success: false
-            })
-        };
-
-        const hashedPassword = user.password ? user.password : " ";
-        const isPasswordCorrect = bcrypt.compareSync(password, hashedPassword);
-
-        if (!isPasswordCorrect) {
-            return res.status(402).json({
-                message: "Incorrect Password",
+                message: "Email or password is incorrect.",
                 success: false
             })
         };
@@ -165,8 +155,8 @@ export const signin = async (req: Request, res: Response) => {
             token
         });
 
-    } catch (error) {
-        console.log("Error" + error);
+    } catch (error: any) {
+        console.error("[SIGNIN ERROR]", error?.message ?? error);
         return res.status(500).json({
             message: "Internal Server Error",
             success: false
@@ -175,8 +165,6 @@ export const signin = async (req: Request, res: Response) => {
 };
 
 export const google = async (req: Request, res: Response) => {
-    console.log("Reached Google Auth");
-
     const config = getGoogleOAuthConfig();
     if (
         config.missing.length > 0 ||
@@ -184,20 +172,17 @@ export const google = async (req: Request, res: Response) => {
         !config.clientId ||
         !config.redirectUrl
     ) {
-        return res.status(503).json({
-            error: "Google OAuth configuration is invalid",
-            details: {
-                missing: config.missing,
-                redirectUrlError: config.redirectUrlError ?? null,
-                clientIdFormat: config.clientId
-                    ? config.clientId.endsWith(".apps.googleusercontent.com")
-                        ? "valid-looking"
-                        : "unexpected-format"
-                    : "missing",
-                clientSecretPresent: Boolean(config.clientSecret),
-                redirectUrl: config.redirectUrl ?? null,
-            },
+        console.error("[Google OAuth] configuration is invalid", {
+            missing: config.missing,
+            redirectUrlError: config.redirectUrlError ?? null,
+            clientIdFormat: config.clientId
+                ? config.clientId.endsWith(".apps.googleusercontent.com")
+                    ? "valid-looking"
+                    : "unexpected-format"
+                : "missing",
+            clientSecretPresent: Boolean(config.clientSecret),
         });
+        return res.status(503).json({ error: "Google sign-in isn't available right now." });
     }
 
     const clientId = config.clientId;
@@ -230,13 +215,11 @@ export const googleCallback = async (req: Request, res: Response) => {
     try {
         const config = getGoogleOAuthConfig();
         if (config.missing.length > 0 || config.redirectUrlError) {
-            return res.status(503).json({
-                error: "Google OAuth callback configuration is invalid",
-                details: {
-                    missing: config.missing,
-                    redirectUrlError: config.redirectUrlError ?? null,
-                },
+            console.error("[Google OAuth] callback configuration is invalid", {
+                missing: config.missing,
+                redirectUrlError: config.redirectUrlError ?? null,
             });
+            return res.status(503).json({ error: "Google sign-in isn't available right now." });
         }
 
         // 1. Exchange the code for tokens
@@ -307,12 +290,7 @@ export const googleCallback = async (req: Request, res: Response) => {
                 status: error.response?.status ?? null,
                 data: error.response?.data ?? null,
             });
-            return res.status(502).json({
-                error: "Google OAuth request failed",
-                googleStatus: error.response?.status ?? null,
-                googleError: error.response?.data?.error ?? null,
-                googleErrorDescription: error.response?.data?.error_description ?? null,
-            });
+            return res.status(502).json({ error: "Google sign-in failed. Please try again." });
         }
 
         console.error("[Google OAuth] Unexpected callback error", error);
@@ -371,3 +349,76 @@ export const me = async (req: Request, res: Response) => {
         return res.status(401).json({ error: "Invalid or expired token" });
     }
 };
+
+/* ───────── password reset ───────── */
+
+const RESET_TTL_MS = 60 * 60 * 1000; // links work for an hour
+export const PASSWORD_MIN = 8;
+
+const hashToken = (token: string) => crypto.createHash("sha256").update(token).digest("hex");
+
+const forgotSchema = z.object({ email: z.string().trim().email() });
+const resetSchema = z.object({ token: z.string().min(32).max(128), password: z.string().min(PASSWORD_MIN).max(200) });
+
+/**
+ * POST /api/auth/forgot-password { email }
+ * Emails a one-time reset link. Answers the same whether or not the address has an
+ * account, so the form can't be used to find out who has signed up.
+ */
+export const forgotPassword = async (req: Request, res: Response) => {
+    const parsed = forgotSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ success: false, message: "Enter a valid email address." });
+    const done = () => res.json({ success: true, message: "If that email has an account, a reset link is on its way." });
+
+    try {
+        const user = await prisma.user.findUnique({ where: { email: parsed.data.email }, select: { id: true, username: true, email: true } });
+        if (!user) return done();
+
+        const token = crypto.randomBytes(32).toString("hex");
+        await prisma.$transaction([
+            // only the newest link works
+            prisma.passwordResetToken.deleteMany({ where: { userId: user.id } }),
+            prisma.passwordResetToken.create({ data: { userId: user.id, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + RESET_TTL_MS) } }),
+        ]);
+
+        const link = `${frontendUrl()}/auth/reset-password?token=${token}`;
+        await sendMail({
+            to: user.email,
+            subject: "Reset your DevPrep password",
+            text: `Hi ${user.username},\n\nSomeone asked to reset the password for your DevPrep account. Open this link within an hour to choose a new one:\n\n${link}\n\nIf it wasn't you, ignore this email; your password stays the same.\n`,
+            html: `<p>Hi ${escapeHtml(user.username)},</p><p>Someone asked to reset the password for your DevPrep account. Open this link within an hour to choose a new one:</p><p><a href="${link}">Reset your password</a></p><p>If it wasn't you, ignore this email; your password stays the same.</p>`,
+        });
+        return done();
+    } catch (err: any) {
+        console.error("[forgotPassword]", err?.message ?? err);
+        return res.status(500).json({ success: false, message: "We couldn't send the email. Please try again." });
+    }
+};
+
+/** POST /api/auth/reset-password { token, password } */
+export const resetPassword = async (req: Request, res: Response) => {
+    const parsed = resetSchema.safeParse(req.body);
+    if (!parsed.success) {
+        const short = parsed.error.issues.some((i) => i.path[0] === "password");
+        return res.status(400).json({ success: false, message: short ? `Use at least ${PASSWORD_MIN} characters.` : "This reset link isn't valid." });
+    }
+    try {
+        const record = await prisma.passwordResetToken.findUnique({ where: { tokenHash: hashToken(parsed.data.token) } });
+        if (!record || record.usedAt || record.expiresAt.getTime() < Date.now()) {
+            return res.status(400).json({ success: false, message: "This reset link has expired or was already used. Ask for a new one." });
+        }
+        const password = await bcrypt.hash(parsed.data.password, 10);
+        await prisma.$transaction([
+            prisma.user.update({ where: { id: record.userId }, data: { password } }),
+            prisma.passwordResetToken.deleteMany({ where: { userId: record.userId } }),
+        ]);
+        return res.json({ success: true, message: "Password updated. You can sign in now." });
+    } catch (err: any) {
+        console.error("[resetPassword]", err?.message ?? err);
+        return res.status(500).json({ success: false, message: "Something went wrong. Please try again." });
+    }
+};
+
+function escapeHtml(s: string) {
+    return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+}

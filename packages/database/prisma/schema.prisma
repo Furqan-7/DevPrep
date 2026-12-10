@@ -24,6 +24,20 @@ model User {
   applications      Application[]
   problemProgress   ProblemProgress[]
   codingSubmissions CodingSubmission[]
+  passwordResets    PasswordResetToken[]
+}
+
+/// One-time link for setting a new password. Only a SHA-256 hash of the token is stored.
+model PasswordResetToken {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
 }
 
 model Account {

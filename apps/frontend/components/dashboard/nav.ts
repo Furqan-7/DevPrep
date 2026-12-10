@@ -1,5 +1,5 @@
 import { ROLES, roleSlug } from "@/data/roles";
-import { Code, FileChartColumn, FileText, LayoutGrid, Mic, SquareKanban, type LucideIcon } from "lucide-react";
+import { Code, FileChartColumn, FileText, LayoutGrid, Mic, Settings, SquareKanban, type LucideIcon } from "lucide-react";
 
 export interface NavItem {
   label: string;
@@ -28,10 +28,13 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
 
 export const NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
 
+/** Reached from the account menu rather than the sidebar nav. */
+export const SETTINGS_ITEM: NavItem = { label: "Settings", href: "/dashboard/settings", icon: Settings };
+
 /** The nav item for a path: the longest matching prefix. */
 export function activeItem(pathname: string): NavItem | null {
   return (
-    NAV_ITEMS.filter((l) => pathname === l.href || (l.href !== "/dashboard" && pathname.startsWith(`${l.href}/`))).sort((a, b) => b.href.length - a.href.length)[0] ?? null
+    [...NAV_ITEMS, SETTINGS_ITEM].filter((l) => pathname === l.href || (l.href !== "/dashboard" && pathname.startsWith(`${l.href}/`))).sort((a, b) => b.href.length - a.href.length)[0] ?? null
   );
 }
 

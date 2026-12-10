@@ -73,6 +73,8 @@ export interface SessionDetail {
   role: string;
   difficulty: string;
   status: string;
+  /** Order of the question being asked (0 = intro); an unfinished interview resumes here. */
+  currentQues: number;
   createdAt: string;
   tailored: { resume: boolean; job: boolean };
   shareToken: string | null;
@@ -123,6 +125,8 @@ export const createReport = (id: number) =>
 export const listSessions = () =>
   call(api.get<{ sessions: SessionSummary[] }>("/api/interview/sessions")).then((d) => d.sessions);
 
+export const deleteSession = (id: number) => call(api.delete(`/api/interview/sessions/${id}`));
+
 export const shareSession = (id: number) =>
   call(api.post<{ shareToken: string }>(`/api/interview/sessions/${id}/share`)).then((d) => d.shareToken);
 
@@ -152,6 +156,13 @@ export async function transcribe(audio: Blob): Promise<string> {
 }
 
 /* ───────── display helpers ───────── */
+
+/** Where to continue an unfinished interview. */
+export const resumeHref = (s: { id: number; role: string }) => `/dashboard/ai-interview/${s.role}/session?session=${s.id}`;
+
+/** True while an interview can still be continued: not finished and not yet scored. */
+export const canResume = (s: { status: string; overallScore?: number | null; report?: unknown }) =>
+  s.status === "active" && !s.report && (s.overallScore ?? null) === null;
 
 const TITLES = new Map(ROLES.map((r) => [roleSlug(r.title), r.title as string]));
 

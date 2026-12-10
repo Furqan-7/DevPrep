@@ -1,4 +1,3 @@
-import { error } from "console";
 import { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
 import { config } from "dotenv";
@@ -25,11 +24,9 @@ export function MiddleWhere(req: Request, res: Response, next: NextFunction) {
         }
         res.locals.userId = decoded.userId;
         next();
-    } catch (e) {
-        console.log("Failed Here");
+    } catch {
         return res.status(403).json({
             message: "Invalid or Expired Token",
-            error: e
         });
     }
 }

@@ -8,7 +8,9 @@ import type { RoleData } from "../../data";
 import { useRealtimeVoice, type TurnData } from "@/hooks/useRealtimeVoice";
 import Link from "next/link";
 import { serif } from "@/lib/fonts";
-import { levelLabel } from "@/lib/interview/report";
+import { getSession, levelLabel, resumeHref, roleTitle } from "@/lib/interview/report";
+import { ApiError, signInHref } from "@/lib/api";
+import { ROLES, roleSlug } from "@/data/roles";
 import { SpaceBackdrop } from "@/components/interviews/SpaceBackdrop";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -58,6 +60,9 @@ export default function InterviewSessionPage() {
   const [camLoading, setCamLoading] = useState(true);
   const [totalQuestions, setTotalQuestions] = useState<number>(10);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  /** Question the interview continues from when it was started earlier; null for a fresh start. */
+  const [resumedAt, setResumedAt] = useState<number | null>(null);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [microphonePermission, setMicrophonePermission] = useState<PermissionState>("todo");
   const [cameraPermission, setCameraPermission] = useState<PermissionState>("todo");
@@ -172,40 +177,83 @@ export default function InterviewSessionPage() {
     el.scrollTop = el.scrollHeight;
   }, [chatMessages, transcript, userIsSpeaking, aiSpeaking]);
 
-  // Hydrate session data that was written by the role page after POST /api/interview/generate
+  // Load the interview. The role page writes it to sessionStorage after POST /api/interview/generate
+  // and links here with ?session=<id>; with the id, the interview is read back from the server so a
+  // refreshed tab or an unfinished interview opened from Reports carries on at the question it
+  // reached (the backend keeps the authoritative position in currentQues).
   useEffect(() => {
-    const raw = typeof window !== "undefined" ? sessionStorage.getItem(`interview_session_${slug}`) : null;
-    if (raw) {
+    let alive = true;
+    const readStored = (): SessionData | null => {
       try {
+        const raw = sessionStorage.getItem(`interview_session_${slug}`);
+        if (!raw) return null;
         const parsed = JSON.parse(raw) as SessionData;
-        // firstQuestion is now "Tell me about yourself." — keep it as questions[0]
+        // firstQuestion is "Tell me about yourself." — keep it as questions[0]
         // so the questions list on the done screen starts with the intro turn.
         if (parsed.firstQuestion && (!parsed.questions || parsed.questions.length === 0)) {
           parsed.questions = [parsed.firstQuestion];
         }
-        if (parsed.totalQuestions) setTotalQuestions(parsed.totalQuestions);
-        setData(parsed);
-        return;
+        return parsed;
       } catch (err) {
         console.warn("[InterviewSession] Failed to parse sessionStorage data:", err);
+        return null;
       }
+    };
+    const stored = readStored();
+    const sessionId = Number(new URLSearchParams(window.location.search).get("session")) || null;
+
+    if (!sessionId) {
+      if (stored?.sessionId) {
+        if (stored.totalQuestions) setTotalQuestions(stored.totalQuestions);
+        setData(stored);
+        // keep the interview reachable after a refresh
+        window.history.replaceState(null, "", `${window.location.pathname}?session=${stored.sessionId}`);
+      } else {
+        setLoadError("This link doesn't point to an interview. Start one from the role page.");
+      }
+      return;
     }
-    // Graceful fallback for direct visits or refreshed pages
-    const roleTitle = slug
-      ? slug
-          .split("-")
-          .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-          .join(" ")
-      : "Technical Interview";
-    setData({
-      title: roleTitle || "Technical Interview",
-      duration: 20,
-      skills: ["System Design", "Problem Solving", "Core Architecture"],
-      questions: ["Tell me about yourself."],
-      firstQuestion: "Tell me about yourself.",
-      totalQuestions: 10,
-    });
-  }, [slug]);
+
+    getSession(sessionId)
+      .then((detail) => {
+        if (!alive) return;
+        if (detail.role !== slug) return router.replace(resumeHref(detail));
+        if (detail.report || detail.status === "completed") return router.replace(`/dashboard/reports/${detail.id}`);
+        const role = ROLES.find((r) => roleSlug(r.title) === slug);
+        const at = detail.currentQues;
+        const questions = detail.questions.filter((q) => q.order <= at).sort((a, b) => a.order - b.order).map((q) => q.question);
+        const base = stored?.sessionId === sessionId ? stored : null;
+        const total = base?.totalQuestions ?? 10;
+        setTotalQuestions(total);
+        setData({
+          title: role?.title ?? roleTitle(slug),
+          duration: role?.duration ?? 20,
+          skills: role ? [...role.skills] : [],
+          questions,
+          firstQuestion: questions[at] ?? questions.at(-1),
+          totalQuestions: total,
+          candidateName: base?.candidateName ?? null,
+          level: detail.difficulty,
+          sessionId,
+        });
+        if (at > 0) {
+          currentQRef.current = at;
+          setCurrentQ(at);
+          setAnswered(new Set(detail.questions.filter((q) => q.order < at && q.answer).map((q) => q.order)));
+          setResumedAt(at);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!alive) return;
+        if (err instanceof ApiError && err.kind === "auth") router.replace(signInHref(`${window.location.pathname}${window.location.search}`));
+        else if (err instanceof ApiError && err.kind === "not_found") setLoadError("This interview doesn't exist, or it belongs to another account.");
+        else if (stored?.sessionId === sessionId) setData(stored);
+        else setLoadError(err instanceof ApiError ? err.message : "Couldn't load this interview. Check your connection and try again.");
+      });
+    return () => {
+      alive = false;
+    };
+  }, [slug, router]);
 
   // Fit the desktop layout to the window (see STAGE_W). null on narrow screens = fluid layout.
   useEffect(() => {
@@ -258,6 +306,7 @@ export default function InterviewSessionPage() {
         role: slug,
         difficulty: data?.level ?? "medium",
         firstQuestion: data?.firstQuestion,
+        resumed: resumedAt !== null,
       });
     } catch (err: unknown) {
       console.error("[InterviewSession] Failed to start voice session:", err);
@@ -424,13 +473,34 @@ export default function InterviewSessionPage() {
   const levelText = data?.level ? levelLabel(data.level) : null;
   const rolePage = `/dashboard/ai-interview/${slug}`;
 
+  if (loadError) {
+    return (
+      <div className="relative isolate flex min-h-dvh items-center justify-center font-sans text-[#f0f0f0]">
+        <SpaceBackdrop />
+        <div className="flex max-w-[420px] flex-col items-center gap-4 px-6 text-center" role="alert">
+          <CircleAlert className="size-7 text-white/60" aria-hidden="true" />
+          <p className="m-0 text-[17px] font-medium tracking-[-0.02em]">We couldn&rsquo;t open this interview</p>
+          <p className="m-0 text-[14px] leading-[1.55] text-white/56">{loadError}</p>
+          <div className="mt-2 flex flex-wrap justify-center gap-2.5">
+            <Link href={rolePage} className="inline-flex h-11 items-center rounded-full bg-[#f0f0f0] px-5 text-[13.5px] font-semibold text-[#0a0a0a] transition-colors hover:bg-white">
+              Start a new interview
+            </Link>
+            <Link href="/dashboard/reports" className="inline-flex h-11 items-center rounded-full px-5 text-[13.5px] font-semibold shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18)] transition-shadow hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.35)]">
+              Your interviews
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (!data) {
     return (
       <div className="relative isolate flex min-h-dvh items-center justify-center font-sans text-[#f0f0f0]">
         <SpaceBackdrop />
         <div className="flex flex-col items-center gap-4 px-6 text-center" role="status">
           <ZaraAvatar speaking />
-          <p className="m-0 text-[15px] font-medium">Zara is preparing your first question…</p>
+          <p className="m-0 text-[15px] font-medium">Zara is getting your interview ready…</p>
         </div>
       </div>
     );
@@ -496,13 +566,17 @@ export default function InterviewSessionPage() {
               {levelText && <span>{levelText}</span>}
             </p>
             <h1 className="m-0 mt-3 text-[36px] font-medium leading-[1.05] tracking-[-0.05em] sm:text-[46px]">
-              Ready for your
+              {resumedAt !== null ? "Ready to pick up" : "Ready for your"}
               <br />
               <em className={`${serif.className} font-normal tracking-normal`} style={{ fontStyle: "italic" }}>
-                interview?
+                {resumedAt !== null ? "where you left off?" : "interview?"}
               </em>
             </h1>
-            <p className="m-0 mt-4 max-w-[440px] text-[15.5px] leading-[1.55] text-white/56">Check your microphone first. The camera is optional and only shown to you.</p>
+            <p className="m-0 mt-4 max-w-[440px] text-[15.5px] leading-[1.55] text-white/56">
+              {resumedAt !== null
+                ? `Your answers so far are saved. Zara continues with question ${resumedAt} of ${count}. Check your microphone first.`
+                : "Check your microphone first. The camera is optional and only shown to you."}
+            </p>
             <div className="mt-9">
               <div className="flex justify-between border-b border-white/[0.08] pb-2.5 text-[12.5px] text-white/45">
                 <span>Before you start</span>
@@ -520,7 +594,7 @@ export default function InterviewSessionPage() {
               className="mt-6 flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#f0f0f0] text-[14px] font-bold uppercase tracking-[0.04em] text-[#0a0a0a] transition-colors hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4d7cff] disabled:cursor-not-allowed disabled:bg-white/[0.08] disabled:text-white/35"
               style={mono}
             >
-              <Mic size={16} aria-hidden="true" /> Start interview
+              <Mic size={16} aria-hidden="true" /> {resumedAt !== null ? "Resume interview" : "Start interview"}
             </button>
             <p aria-live="polite" className="m-0 mt-2.5 text-center text-[12.5px] text-white/45">
               {hint}

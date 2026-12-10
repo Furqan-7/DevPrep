@@ -1,0 +1,87 @@
+import type { NextFunction, Request, Response } from "express";
+
+/**
+ * Fixed-window request limits kept in memory: enough for one server process. Each
+ * limiter counts per signed-in user when MiddleWhere has run first, else per IP.
+ */
+
+interface Window {
+    count: number;
+    resetAt: number;
+}
+
+const limiters: Map<string, Window>[] = [];
+
+// Drop expired windows once a minute so the maps don't grow without bound.
+setInterval(() => {
+    const now = Date.now();
+    for (const hits of limiters) for (const [key, w] of hits) if (w.resetAt <= now) hits.delete(key);
+}, 60_000).unref();
+
+type KeyFn = (req: Request, res: Response) => string;
+
+const byUserOrIp: KeyFn = (req, res) => (res.locals.userId !== undefined ? `user:${res.locals.userId}` : `ip:${req.ip}`);
+
+export function rateLimit({ windowMs, max, message, key = byUserOrIp }: { windowMs: number; max: number; message: string; key?: KeyFn }) {
+    const hits = new Map<string, Window>();
+    limiters.push(hits);
+    return (req: Request, res: Response, next: NextFunction) => {
+        const k = key(req, res);
+        const now = Date.now();
+        let w = hits.get(k);
+        if (!w || w.resetAt <= now) {
+            w = { count: 0, resetAt: now + windowMs };
+            hits.set(k, w);
+        }
+        w.count++;
+        if (w.count > max) {
+            res.setHeader("Retry-After", String(Math.ceil((w.resetAt - now) / 1000)));
+            return res.status(429).json({ success: false, message });
+        }
+        next();
+    };
+}
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+
+const TOO_MANY = "Too many attempts. Please wait a few minutes and try again.";
+
+// Per address and account, so one person guessing a password is stopped quickly while
+// many students behind one campus IP can still sign in.
+const perAccount = rateLimit({
+    windowMs: 15 * MINUTE,
+    max: 10,
+    message: TOO_MANY,
+    key: (req, res) => {
+        const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+        return `${byUserOrIp(req, res)}|${email}`;
+    },
+});
+const perAddress = rateLimit({ windowMs: 15 * MINUTE, max: 100, message: TOO_MANY, key: (req) => `ip:${req.ip}` });
+
+/** Sign in, sign up, password resets and checks of the current password. */
+export const authLimit = [perAddress, perAccount];
+
+/** Emails sent for password resets: per address and email, and per address overall. */
+export const resetEmailLimit = [
+    rateLimit({ windowMs: HOUR, max: 30, message: "Too many reset requests. Please try again later.", key: (req) => `ip:${req.ip}` }),
+    rateLimit({
+        windowMs: HOUR,
+        max: 3,
+        message: "Too many reset requests. Please try again later.",
+        key: (req) => `ip:${req.ip}|${String(req.body?.email ?? "").trim().toLowerCase()}`,
+    }),
+];
+
+/** Starting interviews (each one plans questions with the model). */
+export const interviewStartLimit = rateLimit({ windowMs: HOUR, max: 15, message: "You've started a lot of interviews this hour. Please try again later." });
+
+/** Live interview turns: one per answer, about 11 per interview. */
+export const interviewTurnLimit = rateLimit({ windowMs: HOUR, max: 150, message: "Too many answers this hour. Please take a break and try again later." });
+
+/** Reports, answer retries, resume tools and code reviews. */
+export const aiLimit = rateLimit({ windowMs: HOUR, max: 40, message: "You've reached the hourly limit for AI feedback. Please try again later." });
+
+/** Prewarm calls from the voice server; cheap, but still a database read each. */
+export const prewarmLimit = rateLimit({ windowMs: MINUTE, max: 30, message: "Too many requests." });
