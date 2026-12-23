@@ -27,6 +27,7 @@ model User {
   passwordResets    PasswordResetToken[]
   settings          UserSettings?
   emailTokens       EmailToken[]
+  coverLetters      CoverLetter[]
   supportMessages   SupportMessage[]
 }
 
@@ -324,18 +325,20 @@ enum ApplicationStage {
 
 /// A job the candidate is tracking, from saving it to the final outcome.
 model Application {
-  id        Int              @id @default(autoincrement())
-  userId    Int
-  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  jobId     String? // id from the jobs board, when the application started there
-  company   String
-  title     String
-  url       String?
-  location  String?
-  notes     String?          @db.Text
-  stage     ApplicationStage @default(SAVED)
-  createdAt DateTime         @default(now())
-  updatedAt DateTime         @updatedAt
+  id         Int              @id @default(autoincrement())
+  userId     Int
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobId      String? // id from the jobs board, when the application started there
+  company    String
+  title      String
+  url        String?
+  location   String?
+  notes      String?          @db.Text
+  stage      ApplicationStage @default(SAVED)
+  remindAt   DateTime? // when to email a reminder about this application
+  remindedAt DateTime? // set once that reminder has been sent
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
 
   @@unique([userId, jobId])
   @@index([userId])
@@ -357,6 +360,20 @@ model ProblemProgress {
 }
 
 /// A solution submitted in the coding round, with the AI review of it.
+/// A cover letter written for a job, kept so it can be edited and reused.
+model CoverLetter {
+  id             Int      @id @default(autoincrement())
+  userId         Int
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title          String // e.g. "Frontend Engineer at Acme"
+  text           String   @db.Text
+  jobDescription String   @db.Text
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([userId])
+}
+
 model CodingSubmission {
   id        Int      @id @default(autoincrement())
   userId    Int

@@ -27,6 +27,7 @@ out/
 build
 dist
 apps/frontend/public/vad/
+apps/frontend/public/python/
 
 
 # Debug
