@@ -2,7 +2,7 @@
 
 /**
  * Sign up. Name + email + password against /api/auth/signup (rules mirror the
- * backend's signupSchema: name 3–20 characters, valid email; we ask for 8+ character
+ * backend's signupSchema: name 2–50 characters, valid email; we ask for 8+ character
  * passwords). Stores the token and username in localStorage, then goes to ?next= or
  * the dashboard.
  */
@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "motion/react";
 import api from "@/lib/api";
+import { NAME_MAX, NAME_MIN } from "@/lib/account";
 import { serif } from "@/lib/fonts";
 import { ROLES, ROLE_CATEGORIES, ROLE_DURATION_RANGE } from "@/data/roles";
 import { AuthLogo, AuthShell, useReveal } from "@/components/auth/AuthShell";
@@ -67,7 +68,7 @@ function SignUpForm() {
   const validate = () => {
     const next: typeof errors = {};
     const n = name.trim().length;
-    if (n < 3 || n > 20) next.name = "Use 3–20 characters.";
+    if (n < NAME_MIN || n > NAME_MAX) next.name = `Use ${NAME_MIN}–${NAME_MAX} characters.`;
     if (!EMAIL_RE.test(email.trim())) next.email = "Enter a valid email address.";
     if (password.length < 8) next.password = "Use at least 8 characters.";
     setErrors(next);
@@ -92,7 +93,8 @@ function SignUpForm() {
       const { status, message, network } = readAxiosError(err);
       if (network) setServerError("Can't reach the server. Check your connection and try again.");
       else if (status === 400 && message) setServerError(`${message}. Try signing in instead.`);
-      else if (status === 411) setServerError("Check your details: name 3–20 characters, a valid email and an 8+ character password.");
+      else if (status === 411) setServerError(`Check your details: name ${NAME_MIN}–${NAME_MAX} characters, a valid email and an 8+ character password.`);
+      else if (status === 429) setServerError(message ?? "Too many attempts. Please wait a few minutes and try again.");
       else setServerError("Something went wrong on our side. Please try again.");
     }
     setLoading(false);
@@ -122,8 +124,8 @@ function SignUpForm() {
             label="Name"
             autoComplete="name"
             placeholder="Your name"
-            maxLength={20}
-            hint="3–20 characters"
+            maxLength={NAME_MAX}
+            hint={`${NAME_MIN}–${NAME_MAX} characters`}
             value={name}
             onChange={setName}
             error={errors.name}

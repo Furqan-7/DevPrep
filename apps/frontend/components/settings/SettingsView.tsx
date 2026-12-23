@@ -18,7 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Toaster } from "@/components/ui/sonner";
 import { clearStoredSession, setStoredName } from "@/hooks/useAccount";
 import { useSignedIn } from "@/hooks/useSignedIn";
-import { changePassword, deleteAccount, getAccount, PASSWORD_MIN, updateName, type AccountInfo } from "@/lib/account";
+import { changePassword, deleteAccount, getAccount, NAME_MAX, NAME_MIN, PASSWORD_MIN, updateName, type AccountInfo } from "@/lib/account";
 import { ApiError, signInHref } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -104,7 +104,7 @@ function ProfileSection({ account, onSaved }: { account: AccountInfo; onSaved: (
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (trimmed.length < 3 || trimmed.length > 20) return setError("Use 3 to 20 characters.");
+    if (trimmed.length < NAME_MIN || trimmed.length > NAME_MAX) return setError(`Use ${NAME_MIN} to ${NAME_MAX} characters.`);
     setError("");
     setSaving(true);
     try {
@@ -123,7 +123,7 @@ function ProfileSection({ account, onSaved }: { account: AccountInfo; onSaved: (
       <PanelTitle aside={<UserRound className="size-4" />}>Profile</PanelTitle>
       <form onSubmit={onSubmit} className="grid gap-4 p-5">
         <Field id="settings-name" label="Name" hint="Zara uses it to greet you in interviews." error={error}>
-          <Input id="settings-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={20} autoComplete="name" aria-invalid={!!error} aria-describedby="settings-name-note" className={inputCls} />
+          <Input id="settings-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={NAME_MAX} autoComplete="name" aria-invalid={!!error} aria-describedby="settings-name-note" className={inputCls} />
         </Field>
         <Field id="settings-email" label="Email" hint="Used to sign in. It can't be changed yet.">
           <Input id="settings-email" value={account.email} readOnly aria-describedby="settings-email-note" className={cn(inputCls, "text-white/55")} />

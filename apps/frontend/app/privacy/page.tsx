@@ -19,21 +19,14 @@ const monoStyle = {
 
 const ROUTES = {
     home: "/",
-    signIn: "/auth/signin",
     signUp: "/auth/signup",
-    dashboard: "/dashboard",
-    allRoles: "/roles",
-    about: "/about",
-    blog: "/blog",
     privacy: "/privacy",
-    terms: "/terms",
-    contact: "/contact",
-    twitter: "#",
-    linkedin: "#",
-    github: "#",
+    twitter: "https://x.com/B_Furqan07",
+    linkedin: "https://www.linkedin.com/in/furqan-bodarni-132378327/",
+    github: "https://github.com/Furqan-7",
 };
 
-const LAST_UPDATED = "September 11, 2026";
+const LAST_UPDATED = "December 23, 2026";
 const CONTACT_EMAIL = "bodarnifurqan07@gmail.com";
 const SITE_URL = "https://dev-prep-frontend.vercel.app";
 
@@ -130,16 +123,12 @@ function Footer() {
                                 <li><Link href="/#features" className="hover:text-[#eb3a14] transition-colors">Features</Link></li>
                                 <li><Link href="/#pricing" className="hover:text-[#eb3a14] transition-colors">Pricing</Link></li>
                                 <li><Link href="/#how-it-works" className="hover:text-[#eb3a14] transition-colors">How It Works</Link></li>
-                                <li><a href={ROUTES.allRoles} className="hover:text-[#eb3a14] transition-colors">All Roles</a></li>
                             </ul>
                         </div>
                         <div>
                             <div style={monoStyle} className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#999] mb-4">Company</div>
                             <ul className="space-y-3 text-[14px] text-[#1a1a1a]/75">
-                                <li><a href={ROUTES.about} className="hover:text-[#eb3a14] transition-colors">About</a></li>
-                                <li><a href={ROUTES.blog} className="hover:text-[#eb3a14] transition-colors">Blog</a></li>
                                 <li><a href={ROUTES.privacy} className="hover:text-[#eb3a14] transition-colors font-semibold text-[#1a1a1a]">Privacy Policy</a></li>
-                                <li><a href={ROUTES.terms} className="hover:text-[#eb3a14] transition-colors">Terms of Service</a></li>
                             </ul>
                         </div>
                         <div>
@@ -154,7 +143,7 @@ function Footer() {
                 </div>
                 <div className="pt-8 border-t border-[#e5e5e5] flex flex-col sm:flex-row items-center justify-between gap-3 text-[12px] text-[#999]">
                     <span>&#169; 2026 DevPrep. All rights reserved.</span>
-                    <span style={monoStyle}>Built with Groq Whisper &#183; Judge0 &#183; Gemini</span>
+                    <span style={monoStyle}>Built with Groq Whisper &#183; Deepgram &#183; Gemini</span>
                 </div>
             </div>
         </footer>
@@ -240,21 +229,28 @@ export default function PrivacyPage() {
         {
             name: "Google Gemini API",
             role: "AI Interview & Feedback",
-            detail: "Transcripts of your interview responses are sent to Google's Gemini API, which powers Zara (DevPrep's AI interviewer) and generates your structured feedback reports. Google's API usage terms stipulate that data submitted via the API is not used to train Google's public AI models.",
+            detail: "Transcripts of your interview responses are sent to Google's Gemini API, which powers Zara (DevPrep's AI interviewer) and generates your structured feedback reports. Your resume, job descriptions you paste, and code you submit are also sent when you use those features. Google's API usage terms stipulate that data submitted via the API is not used to train Google's public AI models.",
             link: "https://ai.google.dev/gemini-api/terms",
             linkLabel: "Google Gemini API Terms",
         },
         {
+            name: "Deepgram",
+            role: "Zara's Voice",
+            detail: "The text of Zara's replies is sent to Deepgram, which turns it into the voice you hear. Her replies can include your first name and refer to what you said in your answers. Your own voice recordings are not sent to Deepgram.",
+            link: "https://deepgram.com/privacy",
+            linkLabel: "Deepgram Privacy Policy",
+        },
+        {
             name: "Neon",
             role: "Database Hosting",
-            detail: "DevPrep's user accounts, interview transcripts, session metadata, and feedback reports are stored in a PostgreSQL database hosted by Neon. Neon is a managed serverless Postgres provider and acts as a data processor on our behalf under standard data processing terms.",
+            detail: "DevPrep's user accounts, interview transcripts, session metadata, feedback reports, saved resume, job applications, and coding submissions are stored in a PostgreSQL database hosted by Neon. Neon is a managed serverless Postgres provider and acts as a data processor on our behalf under standard data processing terms.",
             link: "https://neon.tech/privacy-policy",
             linkLabel: "Neon Privacy Policy",
         },
         {
             name: "Google OAuth",
             role: "Authentication",
-            detail: "When you sign in with Google, Google authenticates your identity and returns your name, email address, and profile picture to DevPrep. We do not receive your Google password. Google OAuth data is used solely for authentication and basic profile setup.",
+            detail: "Used only if you sign in with Google. Google authenticates your identity and returns your name, email address, and Google account ID to DevPrep. We do not receive your Google password. Google OAuth data is used solely for authentication and basic profile setup.",
             link: "https://policies.google.com/privacy",
             linkLabel: "Google Privacy Policy",
         },
@@ -321,15 +317,17 @@ export default function PrivacyPage() {
                             <Body>
                                 <P>We collect the following categories of information:</P>
                                 <SubHeading>Account &amp; Profile Information</SubHeading>
-                                <BulletList items={["Your name and email address", "OAuth profile data provided by Google Sign-In (profile picture, Google account ID)", "Account preferences and settings you configure within DevPrep"]} />
+                                <BulletList items={["Your name and email address", "Your password, stored only as a one-way hash (bcrypt) that we cannot read back", "Your Google account ID, if you sign in with Google"]} />
                                 <SubHeading>Voice &amp; Audio Data</SubHeading>
                                 <BulletList items={[<>Audio captured through your microphone during mock interview sessions, which is sent to <strong>Groq&apos;s Whisper API</strong> for real-time speech-to-text transcription</>, "Audio is processed in transit and is not retained by DevPrep beyond what is necessary to produce the transcription (see Section 5 for retention details)"]} />
                                 <SubHeading>Interview Content</SubHeading>
                                 <BulletList items={["Your spoken and typed responses during interview sessions, after transcription", <>Conversation history between you and Zara, DevPrep&apos;s AI interviewer, which is processed by <strong>Google&apos;s Gemini API</strong> to generate questions, follow-ups, and feedback</>, "Session metadata: role chosen, difficulty level, interview duration, score breakdowns, and AI-generated feedback reports"]} />
+                                <SubHeading>Career &amp; Coding Content</SubHeading>
+                                <BulletList items={["The text of a resume you upload, and job descriptions you paste", "Job applications you track, with their links and notes", "Code you submit in the coding round, with its results and review"]} />
                                 <SubHeading>Technical &amp; Usage Data</SubHeading>
                                 <BulletList items={["IP address", "Browser type and version, operating system, device type", "Pages visited within DevPrep and session timestamps", "Referring URLs (how you arrived at DevPrep), if applicable"]} />
                                 <SubHeading>Cookies</SubHeading>
-                                <BulletList items={["Session and authentication cookies used to keep you logged in (see Section 7)"]} />
+                                <BulletList items={["Cookies and browser storage used to keep you signed in (see Section 7)"]} />
                             </Body>
                         </section>
                         <Divider />
@@ -349,7 +347,7 @@ export default function PrivacyPage() {
                                 ]} />
                                 <div className="mt-5 p-4 bg-[#f5f5f7] rounded-lg border border-[#e5e5e5]">
                                     <p className="font-semibold text-[#1a1a1a] text-[15px]">We do not use your data to train third-party AI models.</p>
-                                    <p className="mt-1 text-[13px] text-[#666] leading-relaxed">Your interview content, voice data, and responses are used solely to operate DevPrep&apos;s features. They are passed to third-party APIs (Groq, Gemini) for processing, but we do not grant those providers rights to use your data for model training, and their API terms explicitly restrict this for API usage (see Section 4).</p>
+                                    <p className="mt-1 text-[13px] text-[#666] leading-relaxed">Your interview content, voice data, and responses are used solely to operate DevPrep&apos;s features. They are passed to third-party APIs (Groq, Gemini, Deepgram) for processing, but we do not grant those providers rights to use your data for model training, and their API terms explicitly restrict this for API usage (see Section 4).</p>
                                 </div>
                             </Body>
                         </section>
@@ -392,7 +390,7 @@ export default function PrivacyPage() {
                                     <><strong>Voice audio</strong> is used only for the purpose of transcription via the Groq Whisper API. Audio is processed in-stream and is not stored by DevPrep beyond what is necessary for that transcription request. We do not maintain a long-term audio archive.</>,
                                     <><strong>Technical and usage logs</strong> (IP addresses, session timestamps) may be retained for up to 90 days for security and debugging purposes, after which they are purged.</>,
                                 ]} />
-                                <P className="mt-3">When you delete your account, your personal data (account info, interview transcripts, and associated session data) is removed from our primary database within 30 days of your deletion request. Residual data in backups may persist for up to an additional 30 days before being overwritten.</P>
+                                <P className="mt-3">When you delete your account, your personal data (account info, interview transcripts, and associated session data) is removed from our primary database straight away. Residual data in backups may persist for up to an additional 30 days before being overwritten.</P>
                             </Body>
                         </section>
                         <Divider />
@@ -403,7 +401,7 @@ export default function PrivacyPage() {
                             <Body>
                                 <div className="p-5 bg-[#1a1a1a] rounded-xl text-white">
                                     <p className="text-[17px] font-semibold leading-snug">DevPrep does not sell, trade, or rent your personal information to anyone. Ever.</p>
-                                    <p className="mt-3 text-[14px] text-white/70 leading-relaxed">We are not in the business of monetizing your data. Our revenue comes from subscriptions. Your interview content, voice data, and account information are not for sale &mdash; to advertisers, data brokers, analytics companies, or any other third party.</p>
+                                    <p className="mt-3 text-[14px] text-white/70 leading-relaxed">We are not in the business of monetizing your data. DevPrep is free during early access. Your interview content, voice data, and account information are not for sale &mdash; to advertisers, data brokers, analytics companies, or any other third party.</p>
                                 </div>
                             </Body>
                         </section>
@@ -413,10 +411,10 @@ export default function PrivacyPage() {
                         <section id="s7" className="scroll-mt-24">
                             <SectionHeading n="7" title="Cookies and Tracking" />
                             <Body>
-                                <P>DevPrep uses the following types of cookies:</P>
+                                <P>DevPrep uses the following cookies and browser storage:</P>
                                 <BulletList items={[
-                                    <><strong>Session cookies</strong> &mdash; temporary cookies that keep you authenticated during a browser session. These expire when you close your browser.</>,
-                                    <><strong>Persistent authentication tokens</strong> &mdash; stored in your browser&apos;s local storage to keep you logged in across sessions, so you do not have to sign in every time.</>,
+                                    <><strong>Sign-in cookie</strong> &mdash; set only if you sign in with Google, to keep you signed in for up to 7 days.</>,
+                                    <><strong>Persistent authentication tokens</strong> &mdash; stored in your browser&apos;s local storage to keep you signed in for up to 7 days.</>,
                                 ]} />
                                 <div className="mt-4 p-4 bg-[#f5f5f7] rounded-lg border border-[#e5e5e5]">
                                     <p className="font-medium text-[#1a1a1a] text-[15px]">No third-party analytics or advertising cookies</p>
@@ -433,10 +431,10 @@ export default function PrivacyPage() {
                             <Body>
                                 <P>We take the security of your data seriously and implement reasonable technical and organizational measures to protect it, including:</P>
                                 <BulletList items={[
-                                    <><strong>Encryption in transit</strong> &mdash; all data transmitted between your browser, DevPrep&apos;s servers, and third-party APIs (Groq, Gemini, Neon) is encrypted using HTTPS/TLS.</>,
+                                    <><strong>Encryption in transit</strong> &mdash; all data transmitted between your browser, DevPrep&apos;s servers, and third-party APIs (Groq, Gemini, Deepgram, Neon) is encrypted using HTTPS/TLS.</>,
                                     <><strong>Access controls</strong> &mdash; your interview data is scoped to your account. We do not expose other users&apos; data and apply row-level access checks at the database layer.</>,
                                     <><strong>Secret management</strong> &mdash; API keys and credentials are stored as environment variables and are never exposed in client-side code.</>,
-                                    <><strong>Authentication via Google OAuth</strong> &mdash; we offload authentication to Google, so we never handle or store your password.</>,
+                                    <><strong>Password protection</strong> &mdash; passwords are stored only as bcrypt hashes, never as text we could read. Changing your password signs out your other devices.</>,
                                 ]} />
                                 <p className="mt-4 text-[14px] text-[#888] italic leading-relaxed">No method of electronic transmission or storage is 100% secure. While we use commercially reasonable means to protect your data, we cannot guarantee absolute security. If you believe your account has been compromised, please contact us immediately at <A href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</A>.</p>
                             </Body>
@@ -452,7 +450,7 @@ export default function PrivacyPage() {
                                     <><strong>Access</strong> &mdash; request a copy of the personal data we hold about you.</>,
                                     <><strong>Correction</strong> &mdash; request that we correct inaccurate or incomplete information associated with your account.</>,
                                     <><strong>Export</strong> &mdash; request a machine-readable export of your interview transcripts and feedback history.</>,
-                                    <><strong>Deletion</strong> &mdash; request that we delete your account and all associated data (interview transcripts, feedback reports, voice processing history). Upon verification, we will remove your data from our primary database within 30 days. You can also delete individual interview sessions directly from your dashboard.</>,
+                                    <><strong>Deletion</strong> &mdash; delete your account and all of its data yourself in Settings, or delete single interviews from Reports. You can also ask us to do it by email.</>,
                                     <><strong>Objection to processing</strong> &mdash; object to certain uses of your data, where applicable under law.</>,
                                 ]} />
                                 <P className="mt-3">We will respond to data requests within 30 days. In exceptional cases, we may require identity verification before actioning sensitive requests.</P>
@@ -473,7 +471,7 @@ export default function PrivacyPage() {
                         <section id="s11" className="scroll-mt-24">
                             <SectionHeading n="11" title="International Users & Legal Basis" />
                             <Body>
-                                <P>DevPrep is accessible globally. If you are accessing DevPrep from outside India, please be aware that your information may be transferred to and processed on servers located in other countries, including those operated by our third-party providers (Groq, Google, Neon).</P>
+                                <P>DevPrep is accessible globally. If you are accessing DevPrep from outside India, please be aware that your information may be transferred to and processed on servers located in other countries, including those operated by our third-party providers (Groq, Google, Deepgram, Neon).</P>
                                 <P className="mt-3">By using DevPrep, you consent to the collection, transfer, and processing of your data in accordance with this Privacy Policy.</P>
                                 <P className="mt-3">If you are located in the European Economic Area (EEA), the United Kingdom, or another jurisdiction with GDPR-equivalent regulations, you have additional rights that apply to you, including:</P>
                                 <BulletList items={["Right of access (Article 15 GDPR)", "Right to rectification (Article 16 GDPR)", <>Right to erasure / &ldquo;right to be forgotten&rdquo; (Article 17 GDPR)</>, "Right to data portability (Article 20 GDPR)", "Right to object to processing (Article 21 GDPR)"]} />
@@ -490,7 +488,7 @@ export default function PrivacyPage() {
                                 <BulletList items={[
                                     <>The &ldquo;Last updated&rdquo; date at the top of this page will be revised.</>,
                                     "For minor changes (clarifications, formatting), the updated date is sufficient notice.",
-                                    "For material changes &mdash; those that meaningfully affect your rights or how we process your data &mdash; we will notify you by email at least 7 days before the changes take effect.",
+                                    "For material changes (those that meaningfully affect your rights or how we process your data) we will notify you by email at least 7 days before the changes take effect.",
                                 ]} />
                                 <P className="mt-3">Continued use of DevPrep after a policy update constitutes acceptance of the revised policy.</P>
                             </Body>
@@ -516,8 +514,6 @@ export default function PrivacyPage() {
                         <div className="mt-12 pt-8 border-t border-[#f0f0f0] text-center">
                             <p className="text-[14px] text-[#999]">Questions about your privacy? <a href={`mailto:${CONTACT_EMAIL}`} className="text-[#eb3a14] font-medium hover:underline">Drop us an email.</a></p>
                             <div className="mt-4 flex items-center justify-center gap-3">
-                                <a href={ROUTES.terms} style={monoStyle} className="text-[12px] text-[#999] hover:text-[#1a1a1a] transition-colors">Terms of Service</a>
-                                <span className="text-[#e5e5e5]">&#183;</span>
                                 <a href={ROUTES.home} style={monoStyle} className="text-[12px] text-[#999] hover:text-[#1a1a1a] transition-colors">Back to DevPrep</a>
                             </div>
                         </div>

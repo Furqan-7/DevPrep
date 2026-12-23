@@ -87,6 +87,7 @@ export default function InterviewSessionPage() {
 
   const handleTurnComplete = useCallback(
     (turnData: TurnData) => {
+      setError(null);
       if (turnData?.nextQuestion) {
         setData((prev) => {
           if (!prev) return prev;
@@ -307,6 +308,7 @@ export default function InterviewSessionPage() {
         difficulty: data?.level ?? "medium",
         firstQuestion: data?.firstQuestion,
         resumed: resumedAt !== null,
+        questionNum: currentQRef.current,
       });
     } catch (err: unknown) {
       console.error("[InterviewSession] Failed to start voice session:", err);
