@@ -50,6 +50,15 @@ interface SpeculativeTranscript {
     startedAt: number;
 }
 
+// Close code for a connection replaced by a newer one for the same interview (another tab,
+// or this one reconnecting). The browser doesn't reconnect after it, or two tabs would
+// keep taking the interview from each other.
+const SUPERSEDED = 4001;
+
+// Shown to the candidate in the interview room; details go to the server log.
+const TRANSCRIPTION_FAILED = "Zara couldn't hear that answer. Please say it again.";
+const TURN_FAILED = "Zara couldn't reply to that answer. Please say it again.";
+
 // Backend prewarms are cheap but not free; one every few seconds per connection is plenty.
 const PREWARM_INTERVAL_MS = 3000;
 
@@ -174,7 +183,7 @@ wss.on("connection", (client) => {
                 if (!sessId || isNaN(sessId)) {
                     console.warn("[ws-server] init_session received without valid sessionId");
                     if (client.readyState === WebSocket.OPEN) {
-                        client.send(JSON.stringify({ type: "error", message: "Invalid or missing sessionId" }));
+                        client.send(JSON.stringify({ type: "error", message: "This interview couldn't be opened. Please start it again from the role page." }));
                     }
                     return;
                 }
@@ -184,7 +193,7 @@ wss.on("connection", (client) => {
                 if (existing && existing.ws !== client) {
                     console.log(`[ws-server] Superseding previous connection for session #${sessId}`);
                     try {
-                        existing.ws.close(1000, "Superseded by new session connection");
+                        existing.ws.close(SUPERSEDED, "Superseded by new session connection");
                     } catch {}
                 }
 
@@ -194,7 +203,9 @@ wss.on("connection", (client) => {
                 session.difficulty = parsedMessage.difficulty;
                 session.currentQuestion = parsedMessage.firstQuestion;
 
-                const alreadySpokeQ1 = existing ? existing.hasSpokenQuestion1 : false;
+                // Only this connection's own repeat is skipped: a new one replaces a tab that
+                // may be gone, and the candidate needs to hear the question
+                const alreadySpokeQ1 = existing?.ws === client && existing.hasSpokenQuestion1;
 
                 activeSessionRegistry.set(sessId, {
                     ws: client,
@@ -208,7 +219,8 @@ wss.on("connection", (client) => {
                 // Load the session into the backend cache while Zara greets the candidate
                 prewarmBackend(session, true);
 
-                // Speak Question 1 through production Deepgram TTS pipeline ONCE per session lifecycle
+                // Speak Question 1 through production Deepgram TTS pipeline ONCE per connection.
+                // A reconnect in the middle of an answer sends no firstQuestion and stays silent.
                 if (parsedMessage.firstQuestion && !alreadySpokeQ1) {
                     const reg = activeSessionRegistry.get(sessId);
                     if (reg) reg.hasSpokenQuestion1 = true;
@@ -400,7 +412,7 @@ wss.on("connection", (client) => {
                     if (client.readyState === WebSocket.OPEN) {
                         client.send(JSON.stringify({
                             type: "error",
-                            message: err?.message || "Audio transcription failed",
+                            message: TRANSCRIPTION_FAILED,
                         }));
                     }
                     session.isTranscribing = false;
@@ -434,7 +446,7 @@ wss.on("connection", (client) => {
                     if (client.readyState === WebSocket.OPEN) {
                         client.send(JSON.stringify({
                             type: "error",
-                            message: "Interview session not initialized. Please refresh or start from interview session.",
+                            message: "The interview isn't connected. Please reload the page to carry on.",
                         }));
                     }
                     return;
@@ -519,6 +531,7 @@ wss.on("connection", (client) => {
                         candidateAnswer: transcriptText,
                         currentQuestion: session.currentQuestion,
                         speakingMs,
+                        questionNum: Number.isInteger(parsedMessage.questionNum) ? parsedMessage.questionNum : undefined,
                         token: session.token,
                         onChunk: (spokenToken) => {
                             chunker.feed(spokenToken);
@@ -565,7 +578,7 @@ wss.on("connection", (client) => {
                     if (client.readyState === WebSocket.OPEN) {
                         client.send(JSON.stringify({
                             type: "error",
-                            message: err?.message || "Failed to process interview turn",
+                            message: TURN_FAILED,
                         }));
                     }
                 } finally {

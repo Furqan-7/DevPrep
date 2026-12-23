@@ -2,7 +2,9 @@ import { prisma } from "@repo/database";
 import bcrypt from "bcrypt";
 import type { Request, Response } from "express";
 import { z } from "zod";
+import { forgetSignIns, issueToken } from "../lib/auth-token";
 import { userIdOf } from "../lib/request";
+import { nameSchema } from "../lib/users";
 import { deleteInterviews } from "../services/cleanup.service";
 import { PASSWORD_MIN } from "./auth.controller";
 
@@ -11,7 +13,7 @@ import { PASSWORD_MIN } from "./auth.controller";
  * its data. Every route runs behind MiddleWhere.
  */
 
-const nameSchema = z.object({ username: z.string().trim().min(3, "Use at least 3 characters.").max(20, "Use at most 20 characters.") });
+const updateSchema = z.object({ username: nameSchema });
 const passwordSchema = z.object({
     currentPassword: z.string().max(200).optional(),
     newPassword: z.string().min(PASSWORD_MIN, `Use at least ${PASSWORD_MIN} characters.`).max(200),
@@ -43,7 +45,7 @@ export const getAccount = async (_req: Request, res: Response) => {
 
 /** PATCH /api/account { username } */
 export const updateAccount = async (req: Request, res: Response) => {
-    const parsed = nameSchema.safeParse(req.body);
+    const parsed = updateSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ success: false, message: parsed.error.issues[0]?.message ?? "Invalid name." });
     try {
         const user = await prisma.user.update({ where: { id: userIdOf(res) }, data: { username: parsed.data.username }, select: { username: true } });
@@ -57,7 +59,7 @@ export const updateAccount = async (req: Request, res: Response) => {
 /**
  * POST /api/account/password { currentPassword, newPassword }
  * currentPassword is required when the account has one; Google-only accounts can set a
- * first password here.
+ * first password here. Signs out every other device; the answer has a new token for this one.
  */
 export const changePassword = async (req: Request, res: Response) => {
     const parsed = passwordSchema.safeParse(req.body);
@@ -70,8 +72,9 @@ export const changePassword = async (req: Request, res: Response) => {
             const ok = parsed.data.currentPassword ? await bcrypt.compare(parsed.data.currentPassword, user.password) : false;
             if (!ok) return res.status(400).json({ success: false, message: "Your current password is incorrect." });
         }
-        await prisma.user.update({ where: { id }, data: { password: await bcrypt.hash(parsed.data.newPassword, 10) } });
-        return res.json({ success: true, message: "Password updated." });
+        const updated = await prisma.user.update({ where: { id }, data: { password: await bcrypt.hash(parsed.data.newPassword, 10) } });
+        forgetSignIns(id);
+        return res.json({ success: true, message: "Password updated.", token: issueToken(updated) });
     } catch (err: any) {
         console.error("[changePassword]", err?.message ?? err);
         return res.status(500).json({ success: false, message: "Couldn't update your password." });
@@ -99,6 +102,7 @@ export const deleteAccount = async (req: Request, res: Response) => {
         // everything else cascades from the user row.
         await deleteInterviews({ userId: id });
         await prisma.user.delete({ where: { id } });
+        forgetSignIns(id);
         return res.json({ success: true });
     } catch (err: any) {
         console.error("[deleteAccount]", err?.message ?? err);

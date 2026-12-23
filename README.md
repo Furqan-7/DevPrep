@@ -58,7 +58,7 @@ https://github.com/user-attachments/assets/e849b172-3296-481f-a1bc-5e0ba44fd50e
 - **Reports** for every interview, filtered by role, with a score trend per role
 
 **Coding round**
-- Ten problems (arrays, sliding window, stacks and queues, graphs, dynamic programming) at Easy, Medium and Hard
+- Nine problems (arrays, sliding window, stacks and queues, graphs, dynamic programming) at Easy, Medium and Hard
 - A code editor in the browser; your solution runs against the tests in a Web Worker with a time limit, so an infinite loop can't freeze the page
 - **AI code review** on every submission: a score, a verdict, time and space complexity, strengths, improvements and a follow-up question
 
@@ -73,7 +73,7 @@ https://github.com/user-attachments/assets/e849b172-3296-481f-a1bc-5e0ba44fd50e
 
 **Built properly**
 - A pnpm and Turborepo monorepo: Next.js frontend, Express API, a separate WebSocket voice server and a shared Prisma package
-- Email and password or Google sign-in with JWTs; request bodies validated with Zod
+- Email and password sign-in with JWTs that end when the password changes; request bodies validated with Zod. Google sign-in is built on the API but not switched on in the app yet
 - Raw 16-bit PCM audio over a single WebSocket in both directions, played back with the Web Audio API
 - Each answer's evaluation is stored with its question, and every retry is kept with its own score
 - An admin stats page, visible only to the emails in `ADMIN_EMAILS` (everyone else gets a 404)
@@ -202,7 +202,7 @@ Routes marked 🔒 need the JWT from sign-in in a `token` header.
 | Method | Endpoint | Description |
 | --- | --- | --- |
 | POST | `/api/auth/signup`, `/api/auth/signin` | Create an account or sign in with email and password |
-| GET | `/api/auth/google`, `/api/auth/google/callback` | Google sign-in |
+| GET | `/api/auth/google`, `/api/auth/google/callback` | Google sign-in (not used by the app yet) |
 | GET | `/api/auth/me` | The signed-in user (Google sign-in keeps the JWT in a cookie) |
 | POST | `/api/interview/generate` 🔒 | Start an interview for a role and level, optionally tailored to your resume or a job description |
 | POST | `/api/interview/turn-stream` | One interview turn: saves the answer and streams Zara's reply (called by the voice server) |

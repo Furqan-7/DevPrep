@@ -1,11 +1,12 @@
 import { signinSchema, signupSchema } from "../types";
 import { prisma } from "@repo/database";
 import bcrypt from "bcrypt";
-import jwt from "jsonwebtoken";
 import type { Request, Response } from "express";
 import crypto from "crypto";
 import { z } from "zod";
 import { frontendUrl, sendMail } from "../lib/mailer";
+import { forgetSignIns, issueToken, verifyToken } from "../lib/auth-token";
+import { findUsersByEmail, NAME_MAX } from "../lib/users";
 import dotenv from "dotenv";
 import path from "path";
 // Load .env file for local dev; in production (Render), env vars are injected directly.
@@ -60,20 +61,10 @@ export const signup = async (req: Request, res: Response) => {
         });
     }
 
-    const username = req.body.username;
-    const email = req.body.email;
-    const password = req.body.password;
-
-
-
-    const HashedPassword = await bcrypt.hash(password, 10);
+    const { username, email, password } = Response.data;
 
     try {
-        const UserExist = await prisma.user.findUnique({
-            where: { email }
-        });
-
-        if (UserExist) {
+        if ((await findUsersByEmail(email)).length) {
             return res.status(400).json({
                 message: "User already exists with this email",
                 success: false
@@ -81,28 +72,22 @@ export const signup = async (req: Request, res: Response) => {
         }
 
         const user = await prisma.user.create({
-            data: {
-                username,
-                email,
-                password: HashedPassword
-            }
-        });
-
-        const token = jwt.sign({
-            userId: user.id, username: user.username
-        }, process.env.JWT_TOKEN as string, {
-            expiresIn: "7d"
+            data: { username, email, password: await bcrypt.hash(password, 10) }
         });
 
         return res.status(200).json({
             message: "User created successfully",
             username: user.username,
-            token: token,
+            token: issueToken(user),
             id: user.id,
             success: true
         });
 
     } catch (e: any) {
+        // Two sign-ups with the same email at the same moment
+        if (e?.code === "P2002") {
+            return res.status(400).json({ message: "User already exists with this email", success: false });
+        }
         console.error("[SIGNUP ERROR]", e?.message ?? e);
         return res.status(500).json({
             message: "Internal Server Error",
@@ -121,38 +106,32 @@ export const signin = async (req: Request, res: Response) => {
     };
 
     try {
+        const { email, password } = Response.data;
 
-        const email = req.body.email;
-        const password = req.body.password;
-
-        const user = await prisma.user.findUnique({
-            where: {
-                email
+        // Usually one account; older ones may differ only by capitals, and the password tells them apart
+        let user: Awaited<ReturnType<typeof findUsersByEmail>>[number] | undefined;
+        for (const candidate of await findUsersByEmail(email)) {
+            if (candidate.password && (await bcrypt.compare(password, candidate.password))) {
+                user = candidate;
+                break;
             }
-        });
+        }
 
         // Same answer for an unknown email and a wrong password, so the API doesn't
         // reveal which addresses have accounts.
-        const isPasswordCorrect = user?.password ? await bcrypt.compare(password, user.password) : false;
-        if (!user || !isPasswordCorrect) {
+        if (!user) {
             return res.status(400).json({
                 message: "Email or password is incorrect.",
                 success: false
             })
         };
 
-        const token = jwt.sign({
-            userId: user.id, username: user.username
-        }, process.env.JWT_TOKEN as string, {
-            expiresIn: "7d"
-        });
-
         return res.status(200).json({
             message: "User logged in successfully",
             success: true,
             username: user.username,
             id: user.id,
-            token
+            token: issueToken(user)
         });
 
     } catch (error: any) {
@@ -239,37 +218,32 @@ export const googleCallback = async (req: Request, res: Response) => {
             { headers: { Authorization: `Bearer ${access_token}` } }
         );
 
-        const { id: googleId, email, name } = profileRes.data;
+        const { id: googleId, email, name, verified_email: emailVerified } = profileRes.data;
+        // An unconfirmed address could belong to someone else's account here
+        if (!googleId || !email || !emailVerified) {
+            return res.status(403).json({ error: "Confirm your email address with Google first, then try again." });
+        }
 
-        // 3. Upsert the user — handles both new sign-ups and returning users
-        const user = await prisma.user.upsert({
-            where: { email },
-            update: { username: name },
-            create: { username: name, email },
+        // 3. Find the user by their linked Google account, then by email; else create one.
+        // The name they chose in DevPrep is kept.
+        const linked = await prisma.account.findUnique({
+            where: { provider_providerAccountId: { provider: "google", providerAccountId: googleId } },
+            include: { user: true },
         });
+        const user =
+            linked?.user ??
+            (await findUsersByEmail(email))[0] ??
+            (await prisma.user.create({
+                data: { username: String(name || email.split("@")[0]).slice(0, NAME_MAX), email: email.toLowerCase() },
+            }));
 
-        // 4. Upsert the linked OAuth account
-        await prisma.account.upsert({
-            where: {
-                provider_providerAccountId: {
-                    provider: "google",
-                    providerAccountId: googleId,
-                },
-            },
-            update: {},
-            create: {
-                provider: "google",
-                providerAccountId: googleId,
-                userId: user.id,
-            },
-        });
+        // 4. Link the Google account
+        if (!linked) {
+            await prisma.account.create({ data: { provider: "google", providerAccountId: googleId, userId: user.id } });
+        }
 
         // 5. Sign a JWT and set it as a cookie
-        const token = jwt.sign(
-            { userId: user.id, username: user.username },
-            process.env.JWT_TOKEN as string,
-            { expiresIn: "7d" }
-        );
+        const token = issueToken(user);
 
         res.cookie("token", token, {
             httpOnly: true,
@@ -278,11 +252,7 @@ export const googleCallback = async (req: Request, res: Response) => {
             maxAge: 7 * 24 * 60 * 60 * 1000,
         });
 
-        const redirectTo = process.env.NODE_ENV === "production"
-            ? "https://devprep-frontend.vercel.app/dashboard"
-            : "http://localhost:3000/dashboard";
-
-        res.redirect(redirectTo);
+        res.redirect(`${frontendUrl()}/dashboard`);
 
     } catch (error) {
         if (axios.isAxiosError(error)) {
@@ -324,15 +294,13 @@ export const me = async (req: Request, res: Response) => {
     }
 
     try {
-        const decoded = jwt.verify(token, process.env.JWT_TOKEN as string) as {
-            userId: number;
-            username: string;
-        };
+        const userId = await verifyToken(token);
+        if (!userId) return res.status(401).json({ error: "Invalid or expired token" });
 
         // Fetch fresh data from DB so we always return the current username/email,
         // even if the JWT was issued before a profile update.
         const user = await prisma.user.findUnique({
-            where: { id: decoded.userId },
+            where: { id: userId },
             select: { username: true, email: true },
         });
 
@@ -371,7 +339,7 @@ export const forgotPassword = async (req: Request, res: Response) => {
     const done = () => res.json({ success: true, message: "If that email has an account, a reset link is on its way." });
 
     try {
-        const user = await prisma.user.findUnique({ where: { email: parsed.data.email }, select: { id: true, username: true, email: true } });
+        const [user] = await findUsersByEmail(parsed.data.email);
         if (!user) return done();
 
         const token = crypto.randomBytes(32).toString("hex");
@@ -395,7 +363,7 @@ export const forgotPassword = async (req: Request, res: Response) => {
     }
 };
 
-/** POST /api/auth/reset-password { token, password } */
+/** POST /api/auth/reset-password { token, password }. Ends every existing sign-in. */
 export const resetPassword = async (req: Request, res: Response) => {
     const parsed = resetSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -412,6 +380,7 @@ export const resetPassword = async (req: Request, res: Response) => {
             prisma.user.update({ where: { id: record.userId }, data: { password } }),
             prisma.passwordResetToken.deleteMany({ where: { userId: record.userId } }),
         ]);
+        forgetSignIns(record.userId);
         return res.json({ success: true, message: "Password updated. You can sign in now." });
     } catch (err: any) {
         console.error("[resetPassword]", err?.message ?? err);
