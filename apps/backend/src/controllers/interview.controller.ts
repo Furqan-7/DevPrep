@@ -1,8 +1,8 @@
 import { prisma } from "@repo/database";
 import { InterviewQuestions, InterviewSessionSchema } from "../types";
-import { prewarmSession, processInterviewTurn, TOTAL_QUESTIONS } from "../services/interview-engine.service";
+import { prewarmSession, processInterviewTurn } from "../services/interview-engine.service";
 import type { Level } from "../data/question-bank";
-import { planInterview } from "../data/question-bank/planner";
+import { planInterview, shortenPlan } from "../data/question-bank/planner";
 import type { Request, Response } from "express";
 import { ownsSession } from "../lib/session-access";
 import dotenv from "dotenv";
@@ -30,7 +30,7 @@ export const startInterview = async (req: Request, res: Response) => {
                 success: false,
             });
         }
-        const { role, difficulty, introduction, useResume, jobDescription } = parseResult.data;
+        const { role, difficulty, introduction, useResume, jobDescription, length, company } = parseResult.data;
         const level = BANK_LEVELS[difficulty];
 
         // Candidate username (and resume, when asked for) for AI context, and the bank
@@ -52,15 +52,16 @@ export const startInterview = async (req: Request, res: Response) => {
             return res.status(409).json({ success: false, message: "Upload your resume before starting a resume-based interview." });
         }
 
-        // Questions 1-10 from the question bank (in memory), or null for roles without a blueprint
-        const plan = level
+        // The questions after the intro, from the question bank (in memory), or null for roles without a blueprint
+        const fullPlan = level
             ? planInterview({
                 role,
                 level,
                 seenIds: new Set(askedBefore.map((q) => q.bankId!)),
-                tailoring: Boolean(useResume || jobDescription),
+                tailoring: Boolean(useResume || jobDescription || company),
             })
             : null;
+        const plan = fullPlan && shortenPlan(fullPlan, length);
         const first = plan?.[0];
 
         // Atomically create session with intro (order 0) and first technical question (order 1).
@@ -73,6 +74,8 @@ export const startInterview = async (req: Request, res: Response) => {
                 introduction,
                 resume: candidateUser?.resume?.text ?? null,
                 jobDescription: jobDescription ?? null,
+                length,
+                company: company ?? null,
                 status: "active",
                 currentQues: 0,
                 plan: plan ? plan.map((q) => q?.id ?? null) : undefined,
@@ -100,7 +103,7 @@ export const startInterview = async (req: Request, res: Response) => {
             success: true,
             sessionId: session.id,
             questionNum: 0,
-            totalQuestions: TOTAL_QUESTIONS,
+            totalQuestions: length,
             question: "Tell me about yourself.",
             candidateName,
         });
@@ -137,9 +140,9 @@ export const prewarmInterview = async (req: Request, res: Response) => {
  */
 export const streamInterviewTurn = async (req: Request, res: Response) => {
     try {
-        const { sessionId, candidateAnswer, currentQuestion, speakingMs, questionNum } = req.body;
+        const { sessionId, candidateAnswer, currentQuestion, speakingMs, questionNum, skip } = req.body;
 
-        if (!sessionId || !candidateAnswer) {
+        if (!sessionId || (!candidateAnswer && skip !== true)) {
             return res.status(400).json({
                 success: false,
                 error: "sessionId and candidateAnswer are required",
@@ -166,7 +169,8 @@ export const streamInterviewTurn = async (req: Request, res: Response) => {
 
         const turnResult = await processInterviewTurn({
             sessionId: sessIdNum,
-            candidateAnswer: String(candidateAnswer).trim(),
+            candidateAnswer: String(candidateAnswer ?? "").trim(),
+            skip: skip === true,
             currentQuestionText: currentQuestion ? String(currentQuestion).trim() : undefined,
             speakingMs: Number.isInteger(speakingMs) && speakingMs > 0 ? speakingMs : undefined,
             questionNum: Number.isInteger(questionNum) && questionNum >= 0 ? questionNum : undefined,
@@ -191,8 +195,7 @@ export const streamInterviewTurn = async (req: Request, res: Response) => {
 };
 
 /**
- * Non-streaming legacy fallback for submitAnswer.
- * Delegates directly to authoritative processInterviewTurn.
+ * One turn without the voice server: a typed answer, or skipping the question.
  */
 export const submitAnswer = async (req: Request, res: Response) => {
     try {
@@ -204,7 +207,7 @@ export const submitAnswer = async (req: Request, res: Response) => {
             });
         }
 
-        const { sessionId, answer } = parseResult.data;
+        const { sessionId, answer, questionNum, skip } = parseResult.data;
         const sessIdNum = parseInt(sessionId, 10);
         if (!Number.isInteger(sessIdNum) || !(await ownsSession(sessIdNum, signedInUser(res)))) {
             return res.status(404).json({ success: false, error: "Interview not found" });
@@ -214,6 +217,8 @@ export const submitAnswer = async (req: Request, res: Response) => {
         const result = await processInterviewTurn({
             sessionId: sessIdNum,
             candidateAnswer: answer,
+            questionNum,
+            skip,
             onSpokenChunk: (chunk: string) => {
                 spokenAccumulator += " " + chunk;
             },

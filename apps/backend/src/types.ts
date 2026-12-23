@@ -22,12 +22,18 @@ export const InterviewSessionSchema = z.object({
     // Tailor the questions to the saved resume and/or a target job's description
     useResume: z.boolean().optional(),
     jobDescription: z.string().trim().min(80).max(8000).optional(),
+    // Questions after the introduction; WARM_UP_LENGTH is a warm-up
+    length: z.union([z.literal(2), z.literal(5), z.literal(10)]).default(10),
+    company: z.string().trim().min(2).max(60).regex(/^[\p{L}\p{N} .,&'+()-]+$/u).optional(),
 });
 
 export const InterviewQuestions = z.object({
     sessionId: z.string(),
-    answer: z.string()
-})
+    answer: z.string().trim().max(8000).default(""),
+    // Order of the question this answers, so a repeated request isn't counted twice
+    questionNum: z.number().int().min(0).optional(),
+    skip: z.boolean().optional(),
+}).refine((b) => b.skip || b.answer.length > 0, "Write an answer first.")
 
 export type SignupInput = z.infer<typeof signupSchema>;
 export type SigninInput = z.infer<typeof signinSchema>;

@@ -4,7 +4,7 @@ import type { Request, Response } from "express";
 import { z } from "zod";
 import { answerDelivery, sessionDelivery } from "../services/delivery.service";
 import { evaluateAttempt, evaluateSession, type AnswerEvaluation } from "../services/evaluation.service";
-import { forgetSession, TOTAL_QUESTIONS } from "../services/interview-engine.service";
+import { forgetSession } from "../services/interview-engine.service";
 import { deleteInterviews } from "../services/cleanup.service";
 
 /**
@@ -63,6 +63,8 @@ function serialize(session: LoadedSession) {
         status: session.status,
         // order of the question being asked; an unfinished interview resumes here
         currentQues: session.currentQues,
+        totalQuestions: session.length, // after the intro
+        company: session.company,
         createdAt: session.createdAt,
         tailored: { resume: !!session.resume, job: !!session.jobDescription },
         shareToken: session.shareToken,
@@ -89,6 +91,7 @@ function serialize(session: LoadedSession) {
                     order: q.order,
                     question: q.question,
                     answer: hasAnswer(q.answer) ? q.answer : null,
+                    skipped: q.skipped,
                     delivery: hasAnswer(q.answer) ? answerDelivery(q.answer, q.speakingMs) : null,
                     // Only rubric scores are shown; the quick live score is not.
                     score: evaluation ? evaluation.score : null,
@@ -128,7 +131,8 @@ export const listSessions = async (_req: Request, res: Response) => {
                 status: s.status,
                 createdAt: s.createdAt,
                 answered: s.questions.filter((q) => hasAnswer(q.answer)).length,
-                totalQuestions: TOTAL_QUESTIONS + 1, // intro + technical questions
+                totalQuestions: s.length + 1, // intro + questions
+                company: s.company,
                 overallScore: s.report?.overallScore ?? null,
             })),
         });

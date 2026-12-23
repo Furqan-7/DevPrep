@@ -50,3 +50,21 @@ export const clearInsightsCache = () => {
 };
 
 export const getAdminStats = () => call(api.get<{ stats: AdminStats }>("/api/admin/stats")).then((d) => d.stats);
+
+/* ───────── practice plan ───────── */
+
+export interface PlanDay {
+  date: string; // YYYY-MM-DD
+  task: { kind: "interview" | "warmup" | "retry" | "coding"; title: string; why: string; href: string };
+  done: boolean;
+}
+
+export interface PracticePlan {
+  role: string | null;
+  interviewDate: string | null;
+  weakest: keyof Rubric | null;
+  days: PlanDay[];
+}
+
+export const getPracticePlan = () =>
+  call(api.get<{ plan: PracticePlan }>("/api/insights/plan", { params: { tz: Intl.DateTimeFormat().resolvedOptions().timeZone } })).then((d) => d.plan);

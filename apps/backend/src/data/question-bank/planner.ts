@@ -60,6 +60,18 @@ export function planInterview({ role, level, seenIds, tailoring, random = Math.r
     });
 }
 
+/**
+ * A shorter interview from a full plan: questions spread evenly over it, so it still covers
+ * different topics. Keeps one of the tailored questions (null) if the plan has any.
+ */
+export function shortenPlan(plan: InterviewPlan, length: number): InterviewPlan {
+    if (length >= plan.length) return plan;
+    const picked = Array.from({ length }, (_, i) => Math.floor((i * plan.length) / length));
+    const tailored = plan.lastIndexOf(null);
+    if (tailored !== -1 && !picked.some((i) => plan[i] === null)) picked[length - 1] = tailored;
+    return picked.sort((a, b) => a - b).map((i) => plan[i] ?? null);
+}
+
 /** How many of each slot's questions the model writes, taken from the last technical slots. */
 function reserveTailored(slots: BlueprintSlot[], total: number): number[] {
     const reserved = slots.map(() => 0);
