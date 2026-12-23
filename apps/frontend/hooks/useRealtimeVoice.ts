@@ -566,21 +566,15 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
               turnRef.current.silenceMs = 0;
               setSilenceProgress(0);
 
+              // Nothing was answered if Zara was only greeting the candidate
+              const turn = lastTurnDataRef.current;
+              if (!turn) return;
+              lastTurnDataRef.current = null;
               // Count the turn and notify outside a state updater: React may run
               // updaters twice, which would report every turn twice.
               turnCountRef.current += 1;
-              const nextTurn = turnCountRef.current;
-              setTurnCount(nextTurn);
-              const turnPayload: TurnData = {
-                turnNumber: nextTurn,
-                nextQuestion: lastTurnDataRef.current?.nextQuestion,
-                questionNum: lastTurnDataRef.current?.questionNum,
-                totalQuestions: lastTurnDataRef.current?.totalQuestions,
-                score: lastTurnDataRef.current?.score,
-                isComplete: lastTurnDataRef.current?.isComplete,
-              };
-              lastTurnDataRef.current = null;
-              optionsRef.current.onTurnComplete?.(turnPayload);
+              setTurnCount(turnCountRef.current);
+              optionsRef.current.onTurnComplete?.({ ...turn, turnNumber: turnCountRef.current });
             }, cooldownMs);
 
             optionsRef.current.onTtsEnd?.(data);
