@@ -25,6 +25,74 @@ model User {
   problemProgress   ProblemProgress[]
   codingSubmissions CodingSubmission[]
   passwordResets    PasswordResetToken[]
+  settings          UserSettings?
+  emailTokens       EmailToken[]
+  supportMessages   SupportMessage[]
+}
+
+/// Profile details and preferences, created the first time one is saved. Kept out of User
+/// so signing in never depends on it.
+model UserSettings {
+  userId Int  @id
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Profile
+  targetRole    String? // role slug, e.g. "frontend-engineer"
+  level         String? // "fresher" | "mid-level" | "senior"
+  interviewDate DateTime? @db.Date
+  linkedinUrl   String?
+  githubUrl     String?
+  portfolioUrl  String?
+
+  // Interviews
+  interviewLevel String? // level picked by default; null follows `level`
+  voice          String  @default("hannah")
+  voiceSpeed     Float   @default(1)
+  captions       Boolean @default(true)
+  answerPauseMs  Int     @default(900) // silence before Zara replies
+
+  // Emails, all off until switched on
+  practiceReminders Boolean   @default(false)
+  weeklyProgress    Boolean   @default(false)
+  productEmails     Boolean   @default(false)
+  reminderHour      Int       @default(18) // in timeZone
+  timeZone          String    @default("UTC")
+  lastReminderAt    DateTime?
+  lastWeeklyAt      DateTime?
+
+  // Security
+  verifiedEmail String? // the address the user has confirmed
+  signInEpoch   Int     @default(0) // raised to sign out of every device
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// One-time link confirming an email address: the current one, or a new one that then
+/// replaces it. Only a SHA-256 hash of the token is stored.
+model EmailToken {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email     String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+/// A support request or bug report sent from the app.
+model SupportMessage {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String // "help" | "bug" | "idea"
+  message   String   @db.Text
+  page      String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
 }
 
 /// One-time link for setting a new password. Only a SHA-256 hash of the token is stored.

@@ -317,7 +317,7 @@ export default function PrivacyPage() {
                             <Body>
                                 <P>We collect the following categories of information:</P>
                                 <SubHeading>Account &amp; Profile Information</SubHeading>
-                                <BulletList items={["Your name and email address", "Your password, stored only as a one-way hash (bcrypt) that we cannot read back", "Your Google account ID, if you sign in with Google"]} />
+                                <BulletList items={["Your name and email address", "Your password, stored only as a one-way hash (bcrypt) that we cannot read back", "Your Google account ID, if you sign in with Google", "Profile details and preferences you save in Settings, such as your target role and interview date"]} />
                                 <SubHeading>Voice &amp; Audio Data</SubHeading>
                                 <BulletList items={[<>Audio captured through your microphone during mock interview sessions, which is sent to <strong>Groq&apos;s Whisper API</strong> for real-time speech-to-text transcription</>, "Audio is processed in transit and is not retained by DevPrep beyond what is necessary to produce the transcription (see Section 5 for retention details)"]} />
                                 <SubHeading>Interview Content</SubHeading>
@@ -413,7 +413,7 @@ export default function PrivacyPage() {
                             <Body>
                                 <P>DevPrep uses the following cookies and browser storage:</P>
                                 <BulletList items={[
-                                    <><strong>Sign-in cookie</strong> &mdash; set only if you sign in with Google, to keep you signed in for up to 7 days.</>,
+                                    <><strong>Sign-in cookie</strong> &mdash; set for up to 10 minutes while you sign in with Google, so nobody else can finish that sign-in.</>,
                                     <><strong>Persistent authentication tokens</strong> &mdash; stored in your browser&apos;s local storage to keep you signed in for up to 7 days.</>,
                                 ]} />
                                 <div className="mt-4 p-4 bg-[#f5f5f7] rounded-lg border border-[#e5e5e5]">
