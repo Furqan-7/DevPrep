@@ -1,4 +1,5 @@
 import { prisma } from "@repo/database";
+import { countUsage } from "../services/usage.service";
 import type { Request, Response } from "express";
 import { z } from "zod";
 import { intParam, parseBody, userIdOf } from "../lib/request";
@@ -82,6 +83,7 @@ export const createMatch = async (req: Request, res: Response) => {
         const resume = await loadResume(userIdOf(res));
         if (!resume) return res.status(409).json({ success: false, message: "Upload your resume first." });
         const match = await matchResume(resume.text, body.jobDescription);
+        countUsage("resume_checked");
         return res.json({ success: true, match });
     } catch (err: any) {
         console.error("[createMatch]", err?.message ?? err);
@@ -104,6 +106,7 @@ export const createCoverLetter = async (req: Request, res: Response) => {
         const saved = await prisma.coverLetter
             .create({ data: { userId, ...letter, jobDescription: body.jobDescription }, select: letterSelect })
             .catch((err) => (console.error("[createCoverLetter] not saved:", err?.message ?? err), null));
+        countUsage("cover_letter_written");
         return res.json({ success: true, letter: letter.text, saved });
     } catch (err: any) {
         console.error("[createCoverLetter]", err?.message ?? err);

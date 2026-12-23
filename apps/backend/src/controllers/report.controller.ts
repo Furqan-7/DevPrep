@@ -1,4 +1,5 @@
 import { randomBytes } from "crypto";
+import { countUsage } from "../services/usage.service";
 import { prisma } from "@repo/database";
 import type { Request, Response } from "express";
 import { z } from "zod";
@@ -215,6 +216,7 @@ async function generateReport(session: LoadedSession) {
         prisma.interviewSession.update({ where: { id: session.id }, data: { status: "completed" } }),
     ]);
     forgetSession(session.id);
+    countUsage("report_created");
 }
 
 export const createReport = async (req: Request, res: Response) => {
@@ -291,6 +293,7 @@ export const createAttempt = async (req: Request, res: Response) => {
         const attempt = await prisma.answerAttempt.create({
             data: { questionId: id, answer: parsed.data.answer, score: evaluation.score, evaluation: evaluation as object },
         });
+        countUsage("answer_retried");
 
         return res.json({
             success: true,

@@ -97,5 +97,12 @@ export const prewarmLimit = rateLimit({ windowMs: MINUTE, max: 30, message: "Too
 export const accountEmailLimit = rateLimit({ windowMs: HOUR, max: 5, message: "Too many emails sent. Please try again in an hour." });
 export const supportLimit = rateLimit({ windowMs: HOUR, max: 5, message: "You've sent several messages this hour. Please try again later." });
 
+/** Recordings turned into text by the website, for retrying answers in a report. */
+export const transcriptionLimit = rateLimit({ windowMs: HOUR, max: 60, message: "You've sent a lot of recordings this hour. Please type your answer or try again later." });
+
+/** Page counts and browser errors, sent without signing in. */
+export const pageViewLimit = rateLimit({ windowMs: MINUTE, max: 60, message: "Too many requests." });
+export const clientErrorLimit = rateLimit({ windowMs: HOUR, max: 30, message: "Too many requests." });
+
 /** Exports read everything in the account. */
 export const exportLimit = rateLimit({ windowMs: HOUR, max: 5, message: "You've downloaded your data several times this hour. Please try again later." });

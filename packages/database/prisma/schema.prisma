@@ -390,3 +390,12 @@ model CodingSubmission {
 
   @@index([userId, problem])
 }
+
+/// How often something happened on a day (UTC). Holds nothing about who did it.
+model UsageCount {
+  day   DateTime @db.Date
+  name  String // an event, or "page /dashboard/coding"
+  count Int      @default(0)
+
+  @@id([day, name])
+}

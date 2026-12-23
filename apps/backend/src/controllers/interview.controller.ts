@@ -1,4 +1,5 @@
 import { prisma } from "@repo/database";
+import { countUsage } from "../services/usage.service";
 import { InterviewQuestions, InterviewSessionSchema } from "../types";
 import { prewarmSession, processInterviewTurn } from "../services/interview-engine.service";
 import type { Level } from "../data/question-bank";
@@ -96,6 +97,8 @@ export const startInterview = async (req: Request, res: Response) => {
                 },
             },
         });
+
+        countUsage("interview_started");
 
         // Return the intro question as the authoritative firstQuestion so the
         // ws-server speaks "Tell me about yourself." — not the technical question.
