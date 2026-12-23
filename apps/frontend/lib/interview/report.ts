@@ -148,11 +148,13 @@ export async function transcribe(audio: Blob): Promise<string> {
   form.append("audio", audio, "answer.webm");
   let res: Response;
   try {
-    res = await fetch("/api/transcribe", { method: "POST", body: form });
+    res = await fetch("/api/transcribe", { method: "POST", body: form, headers: { token: localStorage.getItem("token") ?? "" } });
   } catch {
     throw new ApiError("network", "Can't reach the server. Check your connection and try again.");
   }
-  const data = (await res.json().catch(() => ({}))) as { transcript?: string };
+  const data = (await res.json().catch(() => ({}))) as { transcript?: string; error?: string };
+  if (res.status === 401) throw new ApiError("auth", "Please sign in again.");
+  if (res.status === 429) throw new ApiError("limit", data.error ?? "You've reached the limit for this.");
   if (!res.ok || typeof data.transcript !== "string") {
     throw new ApiError("server", "We couldn't transcribe that recording. Please try again.");
   }

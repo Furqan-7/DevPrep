@@ -1,4 +1,5 @@
 import { prisma } from "@repo/database";
+import { countUsage } from "../services/usage.service";
 import type { Request, Response } from "express";
 import { z } from "zod";
 import { CODING_PROBLEMS, findCodingProblem, LANGUAGES } from "../data/coding-problems";
@@ -55,6 +56,7 @@ export const createSubmission = async (req: Request, res: Response) => {
             data: { ...body, userId: userIdOf(res), score: review.score, review: review as object },
             select,
         });
+        countUsage("coding_submitted");
         return res.status(201).json({ success: true, submission });
     } catch (err: any) {
         console.error("[createSubmission]", err?.message ?? err);

@@ -22,6 +22,8 @@ export interface Insights {
 export interface AdminStats {
   totals: { users: number; interviews: number; reports: number; applications: number; codingSubmissions: number; resumes: number };
   activeUsers: { week: number; month: number };
+  /** What people did and which pages they opened, over the last 30 days. */
+  usage: { days: number; events: { name: string; count: number }[]; pages: { page: string; count: number }[] };
   interviewsPerDay: { date: string; count: number }[];
   roles: { role: string; interviews: number; reports: number; averageScore: number | null }[];
   recent: { id: number; user: string; role: string; difficulty: string; status: string; score: number | null; createdAt: string }[];

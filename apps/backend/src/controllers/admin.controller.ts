@@ -1,6 +1,7 @@
 import { prisma } from "@repo/database";
 import type { NextFunction, Request, Response } from "express";
 import { userIdOf } from "../lib/request";
+import { usageTotals } from "../services/usage.service";
 
 /**
  * Admin overview of how DevPrep is used. Admins are the accounts whose emails are listed
@@ -31,7 +32,7 @@ export const getAdminStats = async (_req: Request, res: Response) => {
     seriesStart.setUTCHours(0, 0, 0, 0);
 
     try {
-        const [users, interviews, reports, applications, submissions, resumes, recentSessions, activeWeek, activeMonth, roles, scores, latest] = await Promise.all([
+        const [users, interviews, reports, applications, submissions, resumes, recentSessions, activeWeek, activeMonth, roles, scores, latest, usage] = await Promise.all([
             prisma.user.count(),
             prisma.interviewSession.count(),
             prisma.interviewReport.count(),
@@ -48,6 +49,8 @@ export const getAdminStats = async (_req: Request, res: Response) => {
                 take: 10,
                 select: { id: true, userId: true, role: true, difficulty: true, status: true, createdAt: true, report: { select: { overallScore: true } } },
             }),
+            // The other numbers are still worth showing without these
+            usageTotals(SERIES_DAYS).catch(() => ({ days: SERIES_DAYS, events: [], pages: [] })),
         ]);
 
         // interviews per UTC day, including days with none
@@ -71,6 +74,7 @@ export const getAdminStats = async (_req: Request, res: Response) => {
             stats: {
                 totals: { users, interviews, reports, applications, codingSubmissions: submissions, resumes },
                 activeUsers: { week: activeWeek.length, month: activeMonth.length },
+                usage,
                 interviewsPerDay: [...perDay.entries()].map(([date, count]) => ({ date, count })),
                 roles: roles
                     .map((r) => {

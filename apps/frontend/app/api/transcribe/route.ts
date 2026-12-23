@@ -1,5 +1,6 @@
 import Groq, { toFile } from "groq-sdk";
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
 const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
 
 // Created on first use rather than at import, so building the app doesn't need the key.
@@ -9,6 +10,22 @@ export async function POST(req: Request) {
     if (!process.env.GROQ_API_KEY) {
         console.error("Transcription error: GROQ_API_KEY is not set");
         return Response.json({ error: "Transcription is not configured" }, { status: 503 });
+    }
+    // Every recording costs money, so only signed-in people within their hourly limit can send one
+    try {
+        const access = await fetch(`${API_URL}/api/interview/transcription-access`, {
+            method: "POST",
+            headers: { token: req.headers.get("token") ?? "" },
+            cache: "no-store",
+        });
+        if (!access.ok) {
+            const { message } = (await access.json().catch(() => ({}))) as { message?: string };
+            const status = access.status === 429 ? 429 : access.status >= 500 ? 503 : 401;
+            return Response.json({ error: message ?? "Please sign in again." }, { status });
+        }
+    } catch (err) {
+        console.error("Transcription access check failed:", err);
+        return Response.json({ error: "Transcription is not available" }, { status: 503 });
     }
     try {
         const formData = await req.formData();

@@ -1,4 +1,5 @@
 import { prisma } from "@repo/database";
+import { countUsage } from "./usage.service";
 import { streamGeminiContent, warmGeminiConnection } from "../lib/gemini";
 import { questionById } from "../data/question-bank";
 import { isPlannedQuestion, planProgress } from "../data/question-bank/planner";
@@ -496,6 +497,7 @@ ${
             }),
         ]);
         sessionCache.delete(session.id);
+        countUsage(session.length === WARM_UP_LENGTH ? "warm_up_finished" : "interview_finished");
 
         return {
             isComplete: true,

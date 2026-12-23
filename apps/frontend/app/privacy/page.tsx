@@ -323,9 +323,9 @@ export default function PrivacyPage() {
                                 <SubHeading>Interview Content</SubHeading>
                                 <BulletList items={["Your spoken and typed responses during interview sessions, after transcription", <>Conversation history between you and Zara, DevPrep&apos;s AI interviewer, which is processed by <strong>Google&apos;s Gemini API</strong> to generate questions, follow-ups, and feedback</>, "Session metadata: role chosen, difficulty level, interview duration, score breakdowns, and AI-generated feedback reports"]} />
                                 <SubHeading>Career &amp; Coding Content</SubHeading>
-                                <BulletList items={["The text of a resume you upload, and job descriptions you paste", "Job applications you track, with their links and notes", "Code you submit in the coding round, with its results and review"]} />
+                                <BulletList items={["The text of a resume you upload, and job descriptions you paste", "Cover letters written for you", "Job applications you track, with their links, notes and reminders", "Code you submit in the coding round, with its results and review"]} />
                                 <SubHeading>Technical &amp; Usage Data</SubHeading>
-                                <BulletList items={["IP address", "Browser type and version, operating system, device type", "Pages visited within DevPrep and session timestamps", "Referring URLs (how you arrived at DevPrep), if applicable"]} />
+                                <BulletList items={["IP address", "Browser type and version, operating system, device type", "Daily counts of which pages and features are used, which are not linked to you", "Details of errors that happen in your browser, so we can fix them", "Referring URLs (how you arrived at DevPrep), if applicable"]} />
                                 <SubHeading>Cookies</SubHeading>
                                 <BulletList items={["Cookies and browser storage used to keep you signed in (see Section 7)"]} />
                             </Body>
