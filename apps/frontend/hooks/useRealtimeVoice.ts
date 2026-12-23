@@ -52,6 +52,9 @@ export interface StartInterviewConfig {
   resumed?: boolean;
   /** Order of the question being asked (0 = intro). */
   questionNum?: number;
+  /** Zara's voice and speaking rate, from the user's settings. */
+  voice?: string;
+  voiceSpeed?: number;
 }
 
 /**
@@ -663,6 +666,8 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
       token: session.token,
       role: session.role,
       difficulty: session.difficulty,
+      voice: session.voice,
+      voiceSpeed: session.voiceSpeed,
       // Asked again only if the candidate hadn't heard all of it
       ...(greetingRef.current ? { firstQuestion: session.firstQuestion, resumed: true } : {}),
     });
@@ -808,6 +813,8 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
             difficulty: config.difficulty,
             firstQuestion: config.firstQuestion,
             resumed: config.resumed === true,
+            voice: config.voice,
+            voiceSpeed: config.voiceSpeed,
           }));
         }
 

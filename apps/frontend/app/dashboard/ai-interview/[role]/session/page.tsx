@@ -10,6 +10,7 @@ import Link from "next/link";
 import { serif } from "@/lib/fonts";
 import { getSession, levelLabel, resumeHref, roleTitle } from "@/lib/interview/report";
 import { ApiError, signInHref } from "@/lib/api";
+import { DEFAULT_VOICE_SETTINGS, getSettings, type VoiceSettings } from "@/lib/settings";
 import { ROLES, roleSlug } from "@/data/roles";
 import { SpaceBackdrop } from "@/components/interviews/SpaceBackdrop";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -60,6 +61,7 @@ export default function InterviewSessionPage() {
   const [camLoading, setCamLoading] = useState(true);
   const [totalQuestions, setTotalQuestions] = useState<number>(10);
   const [error, setError] = useState<string | null>(null);
+  const [voiceSettings, setVoiceSettings] = useState<VoiceSettings>(DEFAULT_VOICE_SETTINGS);
   const [loadError, setLoadError] = useState<string | null>(null);
   /** Question the interview continues from when it was started earlier; null for a fresh start. */
   const [resumedAt, setResumedAt] = useState<number | null>(null);
@@ -132,7 +134,15 @@ export default function InterviewSessionPage() {
   } = useRealtimeVoice({
     onTurnComplete: handleTurnComplete,
     onError: handleError,
+    silenceThresholdMs: voiceSettings.answerPauseMs,
   });
+
+  // The interview works with the defaults if the settings can't be loaded
+  useEffect(() => {
+    getSettings()
+      .then(({ settings }) => setVoiceSettings(settings))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     endRealtimeInterviewRef.current = endRealtimeInterview;
@@ -309,6 +319,8 @@ export default function InterviewSessionPage() {
         firstQuestion: data?.firstQuestion,
         resumed: resumedAt !== null,
         questionNum: currentQRef.current,
+        voice: voiceSettings.voice,
+        voiceSpeed: voiceSettings.voiceSpeed,
       });
     } catch (err: unknown) {
       console.error("[InterviewSession] Failed to start voice session:", err);

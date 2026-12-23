@@ -6,6 +6,7 @@ import express from "express";
 import { WebSocket, WebSocketServer, RawData } from "ws";
 import { transcribeAudio } from "./services/transcription.service";
 import { prewarmAuthoritativeSession, streamAuthoritativeInterviewTurn } from "./services/authoritative-interview.service";
+import { chooseVoice, type VoiceChoice } from "./services/voices";
 import { TextChunker, DeepgramStreamingTtsSession } from "./services/tts.service";
 
 const app = express();
@@ -28,6 +29,7 @@ interface ClientSession {
     role?: string;
     difficulty?: string;
     currentQuestion?: string;
+    voice: VoiceChoice;
     mimeType: string;
     sampleRate: number;
     audioChunks: Buffer[];
@@ -125,6 +127,7 @@ wss.on("connection", (client) => {
     console.log("[ws-server] New client connected");
 
     const session: ClientSession = {
+        voice: chooseVoice(undefined, undefined),
         mimeType: "audio/webm;codecs=opus",
         sampleRate: 16000,
         audioChunks: [],
@@ -143,7 +146,7 @@ wss.on("connection", (client) => {
         if (session.prewarmedTtsSession && session.prewarmedTtsSession.isAlive()) return;
         try {
             session.prewarmedTtsSession = new DeepgramStreamingTtsSession({
-                model: "flux-hannah-en",
+                ...session.voice,
                 sampleRate: 24000,
                 onAudioChunk: (audioChunk) => {
                     if (client.readyState === WebSocket.OPEN) {
@@ -202,6 +205,7 @@ wss.on("connection", (client) => {
                 session.role = parsedMessage.role;
                 session.difficulty = parsedMessage.difficulty;
                 session.currentQuestion = parsedMessage.firstQuestion;
+                session.voice = chooseVoice(parsedMessage.voice, parsedMessage.voiceSpeed);
 
                 // Only this connection's own repeat is skipped: a new one replaces a tab that
                 // may be gone, and the candidate needs to hear the question
@@ -237,7 +241,7 @@ wss.on("connection", (client) => {
                             format: "linear16",
                             sampleRate: 24000,
                             channels: 1,
-                            model: "flux-hannah-en",
+                            model: session.voice.model,
                         }));
                         client.send(JSON.stringify({
                             type: "ai_text_chunk",
@@ -246,7 +250,7 @@ wss.on("connection", (client) => {
                     }
 
                     const ttsSession = new DeepgramStreamingTtsSession({
-                        model: "flux-hannah-en",
+                        ...session.voice,
                         sampleRate: 24000,
                         onAudioChunk: (audioChunk) => {
                             if (client.readyState === WebSocket.OPEN) {
@@ -263,7 +267,7 @@ wss.on("connection", (client) => {
                     if (client.readyState === WebSocket.OPEN) {
                         client.send(JSON.stringify({
                             type: "ai_text_end",
-                            model: "flux-hannah-en",
+                            model: session.voice.model,
                         }));
                         client.send(JSON.stringify({
                             type: "tts_end",
@@ -464,7 +468,7 @@ wss.on("connection", (client) => {
                             format: "linear16",
                             sampleRate: 24000,
                             channels: 1,
-                            model: "flux-hannah-en",
+                            model: session.voice.model,
                         }));
                     }
 
@@ -472,7 +476,7 @@ wss.on("connection", (client) => {
                     const ttsSession = (session.prewarmedTtsSession && session.prewarmedTtsSession.isAlive())
                         ? session.prewarmedTtsSession
                         : new DeepgramStreamingTtsSession({
-                            model: "flux-hannah-en",
+                            ...session.voice,
                             sampleRate: 24000,
                             onAudioChunk: (audioChunk) => {
                                 if (client.readyState === WebSocket.OPEN) {
