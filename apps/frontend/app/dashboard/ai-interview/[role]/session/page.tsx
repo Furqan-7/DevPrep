@@ -234,7 +234,7 @@ export default function InterviewSessionPage() {
         const at = detail.currentQues;
         const questions = detail.questions.filter((q) => q.order <= at).sort((a, b) => a.order - b.order).map((q) => q.question);
         const base = stored?.sessionId === sessionId ? stored : null;
-        const total = base?.totalQuestions ?? 10;
+        const total = detail.totalQuestions;
         setTotalQuestions(total);
         setData({
           title: role?.title ?? roleTitle(slug),

@@ -65,6 +65,8 @@ export type ConnectionState = "ok" | "reconnecting" | "lost";
 
 /** The candidate's current answer, kept until Zara has replied so it can be sent again. */
 interface HeldAnswer {
+  /** Set instead of audio when the question was answered by typing, or skipped. */
+  message?: { type: "typed_answer"; text: string } | { type: "skip_question" };
   audio: ArrayBuffer[];
   /** The candidate has finished speaking. */
   ended: boolean;
@@ -667,6 +669,7 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
     });
     send({ type: "start_recording", mimeType: "audio/wav", sampleRate: sampleRateRef.current });
     if (!answer) return;
+    if (answer.message) return send({ ...answer.message, questionNum: questionNumRef.current });
     send({ type: "speech_started" });
     for (const chunk of answer.audio) ws.send(chunk);
     // The question number lets the server recognise an answer it had already received
@@ -1080,6 +1083,31 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
     speechThreshold,
   ]);
 
+  /** Sends something other than speech as the answer; false while Zara is busy. */
+  const sendWithoutSpeaking = useCallback((message: NonNullable<HeldAnswer["message"]>) => {
+    const state = vadStateRef.current;
+    if (!sessionRef.current || state === "idle" || state === "processing" || state === "ai_speaking") return false;
+    // Anything said so far is dropped, and the microphone is ignored until Zara has replied
+    heldAnswerRef.current = { audio: [], ended: true, message };
+    vadStateRef.current = "processing";
+    setVadState("processing");
+    setSilenceProgress(0);
+    const socket = wsRef.current;
+    if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ ...message, questionNum: questionNumRef.current }));
+    return true;
+  }, []);
+
+  const sendTypedAnswer = useCallback((text: string) => !!text.trim() && sendWithoutSpeaking({ type: "typed_answer", text: text.trim() }), [sendWithoutSpeaking]);
+  const skipQuestion = useCallback(() => sendWithoutSpeaking({ type: "skip_question" }), [sendWithoutSpeaking]);
+
+  /** Zara says the question again; false while she or the candidate is talking. */
+  const repeatQuestion = useCallback((question: string) => {
+    const socket = wsRef.current;
+    if (vadStateRef.current !== "listening" || socket?.readyState !== WebSocket.OPEN) return false;
+    socket.send(JSON.stringify({ type: "repeat_question", question }));
+    return true;
+  }, []);
+
   const endInterview = useCallback(() => {
     cleanupMicrophone();
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
@@ -1107,6 +1135,9 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
   }, []);
 
   return {
+    sendTypedAnswer,
+    skipQuestion,
+    repeatQuestion,
     isInterviewActive,
     vadState,
     speechEnergy,
