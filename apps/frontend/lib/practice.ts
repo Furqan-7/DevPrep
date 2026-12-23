@@ -7,6 +7,8 @@ export interface CodingTest {
   expected: unknown;
 }
 
+export type Language = "javascript" | "typescript" | "python";
+
 export interface CodingProblem {
   slug: string;
   title: string;
@@ -15,7 +17,8 @@ export interface CodingProblem {
   statement: string[];
   constraints: string[];
   functionName: string;
-  starterCode: string;
+  starterCode: string; // JavaScript
+  starters: Record<Language, string>;
   exampleCount: number;
   tests: CodingTest[];
 }
@@ -47,8 +50,8 @@ export const listCodingProblems = () => call(api.get<{ problems: CodingProblem[]
 export const listSubmissions = (problem?: string) =>
   call(api.get<{ submissions: Submission[] }>("/api/coding/submissions", { params: problem ? { problem } : undefined })).then((d) => d.submissions);
 
-export const submitSolution = (input: { problem: string; code: string; passed: number; total: number }) =>
-  call(api.post<{ submission: Submission }>("/api/coding/submissions", { ...input, language: "javascript" })).then((d) => d.submission);
+export const submitSolution = (input: { problem: string; language?: Language; code: string; passed: number; total: number }) =>
+  call(api.post<{ submission: Submission }>("/api/coding/submissions", { language: "javascript", ...input })).then((d) => d.submission);
 
 export const DIFFICULTY_TONE: Record<CodingProblem["difficulty"], string> = {
   Easy: "text-[#6ee7b7]",

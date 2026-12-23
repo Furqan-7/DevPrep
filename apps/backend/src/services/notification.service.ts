@@ -6,7 +6,7 @@ import { dayKey } from "../lib/request";
 
 /**
  * Emails people have switched on in Settings: a reminder on days without practice, and a
- * weekly summary. runDueEmails is safe to call as often as you like, from several places:
+ * weekly summary, plus reminders set on job applications. runDueEmails is safe to call as often as you like, from several places:
  * each email is claimed in the database before it is sent, so it goes out once.
  */
 
@@ -122,11 +122,41 @@ async function sendWeekly(row: Row, now: Date): Promise<boolean> {
     return true;
 }
 
+/** Reminders people set on a job application. Each was asked for, so no setting switches them off. */
+async function sendApplicationReminders(now: Date): Promise<number> {
+    const due = await prisma.application.findMany({
+        // Not older than a day: a very late reminder is worse than none
+        where: { remindAt: { lte: now, gte: new Date(now.getTime() - DAY_MS) }, remindedAt: null },
+        take: BATCH,
+        orderBy: { remindAt: "asc" },
+        select: { id: true, title: true, company: true, url: true, notes: true, user: { select: { username: true, email: true } } },
+    });
+    let sent = 0;
+    for (const { user, ...app } of due) {
+        try {
+            const { count } = await prisma.application.updateMany({ where: { id: app.id, remindedAt: null }, data: { remindedAt: now } });
+            if (count === 0) continue; // another run got there first
+            const url = `${frontendUrl()}/dashboard/applications`;
+            const lines = [`You asked for a reminder about ${app.title} at ${app.company}.`, ...(app.notes ? [`Your notes: ${app.notes.slice(0, 500)}`] : [])];
+            await sendMail({
+                to: user.email,
+                subject: `Reminder: ${app.title} at ${app.company}`.replace(/\s+/g, " "),
+                text: `Hi ${user.username},\n\n${lines.join("\n\n")}\n\nOpen your applications: ${url}\n`,
+                html: `<p>Hi ${escapeHtml(user.username)},</p>${lines.map((l) => `<p>${escapeHtml(l)}</p>`).join("")}<p><a href="${url}">Open your applications</a></p>`,
+            });
+            sent++;
+        } catch (err: any) {
+            console.error(`[sendApplicationReminders] application ${app.id}`, err?.message ?? err);
+        }
+    }
+    return sent;
+}
+
 /** Sends every email that is due now and returns how many went out. */
 export async function runDueEmails(now = new Date()): Promise<number> {
     // Nothing is marked as sent while there is no way to send it
     if (!canSendMail() && process.env.NODE_ENV === "production") return 0;
-    let sent = 0;
+    let sent = await sendApplicationReminders(now);
     for (let after = 0; ; ) {
         const rows = await prisma.userSettings.findMany({
             where: { userId: { gt: after }, OR: [{ practiceReminders: true }, { weeklyProgress: true }] },
