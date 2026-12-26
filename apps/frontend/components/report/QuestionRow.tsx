@@ -54,28 +54,28 @@ export function QuestionRow({
   };
 
   return (
-    <article className={cn(card, "overflow-hidden transition-[border-color,box-shadow] duration-300", open && "border-white/[0.14] shadow-[0_20px_50px_-30px_rgba(0,0,0,0.9)]")}>
+    <article className={cn(card, "overflow-hidden transition-[border-color,box-shadow] duration-300", open && "border-border-strong")}>
       <button
         type="button"
         aria-expanded={open}
         aria-controls={bodyId}
         onClick={onToggle}
-        className="flex w-full cursor-pointer items-center gap-3.5 px-4 py-3.5 text-left transition-colors hover:bg-white/[0.015] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-5"
+        className="flex w-full cursor-pointer items-center gap-3.5 px-4 py-3.5 text-left transition-colors hover:bg-accent/40 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-5"
       >
         <span
-          className="grid h-7 min-w-10 shrink-0 place-items-center rounded-lg px-1.5 text-[11.5px] font-semibold tabular-nums"
-          style={score !== null ? { background: `${bandColor(score)}1f`, color: bandColor(score) } : { background: "rgba(255,255,255,0.05)", color: "rgba(255,255,255,0.45)" }}
+          className="grid h-7 min-w-10 shrink-0 place-items-center rounded-lg px-1.5 text-[11px] font-medium tabular"
+          style={score !== null ? { background: `color-mix(in oklab, ${bandColor(score)} 12%, transparent)`, color: bandColor(score) } : { background: "var(--chart-grid)", color: "var(--muted-foreground)" }}
         >
           {questionLabel(q.order)}
         </span>
-        <span className="flex-1 text-[14px] font-medium leading-[1.4] tracking-[-0.01em] text-white/90">{q.question}</span>
+        <span className="flex-1 text-[13px] font-medium leading-[1.4] tracking-[-0.01em] text-foreground">{q.question}</span>
         {q.attempts.length > 0 ? (
-          <span className="hidden rounded-md bg-white/[0.05] px-1.5 py-0.5 text-[11px] text-white/45 sm:inline">
+          <span className="hidden rounded-md bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground sm:inline">
             {q.attempts.length} {q.attempts.length === 1 ? "retry" : "retries"}
           </span>
         ) : null}
-        {score !== null ? <TickingChip value={score} reduce={reduce} /> : <span className="shrink-0 text-[12px] text-white/40">{q.answer ? "No feedback" : "Not answered"}</span>}
-        <ChevronDown className={cn("size-4 shrink-0 text-white/40 transition-transform duration-300", open && "rotate-180")} aria-hidden="true" />
+        {score !== null ? <TickingChip value={score} reduce={reduce} /> : <span className="shrink-0 text-[12px] text-muted-foreground">{q.answer ? "No feedback" : "Not answered"}</span>}
+        <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform duration-300", open && "rotate-180")} aria-hidden="true" />
       </button>
 
       <AnimatePresence initial={false}>
@@ -88,31 +88,31 @@ export function QuestionRow({
             transition={{ duration: reduce ? 0 : 0.45, ease }}
             className="overflow-hidden"
           >
-            <div className="border-t border-white/[0.06] px-4 pb-5 pt-4 sm:px-5">
+            <div className="border-t border-border px-4 pb-5 pt-4 sm:px-5">
               {!q.answer ? (
-                <p className="m-0 text-[13.5px] text-white/55">You didn&rsquo;t get to this question in the interview.</p>
+                <p className="m-0 text-[13px] text-muted-foreground">You didn&rsquo;t get to this question in the interview.</p>
               ) : !evaluation ? (
                 <>
                   <Label icon={<Quote className="size-3.5" />}>What you said</Label>
-                  <p className="m-0 rounded-xl bg-white/[0.03] p-3.5 text-[13.5px] leading-[1.6] text-white/75">{q.answer}</p>
-                  <p className="mt-4 text-[13px] text-white/50">Feedback wasn&rsquo;t generated for this answer.</p>
+                  <p className="m-0 rounded-lg bg-muted/40 p-3.5 text-[13px] leading-[1.6] text-secondary-foreground">{q.answer}</p>
+                  <p className="mt-4 text-[13px] text-muted-foreground">Feedback wasn&rsquo;t generated for this answer.</p>
                 </>
               ) : (
                 <>
                   <div className="grid gap-4 lg:grid-cols-2">
                     <div>
                       <Label icon={<Quote className="size-3.5" />}>{latest ? `What you said · attempt ${q.attempts.length + 1}` : "What you said"}</Label>
-                      <p className="m-0 rounded-xl border border-white/[0.05] bg-white/[0.025] p-3.5 text-[13.5px] leading-[1.6] text-white/75">{answer}</p>
-                      {!latest && q.delivery ? <p className="m-0 mt-2 text-[12px] tabular-nums text-white/40">{deliveryLine(q.delivery)}</p> : null}
+                      <p className="m-0 rounded-lg border border-border bg-muted/40 p-3.5 text-[13px] leading-[1.6] text-secondary-foreground">{answer}</p>
+                      {!latest && q.delivery ? <p className="m-0 mt-2 text-[12px] tabular text-muted-foreground">{deliveryLine(q.delivery)}</p> : null}
                       {q.attempts.length > 0 && q.score !== null ? (
-                        <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[12px] text-white/45">
+                        <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[12px] text-muted-foreground">
                           Scores so far:
                           {[q.score, ...q.attempts.map((a) => a.score)].map((s, i, arr) => (
                             <span key={i} className="flex items-center gap-1.5">
-                              <span className="font-semibold tabular-nums" style={{ color: bandColor(s) }}>
+                              <span className="font-medium tabular" style={{ color: bandColor(s) }}>
                                 {s}
                               </span>
-                              {i < arr.length - 1 ? <ArrowRight className="size-3 text-white/25" /> : null}
+                              {i < arr.length - 1 ? <ArrowRight className="size-3 text-subtle-foreground" /> : null}
                             </span>
                           ))}
                         </div>
@@ -126,8 +126,8 @@ export function QuestionRow({
                               const v = evaluation.rubric[r.key];
                               return (
                                 <div key={r.key} className="grid grid-cols-[150px_1fr_24px] items-center gap-2.5 text-[12px]">
-                                  <span className="truncate text-white/55">{r.label}</span>
-                                  <span className="h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
+                                  <span className="truncate text-muted-foreground">{r.label}</span>
+                                  <span className="h-1.5 overflow-hidden rounded-full bg-accent">
                                     <motion.span
                                       className="block h-full rounded-full"
                                       style={{ background: bandColor(v) }}
@@ -136,7 +136,7 @@ export function QuestionRow({
                                       transition={{ duration: 0.8, delay: 0.1 + i * 0.05, ease }}
                                     />
                                   </span>
-                                  <span className="text-right font-medium tabular-nums text-white/80">{v}</span>
+                                  <span className="text-right font-medium tabular text-secondary-foreground">{v}</span>
                                 </div>
                               );
                             })}
@@ -147,8 +147,8 @@ export function QuestionRow({
 
                     <div>
                       <Label icon={<MessageSquareText className="size-3.5" />}>Feedback</Label>
-                      <p className="m-0 mb-3 text-[14px] font-medium leading-[1.5] text-white">{evaluation.verdict}</p>
-                      <ul className="m-0 grid list-none gap-2 p-0 text-[13px] leading-[1.5] text-white/70">
+                      <p className="m-0 mb-3 text-[13px] font-medium leading-[1.5] text-foreground">{evaluation.verdict}</p>
+                      <ul className="m-0 grid list-none gap-2 p-0 text-[13px] leading-[1.5] text-secondary-foreground">
                         {evaluation.strengths.map((s) => (
                           <Item key={`s-${s}`} tone="good">
                             {s}
@@ -163,9 +163,9 @@ export function QuestionRow({
                                 initial={justScored && !reduce ? { opacity: 0.6 } : false}
                                 animate={{ opacity: 1 }}
                                 transition={{ delay: 0.5 + i * 0.25 }}
-                                className="flex gap-2.5 text-white/40 line-through decoration-[#34d399]/60"
+                                className="flex gap-2.5 text-muted-foreground line-through decoration-success/60"
                               >
-                                <span aria-hidden="true" className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full bg-[#34d399]/15 text-[#6ee7b7] no-underline">
+                                <span aria-hidden="true" className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full bg-success/15 text-success no-underline">
                                   <Check className="size-2.5" />
                                 </span>
                                 <span>
@@ -183,12 +183,12 @@ export function QuestionRow({
                     </div>
                   </div>
 
-                  <div className="mt-4 rounded-xl border border-white/[0.07] border-l-2 border-l-[#4d7cff] bg-white/[0.02] p-4">
-                    <Label icon={<Sparkles className="size-3.5 text-[#8fb0ff]" />}>A stronger answer</Label>
-                    <p className="m-0 text-[13.5px] leading-[1.7] text-white/85">
+                  <div className="mt-4 rounded-lg border border-border border-l-2 border-l-foreground bg-muted/40 p-4">
+                    <Label icon={<Sparkles className="size-3.5 text-info" />}>A stronger answer</Label>
+                    <p className="m-0 text-[13px] leading-[1.7] text-secondary-foreground">
                       <WithPlaceholders text={evaluation.betterAnswer} />
                     </p>
-                    {/\[[^\]]+\]/.test(evaluation.betterAnswer) ? <p className="mb-0 mt-2.5 text-[12px] text-white/40">Swap the highlighted parts for your own experience.</p> : null}
+                    {/\[[^\]]+\]/.test(evaluation.betterAnswer) ? <p className="mb-0 mt-2.5 text-[12px] text-muted-foreground">Swap the highlighted parts for your own experience.</p> : null}
                   </div>
 
                   {justScored ? <ScoredBanner from={justScored.from} to={justScored.to} attemptsLeft={attemptsLeft} reduce={reduce} /> : null}
@@ -210,16 +210,16 @@ export function QuestionRow({
                       </button>
                       {/* the result banner already shows this right after a retry */}
                       {justScored ? null : (
-                        <span className="flex items-center gap-1.5 text-[12px] text-white/40">
+                        <span className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
                           {Array.from({ length: MAX_ATTEMPTS }, (_, i) => (
-                            <span key={i} className={cn("size-1.5 rounded-full", i < attemptsLeft ? "bg-white/50" : "bg-white/10")} />
+                            <span key={i} className={cn("size-1.5 rounded-full", i < attemptsLeft ? "bg-primary/90" : "bg-accent")} />
                           ))}
                           {attemptsLeft} {attemptsLeft === 1 ? "retry" : "retries"} left
                         </span>
                       )}
                     </div>
                   ) : q.evaluation ? (
-                    <p className="mt-4 text-[12.5px] text-white/40">You&rsquo;ve used all {MAX_ATTEMPTS} retries for this question.</p>
+                    <p className="mt-4 text-[12px] text-muted-foreground">You&rsquo;ve used all {MAX_ATTEMPTS} retries for this question.</p>
                   ) : null}
                 </>
               )}
@@ -236,7 +236,7 @@ function Item({ tone, children }: { tone: "good" | "gap"; children: ReactNode })
     <li className="flex gap-2.5">
       <span
         aria-hidden="true"
-        className={cn("mt-0.5 grid size-4 shrink-0 place-items-center rounded-full", tone === "good" ? "bg-[#34d399]/15 text-[#6ee7b7]" : "bg-[#fbbf24]/15 text-[#fcd34d]")}
+        className={cn("mt-0.5 grid size-4 shrink-0 place-items-center rounded-full", tone === "good" ? "bg-success/15 text-success" : "bg-warning/15 text-warning")}
       >
         {tone === "good" ? <Check className="size-2.5" /> : <ArrowRight className="size-2.5" />}
       </span>
@@ -266,22 +266,22 @@ function TickingChip({ value, from, reduce }: { value: number; from?: number; re
 
 function ScoredBanner({ from, to, attemptsLeft, reduce }: { from: number; to: number; attemptsLeft: number; reduce: boolean }) {
   const delta = to - from;
-  const tone = delta > 0 ? "bg-[#34d399]/12 text-[#6ee7b7]" : delta < 0 ? "bg-[#fbbf24]/12 text-[#fcd34d]" : "bg-white/[0.07] text-white/70";
+  const tone = delta > 0 ? "bg-success/12 text-success" : delta < 0 ? "bg-warning/12 text-warning" : "bg-accent text-secondary-foreground";
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3 text-[13.5px]" role="status">
-      <span className="text-[12px] text-white/45">New score</span>
+    <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted/40 p-3 text-[13px]" role="status">
+      <span className="text-[12px] text-muted-foreground">New score</span>
       <ScoreChip value={from} />
-      <ArrowRight aria-hidden="true" className="size-3.5 text-white/30" />
+      <ArrowRight aria-hidden="true" className="size-3.5 text-subtle-foreground" />
       <TickingChip value={to} from={from} reduce={reduce} />
       <motion.span
         initial={reduce ? false : { opacity: 0, scale: 0.6 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ delay: reduce ? 0 : 0.6, duration: 0.5, ease }}
-        className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${tone}`}
+        className={`rounded-full px-2.5 py-1 text-[12px] font-medium ${tone}`}
       >
         {delta > 0 ? `+${delta} better` : delta < 0 ? `${delta} lower` : "Same score"}
       </motion.span>
-      <span className="ml-auto text-[12px] text-white/40">
+      <span className="ml-auto text-[12px] text-muted-foreground">
         {attemptsLeft} {attemptsLeft === 1 ? "retry" : "retries"} left
       </span>
     </div>

@@ -39,11 +39,11 @@ export function SessionActions({ s, onDeleted, className }: { s: SessionSummary;
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${title} interview`} className={cn("text-white/40 hover:text-white", className)}>
+          <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${title} interview`} className={cn("text-muted-foreground hover:text-foreground", className)}>
             <Ellipsis />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-[200px] border-white/10">
+        <DropdownMenuContent align="end" className="w-[200px]">
           {resumable ? (
             <DropdownMenuItem asChild>
               <Link href={resumeHref(s)}>
@@ -71,7 +71,7 @@ export function SessionActions({ s, onDeleted, className }: { s: SessionSummary;
       </DropdownMenu>
 
       <Dialog open={confirming} onOpenChange={(o) => !deleting && setConfirming(o)}>
-        <DialogContent className="border-white/10 sm:max-w-[420px]">
+        <DialogContent className="sm:max-w-[420px]">
           <DialogHeader>
             <DialogTitle>Delete this interview?</DialogTitle>
             <DialogDescription>

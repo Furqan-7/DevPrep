@@ -13,7 +13,7 @@ export function DeliveryCard({ delivery }: { delivery: SessionDelivery }) {
   const stats = [
     {
       icon: Gauge,
-      tone: "bg-white/[0.06] text-white/70",
+      tone: "bg-accent text-secondary-foreground",
       label: "Speaking pace",
       value: delivery.wpm !== null ? `${delivery.wpm}` : "—",
       unit: delivery.wpm !== null ? "wpm" : "",
@@ -23,7 +23,7 @@ export function DeliveryCard({ delivery }: { delivery: SessionDelivery }) {
     },
     {
       icon: AudioLines,
-      tone: "bg-white/[0.06] text-white/70",
+      tone: "bg-accent text-secondary-foreground",
       label: "Filler words",
       value: `${delivery.fillersPer100Words}`,
       unit: "per 100 words",
@@ -32,7 +32,7 @@ export function DeliveryCard({ delivery }: { delivery: SessionDelivery }) {
     },
     {
       icon: MessageSquareText,
-      tone: "bg-white/[0.06] text-white/70",
+      tone: "bg-accent text-secondary-foreground",
       label: "Answer length",
       value: `${Math.round(delivery.words / delivery.answers)}`,
       unit: "words",
@@ -42,29 +42,29 @@ export function DeliveryCard({ delivery }: { delivery: SessionDelivery }) {
   ];
   return (
     <section className={cn(card, "p-5")} aria-labelledby="delivery">
-      <h2 id="delivery" className="m-0 text-[14px] font-semibold tracking-[-0.015em]">
+      <h2 id="delivery" className="m-0 text-[13px] font-medium tracking-[-0.01em]">
         How you sounded
       </h2>
       <dl className="m-0 mt-4 grid gap-2.5 sm:grid-cols-3">
         {stats.map((s) => (
-          <div key={s.label} className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3.5">
-            <dt className="flex items-center gap-2 text-[12.5px] text-white/55">
+          <div key={s.label} className="rounded-lg border border-border bg-muted/40 p-3.5">
+            <dt className="flex items-center gap-2 text-[12px] text-muted-foreground">
               <span className={cn("grid size-6 place-items-center rounded-md", s.tone)}>
                 <s.icon className="size-3.5" />
               </span>
               {s.label}
             </dt>
             <dd className="m-0 mt-2.5 flex items-baseline gap-1.5">
-              <span className="text-[24px] font-semibold tabular-nums tracking-[-0.04em] text-white">{s.value}</span>
-              <span className="text-[12px] text-white/40">{s.unit}</span>
+              <span className="text-[22px] font-medium tabular tracking-[-0.04em] text-foreground">{s.value}</span>
+              <span className="text-[12px] text-muted-foreground">{s.unit}</span>
             </dd>
             {s.meter !== null ? (
-              <dd className="relative m-0 mt-2 h-1.5 rounded-full bg-white/[0.07]" aria-hidden>
-                <span className="absolute inset-y-0 rounded-full bg-[#34d399]/25" style={{ left: `${(110 / 220) * 100}%`, width: `${(60 / 220) * 100}%` }} />
-                <span className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#0f0f11] bg-white" style={{ left: `${s.meter}%` }} />
+              <dd className="relative m-0 mt-2 h-1.5 rounded-full bg-accent" aria-hidden>
+                <span className="absolute inset-y-0 rounded-full bg-success/25" style={{ left: `${(110 / 220) * 100}%`, width: `${(60 / 220) * 100}%` }} />
+                <span className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-primary" style={{ left: `${s.meter}%` }} />
               </dd>
             ) : null}
-            <dd className="m-0 mt-2 text-[12px] leading-[1.45] text-white/45">{s.note}</dd>
+            <dd className="m-0 mt-2 text-[12px] leading-[1.45] text-muted-foreground">{s.note}</dd>
           </div>
         ))}
       </dl>

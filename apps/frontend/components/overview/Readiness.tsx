@@ -26,33 +26,33 @@ export function ReadinessStrip({ readiness, delay }: { readiness: Insights["read
       bodyClassName="px-2 pb-2"
     >
       {roles.length ? (
-        <div className={cn("grid gap-px overflow-hidden rounded-xl border border-white/[0.06] bg-white/[0.06]", COLS[roles.length])}>
+        <div className={cn("grid gap-px overflow-hidden rounded-lg border border-border bg-accent", COLS[roles.length])}>
           {roles.map((r) => (
             <Link
               key={r.role}
               href={`/dashboard/ai-interview/${r.role}`}
-              className="group flex items-center gap-3 bg-[#111113] px-4 py-3.5 transition-colors hover:bg-[#151518]"
+              className="group flex items-center gap-3 bg-card px-4 py-3.5 transition-colors hover:bg-muted"
             >
               <Ring value={r.score} size={38} color={scoreColor(r.score)}>
                 {r.score}
               </Ring>
               <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1.5 truncate text-[13.5px] font-medium text-white">
+                <span className="flex items-center gap-1.5 truncate text-[13px] font-medium text-foreground">
                   <span className="size-1.5 shrink-0 rounded-full" style={{ background: roleColor(r.role) }} />
                   <span className="truncate">{roleTitle(r.role)}</span>
                 </span>
-                <span className="mt-0.5 block truncate text-[11.5px] text-white/40">
+                <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
                   {readinessLabel(r.score)} · {formatDate(r.lastAt)}
                 </span>
               </span>
-              <ArrowUpRight className="size-3.5 shrink-0 text-white/20 transition-colors group-hover:text-white/70" />
+              <ArrowUpRight className="size-3.5 shrink-0 text-subtle-foreground transition-colors group-hover:text-secondary-foreground" />
             </Link>
           ))}
         </div>
       ) : (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-white/[0.08] px-6 py-8 text-center">
-          <p className="m-0 text-[13.5px] text-white/55">Readiness shows up after your first interview report.</p>
-          <Button asChild size="sm" variant="outline" className="border-white/10">
+        <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-6 py-8 text-center">
+          <p className="m-0 text-[13px] text-muted-foreground">Readiness shows up after your first interview report.</p>
+          <Button asChild size="sm" variant="outline">
             <Link href="/dashboard/ai-interview">Choose a role</Link>
           </Button>
         </div>

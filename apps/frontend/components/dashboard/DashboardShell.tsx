@@ -1,27 +1,29 @@
 "use client";
 
 /**
- * Frame for every signed-in page: the sidebar on the dark canvas, and the page itself in
- * an inset panel with a sticky top bar (breadcrumb, ⌘K search, start button). The live
- * interview room is full screen, so it gets no frame at all.
+ * Frame for every page inside the app: one rounded panel on a near-black edge, with the icon column, the
+ * menu, a 48px top bar (where you are, search, one button) and the page, which scrolls on its own. The
+ * live interview room is full screen, so it gets no frame at all.
  */
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, Mic, Search } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Menu, Mic, PanelLeft, Search } from "lucide-react";
+import { MotionConfig } from "motion/react";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAccount } from "@/hooks/useAccount";
 import { getInsights, type Insights } from "@/lib/insights";
-import { cn } from "@/lib/utils";
-import { AppSidebar } from "./AppSidebar";
+import { AppRail, AppSidebar } from "./AppSidebar";
 import { CommandMenu } from "./CommandMenu";
 import { activeItem } from "./nav";
 
 const COLLAPSE_KEY = "devprep-sidebar-collapsed";
+/** The dark edge around the panel. */
+const EDGE = "#090909";
 
 export function DashboardShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -53,7 +55,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  // sidebar extras (recent roles, streak); the overview shares this request through the cache
+  // menu extras (recent roles, streak); the overview shares this request through the cache
   useEffect(() => {
     if (!account?.signedIn) return;
     let alive = true;
@@ -70,7 +72,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     const body = document.body;
     const previous = body.style.backgroundColor;
-    body.style.backgroundColor = "#050506";
+    body.style.backgroundColor = EDGE;
     return () => {
       body.style.backgroundColor = previous;
     };
@@ -90,73 +92,72 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   if (pathname.endsWith("/session")) return <>{children}</>;
 
   const current = activeItem(pathname);
-  const sidebarProps = { account, insights, onSignOut: signOut };
+  // Where this button would lead to where they are, the page has its own
+  const startButton = !pathname.startsWith("/dashboard/ai-interview");
 
   return (
     <TooltipProvider delayDuration={150}>
-      <div data-theme="dark" data-app className="min-h-dvh bg-[#050506] font-sans text-foreground lg:flex">
-        <aside
-          className={cn(
-            "sticky top-0 hidden h-dvh shrink-0 overflow-hidden transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:block",
-            collapsed ? "w-[68px]" : "w-[252px]",
+      <div data-theme="dark" data-app className="ui-type flex h-dvh overflow-hidden bg-[#090909] font-sans text-[13px] text-foreground md:p-1.5">
+        <div className="flex min-w-0 flex-1 overflow-hidden bg-sidebar md:rounded-2xl md:border">
+          <AppRail account={account} menuOpen={!collapsed} onSignOut={signOut} />
+          {!collapsed && (
+            <aside aria-label="Menu" className="hidden w-[232px] shrink-0 border-x lg:block">
+              <AppSidebar account={account} insights={insights} onSignOut={signOut} />
+            </aside>
           )}
-        >
-          <AppSidebar {...sidebarProps} collapsed={collapsed} onToggle={toggleCollapsed} />
-        </aside>
 
-        <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-          <SheetContent side="left" showCloseButton={false} className="w-[280px] border-white/[0.06] bg-[#08080a] p-0">
-            <SheetTitle className="sr-only">Navigation</SheetTitle>
-            <AppSidebar {...sidebarProps} onNavigate={() => setMobileOpen(false)} />
-          </SheetContent>
-        </Sheet>
+          <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+            <SheetContent side="left" showCloseButton={false} className="w-[264px] gap-0 p-0">
+              <SheetTitle className="sr-only">Navigation</SheetTitle>
+              <AppSidebar account={account} insights={insights} onSignOut={signOut} onNavigate={() => setMobileOpen(false)} />
+            </SheetContent>
+          </Sheet>
 
-        <div className="min-w-0 flex-1 lg:py-2 lg:pr-2">
-          <div className="relative min-h-dvh bg-background lg:min-h-[calc(100dvh-16px)] lg:rounded-2xl lg:border lg:border-white/[0.06] lg:shadow-[0_0_0_1px_rgba(0,0,0,0.6),0_30px_80px_-40px_rgba(0,0,0,0.9)]">
-            <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-white/[0.06] bg-background/75 px-3 backdrop-blur-xl sm:px-5 lg:rounded-t-2xl">
+          <div className={`flex min-w-0 flex-1 flex-col bg-background ${collapsed ? "md:border-l" : "md:border-l lg:border-l-0"}`}>
+            <header className="flex h-12 shrink-0 items-center gap-3 border-b px-3 md:px-4">
               <Button variant="ghost" size="icon-sm" className="lg:hidden" aria-label="Open navigation" onClick={() => setMobileOpen(true)}>
                 <Menu />
               </Button>
+              <Button variant="ghost" size="icon-sm" className="hidden lg:inline-flex" aria-label={collapsed ? "Show the menu" : "Hide the menu"} aria-expanded={!collapsed} onClick={toggleCollapsed}>
+                <PanelLeft />
+              </Button>
 
-              <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[13.5px]">
-                <Link href="/dashboard" className="hidden text-white/40 transition-colors hover:text-white sm:inline">
+              <nav aria-label="Breadcrumb" className="hidden min-w-0 shrink-0 items-center gap-1.5 text-[13px] sm:flex">
+                <Link href="/dashboard" className="text-muted-foreground transition-colors hover:text-foreground">
                   DevPrep
                 </Link>
-                <span aria-hidden className="hidden text-white/20 sm:inline">
-                  /
-                </span>
-                <span className="flex min-w-0 items-center gap-1.5 font-medium text-white">
-                  {current ? <current.icon className="size-3.5 text-white/50" /> : null}
-                  <span className="truncate">{current?.label ?? "DevPrep"}</span>
-                </span>
+                {current && (
+                  <>
+                    <span aria-hidden className="text-subtle-foreground">
+                      /
+                    </span>
+                    <span className="truncate font-medium text-foreground">{current.label}</span>
+                  </>
+                )}
               </nav>
 
               <button
                 type="button"
                 onClick={() => setCommandOpen(true)}
-                className="mx-auto hidden h-8 w-full max-w-[360px] cursor-pointer items-center gap-2 rounded-lg border border-white/[0.07] bg-white/[0.025] px-2.5 text-[13px] text-white/40 transition-colors hover:border-white/[0.12] hover:text-white/60 md:flex"
+                className="mx-auto flex h-8 w-full min-w-0 max-w-[380px] cursor-pointer items-center gap-2 rounded-lg border bg-card px-2.5 text-[13px] text-subtle-foreground outline-none transition-colors hover:border-border-strong hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <Search className="size-3.5" />
-                Search pages, roles, problems…
-                <span className="ml-auto flex gap-1">
-                  <Kbd>{isMac ? "⌘" : "Ctrl"}</Kbd>
-                  <Kbd>K</Kbd>
-                </span>
+                <Search className="size-3.5 shrink-0" />
+                <span className="truncate">Search pages, roles, problems…</span>
+                <Kbd className="ml-auto hidden sm:inline-flex">{isMac ? "⌘K" : "Ctrl K"}</Kbd>
               </button>
 
-              <div className="ml-auto flex items-center gap-2 md:ml-0">
-                <Button variant="ghost" size="icon-sm" className="md:hidden" aria-label="Search" onClick={() => setCommandOpen(true)}>
-                  <Search />
-                </Button>
-                <Button asChild size="sm" className="h-8 rounded-lg px-3 text-[13px] font-semibold">
-                  <Link href="/dashboard/ai-interview">
-                    <Mic /> <span className="hidden sm:inline">Start interview</span>
-                  </Link>
-                </Button>
-              </div>
+              {startButton && (
+                // White on the overview only: every other page has a main button of its own, and signed out it's "Sign in"
+                <Link href="/dashboard/ai-interview" aria-label="Start interview" className={buttonVariants({ variant: pathname === "/dashboard" && account?.signedIn !== false ? "default" : "outline" })}>
+                  <Mic /> <span className="hidden sm:inline">Start interview</span>
+                </Link>
+              )}
             </header>
 
-            {children}
+            {/* The pages bring their own <main> */}
+            <div className="relative min-h-0 flex-1 overflow-y-auto">
+              <MotionConfig reducedMotion="user">{children}</MotionConfig>
+            </div>
           </div>
         </div>
 

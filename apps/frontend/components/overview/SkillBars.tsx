@@ -31,26 +31,26 @@ export function SkillBars({ rubric }: { rubric: NonNullable<Insights["rubric"]> 
     <div className="px-5 pb-5">
       <div className="relative h-[200px]">
         {/* target line */}
-        <div className="pointer-events-none absolute inset-x-0 z-10 border-t border-dashed border-white/25" style={{ bottom: `${TARGET * 10}%` }}>
-          <span className="absolute -top-[18px] right-0 rounded bg-[#111113] px-1 text-[10.5px] text-white/45">Target {TARGET}</span>
+        <div className="pointer-events-none absolute inset-x-0 z-10 border-t border-dashed border-border-strong" style={{ bottom: `${TARGET * 10}%` }}>
+          <span className="absolute -top-[18px] right-0 rounded bg-card px-1 text-[11px] text-muted-foreground">Target {TARGET}</span>
         </div>
         <div className="grid h-full grid-cols-4 gap-3">
           {RUBRIC.map((r, i) => {
             const v = rubric[r.key];
             const isWeak = r.key === weakest.key;
-            const color = isWeak ? "#f59e0b" : "#4d7cff";
+            const color = isWeak ? "var(--warning)" : "var(--chart-1)";
             return (
-              <div key={r.key} className="fx-stripes relative flex items-end overflow-visible rounded-xl bg-white/[0.015]">
+              <div key={r.key} className="fx-stripes relative flex items-end overflow-visible rounded-lg bg-muted/40">
                 <motion.div
                   initial={{ height: 0 }}
                   animate={{ height: `${v * 10}%` }}
                   transition={{ duration: 1, delay: 0.1 + i * 0.08, ease }}
-                  className="relative w-full rounded-xl"
+                  className="relative w-full rounded-lg"
                   style={{ background: color }}
                 >
-                  <span className="absolute bottom-2 left-2.5 text-[12px] font-semibold tabular-nums text-black/80">{v}</span>
+                  <span className="absolute bottom-2 left-2.5 text-[12px] font-medium tabular text-primary-foreground">{v}</span>
                   {r.key === strongest.key && !isWeak ? (
-                    <span className="absolute -top-8 left-1/2 -translate-x-1/2 rounded-md bg-white px-1.5 py-0.5 text-[11px] font-semibold text-black shadow-lg">Best</span>
+                    <span className="absolute -top-8 left-1/2 z-20 -translate-x-1/2 rounded-md bg-primary px-1.5 py-0.5 text-[11px] font-medium text-primary-foreground shadow-lg">Best</span>
                   ) : null}
                 </motion.div>
               </div>
@@ -60,7 +60,7 @@ export function SkillBars({ rubric }: { rubric: NonNullable<Insights["rubric"]> 
       </div>
       <div className="mt-3 grid grid-cols-4 gap-3">
         {RUBRIC.map((r) => (
-          <span key={r.key} className={`truncate text-center text-[11.5px] ${r.key === weakest.key ? "font-medium text-[#fcd34d]" : "text-white/45"}`}>
+          <span key={r.key} className={`truncate text-center text-[11px] ${r.key === weakest.key ? "font-medium text-warning" : "text-muted-foreground"}`}>
             {r.short}
           </span>
         ))}
