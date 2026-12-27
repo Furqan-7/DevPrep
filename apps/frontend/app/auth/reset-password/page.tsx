@@ -8,19 +8,13 @@
 import { Suspense, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { motion } from "motion/react";
-import { CircleCheck } from "lucide-react";
 import api from "@/lib/api";
-import { serif } from "@/lib/fonts";
-import { AuthLogo, AuthShell, useReveal } from "@/components/auth/AuthShell";
-import { ErrorBanner, PasswordField, SubmitButton, readAxiosError } from "@/components/auth/AuthFields";
-import { AuthPanel } from "@/components/auth/AuthPanel";
+import { AuthShell } from "@/components/auth/AuthShell";
+import { DoneBanner, ErrorBanner, PasswordField, SubmitButton, readAxiosError } from "@/components/auth/AuthFields";
+import { FOOT, PRIMARY, TEXT_LINK } from "@/components/auth/styles";
 
 const MIN = 8;
-const linkCls = "text-[#f0f0f0] underline decoration-[#bec8ff]/40 underline-offset-4 transition-colors hover:decoration-[#bec8ff]";
-
 function ResetForm() {
-  const reveal = useReveal();
   const token = useSearchParams().get("token") ?? "";
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -50,107 +44,43 @@ function ResetForm() {
     setLoading(false);
   };
 
-  const heading = (text: string, accent: string) => (
-    <motion.h1 {...reveal(0.05)} className="m-0 text-[32px] font-medium leading-[1.05] tracking-[-0.05em] sm:text-[34px]">
-      {text}{" "}
-      <em className={`${serif.className} font-normal tracking-normal`} style={{ fontStyle: "italic" }}>
-        {accent}
-      </em>
-    </motion.h1>
+  const other = { label: "Sign in", href: "/auth/signin" };
+  const newLink = (
+    <Link href="/auth/forgot-password" className={TEXT_LINK}>
+      Send a new reset link
+    </Link>
   );
-
+  if (!token)
+    return (
+      <AuthShell title="This link isn't complete." sub="Open it from the email." lead="This page needs the full link from the reset email. Open it again from there, or ask for a new one." other={other}>
+        {newLink}
+      </AuthShell>
+    );
+  if (done)
+    return (
+      <AuthShell title="All set." sub="Sign in to go on." other={other}>
+        <DoneBanner>Your password is changed. Sign in with the new one.</DoneBanner>
+        <Link href="/auth/signin" className={PRIMARY}>
+          Sign in
+        </Link>
+      </AuthShell>
+    );
   return (
-    <AuthShell panel={<AuthPanel title="A fresh start," accent="same progress." body="Your interviews, reports and streaks are all still here once you're back in." />}>
-      <motion.div {...reveal(0)} className="mb-7 lg:hidden">
-        <AuthLogo />
-      </motion.div>
-
-      {!token ? (
-        <>
-          {heading("Link", "incomplete")}
-          <motion.p {...reveal(0.11)} className="mt-2.5 text-[15px] leading-[1.55] tracking-[-0.03em] text-white/56">
-            This page needs the full link from the reset email. Open it again from the email, or ask for a new one.
-          </motion.p>
-          <motion.p {...reveal(0.17)} className="mt-[26px] text-[13.5px] tracking-[-0.02em] text-white/50">
-            <Link href="/auth/forgot-password" className={linkCls}>
-              Send a new reset link
-            </Link>
-          </motion.p>
-        </>
-      ) : done ? (
-        <div role="status">
-          <motion.span {...reveal(0.02)} className="mb-5 grid size-11 place-items-center rounded-xl bg-white/[0.06] text-[#6ee7b7] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
-            <CircleCheck size={20} aria-hidden="true" />
-          </motion.span>
-          {heading("Password", "updated")}
-          <motion.p {...reveal(0.11)} className="mb-[26px] mt-2.5 text-[15px] leading-[1.55] tracking-[-0.03em] text-white/56">
-            Sign in with your new password to pick up where you left off.
-          </motion.p>
-          <motion.div {...reveal(0.17)}>
-            <Link
-              href="/auth/signin"
-              className="flex h-12 w-full items-center justify-center rounded-[10px] bg-[#f0f0f0] text-[14.5px] font-medium tracking-[-0.03em] text-[#0a0a0a] transition-colors hover:bg-white"
-            >
-              Sign in
-            </Link>
-          </motion.div>
-        </div>
-      ) : (
-        <>
-          {heading("Choose a new", "password")}
-          <motion.p {...reveal(0.11)} className="mb-[30px] mt-2.5 text-[15px] leading-[1.5] tracking-[-0.03em] text-white/56">
-            At least {MIN} characters. You&rsquo;ll use it the next time you sign in.
-          </motion.p>
-
-          {serverError && <ErrorBanner message={serverError} />}
-
-          <form onSubmit={onSubmit} noValidate className="space-y-4">
-            <motion.div {...reveal(0.17)}>
-              <PasswordField
-                id="reset-password"
-                label="New password"
-                autoComplete="new-password"
-                placeholder={`At least ${MIN} characters`}
-                value={password}
-                onChange={setPassword}
-                error={errors.password}
-                minLength={MIN}
-                required
-              />
-            </motion.div>
-            <motion.div {...reveal(0.21)}>
-              <PasswordField
-                id="reset-confirm"
-                label="Confirm new password"
-                autoComplete="new-password"
-                placeholder="Type it again"
-                value={confirm}
-                onChange={setConfirm}
-                error={errors.confirm}
-                required
-              />
-            </motion.div>
-            <motion.div {...reveal(0.25)} className="pt-1.5">
-              <SubmitButton loading={loading} label="Update password" loadingLabel="Updating…" />
-            </motion.div>
-          </form>
-
-          {serverError ? (
-            <motion.p {...reveal(0.31)} className="mt-[22px] text-[13.5px] tracking-[-0.02em] text-white/50">
-              <Link href="/auth/forgot-password" className={linkCls}>
-                Send a new reset link
-              </Link>
-            </motion.p>
-          ) : null}
-        </>
-      )}
+    <AuthShell title="Choose a new password." sub="Then you're back in." lead="You'll use it the next time you sign in." other={other}>
+      {serverError && <ErrorBanner message={serverError} />}
+      <form onSubmit={onSubmit} noValidate className="grid gap-4">
+        <PasswordField id="reset-password" label="New password" autoComplete="new-password" minLength={MIN} hint={`At least ${MIN} characters`} value={password} onChange={setPassword} error={errors.password} required />
+        <PasswordField id="reset-confirm" label="The same password again" autoComplete="new-password" value={confirm} onChange={setConfirm} error={errors.confirm} required />
+        <SubmitButton loading={loading} label="Change password" loadingLabel="Changing…" />
+      </form>
+      {serverError && <p className={FOOT}>{newLink}</p>}
     </AuthShell>
   );
 }
 
 export default function ResetPasswordPage() {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-[#0a0a0a]" />}>
+    <Suspense fallback={<div className="min-h-dvh bg-[#0f0f0f]" />}>
       <ResetForm />
     </Suspense>
   );

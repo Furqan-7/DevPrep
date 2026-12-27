@@ -46,11 +46,11 @@ export function ShareReport({ sessionId, initialToken }: { sessionId: number; in
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="h-9 rounded-lg border-white/[0.1] bg-white/[0.03] text-white/85">
+        <Button variant="outline" size="sm">
           <Link2 /> {token ? "Shared" : "Share"}
         </Button>
       </DialogTrigger>
-      <DialogContent className="rounded-2xl border-white/10 bg-popover text-foreground sm:max-w-[460px]">
+      <DialogContent className="sm:max-w-[460px]">
         <DialogHeader>
           <DialogTitle>Share this report</DialogTitle>
           <DialogDescription>
@@ -59,14 +59,14 @@ export function ShareReport({ sessionId, initialToken }: { sessionId: number; in
         </DialogHeader>
         {token ? (
           <div className="flex gap-2">
-            <Input readOnly value={url} aria-label="Share link" onFocus={(e) => e.target.select()} className="text-[13px]" />
+            <Input readOnly value={url} aria-label="Share link" onFocus={(e) => e.target.select()} />
             <Button onClick={copy} className="shrink-0">
               {copied ? <Check /> : <Copy />} {copied ? "Copied" : "Copy"}
             </Button>
           </div>
         ) : null}
         {error ? (
-          <p role="alert" className="m-0 text-[13px] text-[#fecaca]">
+          <p role="alert" className="m-0 text-[13px] text-destructive">
             {error}
           </p>
         ) : null}

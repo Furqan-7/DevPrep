@@ -13,9 +13,9 @@ import { Card, scoreColor } from "@/components/app/kit";
 type Filter = "all" | "scored" | "open";
 
 function status(s: SessionSummary) {
-  if (s.overallScore !== null) return { label: "Scored", dot: "bg-[#34d399]", text: "text-[#6ee7b7]" };
-  if (s.status === "completed") return { label: "Not scored yet", dot: "bg-[#4d7cff]", text: "text-[#8fb0ff]" };
-  return { label: "In progress", dot: "bg-[#fbbf24]", text: "text-[#fcd34d]" };
+  if (s.overallScore !== null) return { label: "Scored", dot: "bg-success", text: "text-success" };
+  if (s.status === "completed") return { label: "Not scored yet", dot: "bg-info", text: "text-info" };
+  return { label: "In progress", dot: "bg-warning", text: "text-warning" };
 }
 
 const initials = (title: string) =>
@@ -31,25 +31,25 @@ export function SessionRow({ s, onDeleted }: { s: SessionSummary; onDeleted: (id
   const title = roleTitle(s.role);
   const href = canResume(s) ? resumeHref(s) : `/dashboard/reports/${s.id}`;
   return (
-    <li className="group flex items-center gap-3 px-5 py-3 transition-colors hover:bg-white/[0.02]">
+    <li className="group flex items-center gap-3 px-5 py-3 transition-colors hover:bg-accent/40">
       <span
-        className="grid size-9 shrink-0 place-items-center rounded-full border border-white/[0.07] bg-white/[0.04] text-[12px] font-semibold text-white/80"
+        className="grid size-9 shrink-0 place-items-center rounded-full border border-border bg-muted text-[12px] font-medium text-secondary-foreground"
       >
         {initials(title)}
       </span>
       <Link href={href} className="min-w-0 flex-1">
-        <span className="block truncate text-[13.5px] text-white">
-          <span className="font-medium">{title}</span> <span className="text-white/45">· {levelLabel(s.difficulty)}</span>
+        <span className="block truncate text-[13px] text-foreground">
+          <span className="font-medium">{title}</span> <span className="text-muted-foreground">· {levelLabel(s.difficulty)}</span>
         </span>
-        <span className="mt-0.5 block truncate text-[12px] text-white/40">
+        <span className="mt-0.5 block truncate text-[12px] text-muted-foreground">
           {formatDate(s.createdAt)} · {s.answered}/{s.totalQuestions} answered
         </span>
       </Link>
-      <span className={cn("hidden items-center gap-1.5 rounded-full border border-white/[0.06] bg-white/[0.02] px-2 py-0.5 text-[11.5px] font-medium sm:inline-flex", st.text)}>
+      <span className={cn("hidden items-center gap-1.5 rounded-full border border-border bg-muted/40 px-2 py-0.5 text-[11px] font-medium sm:inline-flex", st.text)}>
         <span className={cn("size-1.5 rounded-full", st.dot)} />
         {st.label}
       </span>
-      <span className="w-9 text-right text-[14px] font-semibold tabular-nums" style={{ color: s.overallScore !== null ? scoreColor(s.overallScore) : "rgba(255,255,255,0.25)" }}>
+      <span className="w-9 text-right text-[13px] font-medium tabular" style={{ color: s.overallScore !== null ? scoreColor(s.overallScore) : "var(--subtle-foreground)" }}>
         {s.overallScore ?? "—"}
       </span>
       <SessionActions s={s} onDeleted={onDeleted} />
@@ -70,19 +70,19 @@ export function RecentInterviews({ sessions, limit = 5, delay, onDeleted }: { se
         sessions.length ? (
         <>
           <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
-            <TabsList className="h-7 bg-white/[0.04] p-0.5">
-              <TabsTrigger value="all" className="h-6 px-2 text-[12px]">
+            <TabsList className="p-0.5">
+              <TabsTrigger value="all">
                 All
               </TabsTrigger>
-              <TabsTrigger value="scored" className="h-6 px-2 text-[12px]">
+              <TabsTrigger value="scored">
                 Scored
               </TabsTrigger>
-              <TabsTrigger value="open" className="h-6 px-2 text-[12px]">
+              <TabsTrigger value="open">
                 Unscored
               </TabsTrigger>
             </TabsList>
           </Tabs>
-          <Link href="/dashboard/reports" className="hidden font-medium text-white/60 transition-colors hover:text-white sm:inline">
+          <Link href="/dashboard/reports" className="hidden font-medium text-muted-foreground transition-colors hover:text-foreground sm:inline">
             View all
           </Link>
         </>
@@ -90,16 +90,16 @@ export function RecentInterviews({ sessions, limit = 5, delay, onDeleted }: { se
       }
     >
       {shown.length ? (
-        <ul className="m-0 list-none divide-y divide-white/[0.05] p-0 pb-2">
+        <ul className="m-0 list-none divide-y divide-border p-0 pb-2">
           {shown.map((s) => (
             <SessionRow key={s.id} s={s} onDeleted={onDeleted} />
           ))}
         </ul>
       ) : (
         <div className="flex flex-col items-center gap-3 px-6 pb-8 pt-4 text-center">
-          <p className="m-0 text-[13.5px] text-white/55">{sessions.length ? "No interviews match this filter." : "Your interviews will show up here."}</p>
+          <p className="m-0 text-[13px] text-muted-foreground">{sessions.length ? "No interviews match this filter." : "Your interviews will show up here."}</p>
           {!sessions.length && (
-            <Button asChild size="sm">
+            <Button asChild variant="outline" size="sm">
               <Link href="/dashboard/ai-interview">
                 <Mic /> Start your first interview
               </Link>
