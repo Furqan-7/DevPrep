@@ -117,7 +117,7 @@ export function ResumeView() {
           <PanelTitle>Your resume</PanelTitle>
           <div className="p-5">
             {resume === undefined ? (
-              <Skeleton className="h-[180px] rounded-xl bg-white/[0.04]" />
+              <Skeleton className="h-[180px] rounded-lg" />
             ) : resume ? (
               <SavedResume resume={resume} uploading={uploading} onReplace={upload} onRemove={remove} />
             ) : (
@@ -127,9 +127,9 @@ export function ResumeView() {
         </section>
 
         <section className={panel}>
-          <PanelTitle aside={<span className="tabular-nums">{job.trim().length.toLocaleString()} / 8,000</span>}>Check it against a job</PanelTitle>
+          <PanelTitle aside={<span className="tabular">{job.trim().length.toLocaleString()} / 8,000</span>}>Check it against a job</PanelTitle>
           <div className="grid gap-3 p-5">
-            <Label htmlFor="job-text" className="text-[12.5px] font-medium text-white/55">
+            <Label htmlFor="job-text" className="text-[12px] font-medium text-muted-foreground">
               Job description
             </Label>
             <Textarea
@@ -139,16 +139,16 @@ export function ResumeView() {
               rows={8}
               maxLength={8000}
               placeholder="Paste the full job description: responsibilities, requirements, nice-to-haves."
-              className="rounded-xl border-white/[0.08] bg-black/20 text-[13.5px] leading-[1.6]"
+              className="leading-[1.6]"
             />
             <div className="flex flex-wrap items-center gap-2">
-              <Button onClick={() => run("match")} disabled={!resume || !jobReady || !!busy} className="h-9 font-semibold">
+              <Button onClick={() => run("match")} disabled={!resume || !jobReady || !!busy}>
                 {busy === "match" ? <Loader2 className="animate-spin" /> : <FileSearch />} Check match
               </Button>
-              <Button variant="outline" onClick={() => run("letter")} disabled={!resume || !jobReady || !!busy} className="h-9 border-white/[0.1] bg-white/[0.03]">
+              <Button variant="outline" onClick={() => run("letter")} disabled={!resume || !jobReady || !!busy}>
                 {busy === "letter" ? <Loader2 className="animate-spin" /> : <PenLine />} Write cover letter
               </Button>
-              <span className="text-[12.5px] text-muted-foreground">{!resume ? "Upload your resume first." : !jobReady && job ? `At least ${MIN_JOB_CHARS} characters.` : ""}</span>
+              <span className="text-[12px] text-muted-foreground">{!resume ? "Upload your resume first." : !jobReady && job ? `At least ${MIN_JOB_CHARS} characters.` : ""}</span>
             </div>
           </div>
           {match ? <MatchResult match={match} /> : null}
@@ -175,15 +175,15 @@ function Dropzone({ uploading, onFile }: { uploading: boolean; onFile: (f: File 
       onDragLeave={() => setOver(false)}
       onDrop={onDrop}
       className={cn(
-        "relative flex cursor-pointer flex-col items-center overflow-hidden rounded-xl border border-dashed px-6 py-12 text-center transition-colors focus-within:ring-2 focus-within:ring-ring",
-        over ? "border-[#4d7cff]/60 bg-[#4d7cff]/[0.06]" : "border-white/[0.14] hover:border-white/30",
+        "relative flex cursor-pointer flex-col items-center overflow-hidden rounded-lg border border-dashed px-6 py-12 text-center transition-colors focus-within:ring-2 focus-within:ring-ring",
+        over ? "border-foreground/50 bg-accent" : "border-border-strong hover:border-border-strong",
       )}
     >
-      <span className="relative grid size-12 place-items-center rounded-2xl border border-white/10 bg-white/[0.05]">
-        {uploading ? <Loader2 className="size-5 animate-spin text-white/70" /> : <Upload className="size-5 text-white/70" />}
+      <span className="relative grid size-12 place-items-center rounded-xl border border-border-strong bg-muted">
+        {uploading ? <Loader2 className="size-5 animate-spin text-secondary-foreground" /> : <Upload className="size-5 text-secondary-foreground" />}
       </span>
-      <span className="relative mt-4 text-[14px] font-semibold">{uploading ? "Reading your resume…" : "Upload your resume"}</span>
-      <span className="relative mt-1 text-[12.5px] text-muted-foreground">PDF up to 5 MB. Drop it here or click to choose.</span>
+      <span className="relative mt-4 text-[13px] font-medium">{uploading ? "Reading your resume…" : "Upload your resume"}</span>
+      <span className="relative mt-1 text-[12px] text-muted-foreground">PDF up to 5 MB. Drop it here or click to choose.</span>
       <input type="file" accept="application/pdf" className="sr-only" disabled={uploading} onChange={(e) => onFile(e.target.files?.[0])} />
     </label>
   );
@@ -193,35 +193,35 @@ function SavedResume({ resume, uploading, onReplace, onRemove }: { resume: Resum
   const input = useRef<HTMLInputElement>(null);
   return (
     <div>
-      <div className="flex items-start gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
-        <span className="grid h-12 w-10 shrink-0 place-items-center rounded-lg border border-[#f87171]/25 bg-[#f87171]/10 text-[9.5px] font-bold tracking-wide text-[#fca5a5]">
+      <div className="flex items-start gap-3 rounded-lg border border-border bg-muted/40 p-3">
+        <span className="grid h-12 w-10 shrink-0 place-items-center rounded-lg border border-destructive/25 bg-destructive/10 text-[10px] font-medium tracking-wide text-destructive">
           PDF
         </span>
         <div className="min-w-0">
-          <p className="m-0 truncate text-[14px] font-semibold">{resume.fileName}</p>
-          <p className="m-0 mt-1 flex flex-wrap gap-1.5 text-[11.5px] text-white/55">
-            <span className="rounded-md bg-white/[0.05] px-1.5 py-0.5">{resume.words} words</span>
-            <span className="rounded-md bg-white/[0.05] px-1.5 py-0.5">Updated {formatDate(resume.updatedAt)}</span>
+          <p className="m-0 truncate text-[13px] font-medium">{resume.fileName}</p>
+          <p className="m-0 mt-1 flex flex-wrap gap-1.5 text-[11px] text-muted-foreground">
+            <span className="rounded-md bg-muted px-1.5 py-0.5">{resume.words} words</span>
+            <span className="rounded-md bg-muted px-1.5 py-0.5">Updated {formatDate(resume.updatedAt)}</span>
           </p>
         </div>
       </div>
       <div className="mt-4 flex gap-2">
-        <Button variant="outline" size="sm" onClick={() => input.current?.click()} disabled={uploading} className="border-white/[0.1] bg-white/[0.03]">
+        <Button variant="outline" size="sm" onClick={() => input.current?.click()} disabled={uploading}>
           {uploading ? <Loader2 className="animate-spin" /> : <Upload />} Replace
         </Button>
-        <Button variant="ghost" size="sm" onClick={onRemove} disabled={uploading} className="text-muted-foreground hover:text-[#fca5a5]">
+        <Button variant="ghost" size="sm" onClick={onRemove} disabled={uploading}>
           <X /> Remove
         </Button>
         <input ref={input} type="file" accept="application/pdf" className="sr-only" tabIndex={-1} onChange={(e) => onReplace(e.target.files?.[0])} />
       </div>
-      <details className="group mt-4 rounded-xl border border-white/[0.05] bg-white/[0.02]">
-        <summary className="cursor-pointer px-3.5 py-2.5 text-[12.5px] text-muted-foreground hover:text-foreground">What DevPrep read from it</summary>
-        <pre className="m-0 max-h-[280px] overflow-y-auto whitespace-pre-wrap px-3.5 pb-3 font-sans text-[12.5px] leading-[1.55] text-white/70">{resume.text}</pre>
+      <details className="group mt-4 rounded-lg border border-border bg-muted/40">
+        <summary className="cursor-pointer px-3.5 py-2.5 text-[12px] text-muted-foreground hover:text-foreground">What DevPrep read from it</summary>
+        <pre className="m-0 max-h-[280px] overflow-y-auto whitespace-pre-wrap px-3.5 pb-3 font-sans text-[12px] leading-[1.55] text-secondary-foreground">{resume.text}</pre>
       </details>
-      <div className="relative mt-4 overflow-hidden rounded-xl border border-[#4d7cff]/20 bg-[#4d7cff]/[0.06] p-4">
-        <p className="m-0 text-[13px] font-semibold text-white">Practise on your own projects</p>
-        <p className="m-0 mt-1 text-[12.5px] leading-[1.5] text-white/60">Turn on &ldquo;Ask about my resume&rdquo; on any role and Zara asks about what you&rsquo;ve built.</p>
-        <Button asChild size="sm" className="mt-3 h-8 font-semibold">
+      <div className="relative mt-4 overflow-hidden rounded-lg border border-border-strong bg-accent p-4">
+        <p className="m-0 text-[13px] font-medium text-foreground">Practise on your own projects</p>
+        <p className="m-0 mt-1 text-[12px] leading-[1.5] text-muted-foreground">Turn on &ldquo;Ask about my resume&rdquo; on any role and Zara asks about what you&rsquo;ve built.</p>
+        <Button asChild variant="outline" size="sm" className="mt-3">
           <Link href="/dashboard/ai-interview">
             <Mic /> Choose a role
           </Link>
@@ -232,31 +232,31 @@ function SavedResume({ resume, uploading, onReplace, onRemove }: { resume: Resum
 }
 
 function MatchResult({ match }: { match: ResumeMatch }) {
-  const color = match.score >= 80 ? "#34d399" : match.score >= 50 ? "#fbbf24" : "#f87171";
+  const color = match.score >= 80 ? "var(--success)" : match.score >= 50 ? "var(--warning)" : "var(--destructive)";
   return (
-    <div className="border-t border-white/[0.06] p-5">
-      <div className="flex items-center gap-4 rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
+    <div className="border-t border-border p-5">
+      <div className="flex items-center gap-4 rounded-lg border border-border bg-muted/40 p-4">
         <Ring value={match.score} size={64} stroke={5} color={color}>
-          <span className="text-[16px]">{match.score}</span>
+          <span className="text-[15px]">{match.score}</span>
         </Ring>
         <div className="min-w-0">
-          <span className="inline-flex rounded-md px-2 py-0.5 text-[11.5px] font-semibold" style={{ background: `${color}1f`, color }}>
+          <span className="inline-flex rounded-md px-2 py-0.5 text-[11px] font-medium" style={{ background: `color-mix(in oklab, ${color} 12%, transparent)`, color }}>
             {matchLabel(match.score)}
           </span>
-          <p className="m-0 mt-1.5 text-[13.5px] leading-[1.5] text-white/75">{match.summary}</p>
+          <p className="m-0 mt-1.5 text-[13px] leading-[1.5] text-secondary-foreground">{match.summary}</p>
         </div>
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <SkillList title="On your resume" items={match.matchedSkills} tone="bg-[#34d399]/10 text-[#6ee7b7] ring-[#34d399]/20" icon={<Check className="size-3" />} />
-        <SkillList title="Missing or hard to find" items={match.missingSkills} tone="bg-[#fbbf24]/10 text-[#fcd34d] ring-[#fbbf24]/20" icon={<X className="size-3" />} />
+        <SkillList title="On your resume" items={match.matchedSkills} tone="bg-success/10 text-success ring-success/20" icon={<Check className="size-3" />} />
+        <SkillList title="Missing or hard to find" items={match.missingSkills} tone="bg-warning/10 text-warning ring-warning/20" icon={<X className="size-3" />} />
       </div>
       {match.suggestions.length ? (
         <>
-          <h3 className="m-0 mt-5 text-[13px] font-semibold">Edits for this job</h3>
+          <h3 className="m-0 mt-5 text-[13px] font-medium">Edits for this job</h3>
           <ol className="m-0 mt-2.5 grid list-none gap-2 p-0">
             {match.suggestions.map((s, i) => (
-              <li key={s} className="flex gap-2.5 text-[13.5px] leading-[1.55] text-white/80">
-                <span className="grid size-5 shrink-0 place-items-center rounded-md bg-white/[0.06] text-[11px] font-semibold text-white/70">{i + 1}</span>
+              <li key={s} className="flex gap-2.5 text-[13px] leading-[1.55] text-secondary-foreground">
+                <span className="grid size-5 shrink-0 place-items-center rounded-md bg-accent text-[11px] font-medium text-secondary-foreground">{i + 1}</span>
                 {s}
               </li>
             ))}
@@ -269,9 +269,9 @@ function MatchResult({ match }: { match: ResumeMatch }) {
 
 function SkillList({ title, items, tone, icon }: { title: string; items: string[]; tone: string; icon: ReactNode }) {
   return (
-    <div className="rounded-xl border border-white/[0.05] bg-white/[0.015] p-3.5">
-      <h3 className="m-0 text-[12.5px] font-medium text-white/55">
-        {title} <span className="tabular-nums text-white/30">{items.length}</span>
+    <div className="rounded-lg border border-border bg-muted/40 p-3.5">
+      <h3 className="m-0 text-[12px] font-medium text-muted-foreground">
+        {title} <span className="tabular text-subtle-foreground">{items.length}</span>
       </h3>
       {items.length ? (
         <ul className="m-0 mt-2.5 flex list-none flex-wrap gap-1.5 p-0">
@@ -283,7 +283,7 @@ function SkillList({ title, items, tone, icon }: { title: string; items: string[
           ))}
         </ul>
       ) : (
-        <p className="m-0 mt-2 text-[12.5px] text-muted-foreground">None</p>
+        <p className="m-0 mt-2 text-[12px] text-muted-foreground">None</p>
       )}
     </div>
   );
@@ -297,17 +297,17 @@ function CoverLetter({ letter }: { letter: string }) {
     setTimeout(() => setCopied(false), 1500);
   };
   return (
-    <div className="border-t border-white/[0.06] p-5">
+    <div className="border-t border-border p-5">
       <div className="flex items-center justify-between">
-        <h3 className="m-0 flex items-center gap-2 text-[13px] font-semibold">
-          <PenLine className="size-3.5 text-white/50" /> Cover letter
+        <h3 className="m-0 flex items-center gap-2 text-[13px] font-medium">
+          <PenLine className="size-3.5 text-muted-foreground" /> Cover letter
         </h3>
-        <Button variant="outline" size="sm" onClick={copy} className="h-8 border-white/[0.1] bg-white/[0.03]">
+        <Button variant="outline" size="sm" onClick={copy}>
           {copied ? <Check /> : <Copy />} {copied ? "Copied" : "Copy"}
         </Button>
       </div>
-      <p className="m-0 mt-1 text-[12.5px] text-muted-foreground">A draft from your resume. Read it through and make it yours before sending.</p>
-      <div className="mt-3 whitespace-pre-wrap rounded-xl border border-white/[0.06] bg-[#fafafa]/[0.03] px-5 py-4 text-[13.5px] leading-[1.7] text-white/85">{letter}</div>
+      <p className="m-0 mt-1 text-[12px] text-muted-foreground">A draft from your resume. Read it through and make it yours before sending.</p>
+      <div className="mt-3 whitespace-pre-wrap rounded-lg border border-border bg-muted/40 px-5 py-4 text-[13px] leading-[1.7] text-secondary-foreground">{letter}</div>
     </div>
   );
 }

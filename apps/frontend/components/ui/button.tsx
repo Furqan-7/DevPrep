@@ -1,42 +1,55 @@
-import * as React from "react";
-import { Slot } from "radix-ui";
 import { cva, type VariantProps } from "class-variance-authority";
-
+import { LoaderCircle } from "lucide-react";
+import { Slot } from "radix-ui";
+import * as React from "react";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  // 7px corners, semibold text with tight tracking, metal and dark fills
+  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[7px] border border-transparent text-[12px] font-semibold tracking-[-0.01em] transition-[color,background-color,border-color,box-shadow,opacity,filter] outline-none select-none disabled:pointer-events-none disabled:opacity-50 focus-visible:ring-[3px] focus-visible:ring-ring/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
-        destructive: "bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20",
-        outline: "border border-input bg-background/40 backdrop-blur-sm hover:bg-accent hover:text-accent-foreground",
-        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        ghost: "hover:bg-accent hover:text-accent-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
+        // white metal: the main action
+        default:
+          "border-white/70 bg-[linear-gradient(180deg,#ffffff_0%,#f1f1f1_40%,#d2d2d2_100%)] text-[#161616] shadow-[0_2px_10px_rgba(0,0,0,0.55),inset_0_-1px_0_rgba(0,0,0,0.12)] hover:brightness-105",
+        // mid-grey metal: stands out without competing with the main action
+        brand:
+          "border-[#5b5b5f] bg-[linear-gradient(180deg,#78787c_0%,#5a5a5e_45%,#434346_100%)] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_1px_2px_rgba(0,0,0,0.6)] hover:brightness-110",
+        destructive: "border-[#7a2a2d] bg-[linear-gradient(180deg,#e0565b_0%,#c4383d_100%)] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_1px_2px_rgba(0,0,0,0.6)] hover:brightness-110",
+        // dark with a 1px top highlight
+        outline: "border-[#2b2b2b] bg-[#1d1d1d] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] hover:bg-[#252525]",
+        secondary: "border-[#2b2b2b] bg-[#1d1d1d] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] hover:bg-[#252525]",
+        ghost: "font-medium text-secondary-foreground hover:bg-accent hover:text-foreground",
+        link: "font-medium text-foreground underline decoration-[#4a4a4a] underline-offset-[3px] hover:decoration-[#8a8a8a]",
       },
       size: {
-        default: "h-9 px-4 py-2 has-[>svg]:px-3",
-        sm: "h-8 gap-1.5 rounded-md px-3 has-[>svg]:px-2.5",
-        lg: "h-10 rounded-md px-6 has-[>svg]:px-4",
-        icon: "size-9",
-        "icon-sm": "size-8",
+        default: "h-8 px-3 has-[>svg]:px-2.5",
+        sm: "h-7 gap-1.5 px-2.5 text-[11.5px] has-[>svg]:px-2",
+        lg: "h-10 px-5 text-[13px] has-[>svg]:px-4",
+        icon: "size-8",
+        "icon-sm": "size-7",
       },
     },
     defaultVariants: { variant: "default", size: "default" },
   },
 );
 
-function Button({
-  className,
-  variant,
-  size,
-  asChild = false,
-  ...props
-}: React.ComponentProps<"button"> & VariantProps<typeof buttonVariants> & { asChild?: boolean }) {
+/** `loading` shows a spinner and blocks the button. Not together with `asChild`. */
+function Button({ className, variant, size, asChild = false, loading = false, disabled, children, ...props }: React.ComponentProps<"button"> & VariantProps<typeof buttonVariants> & { asChild?: boolean; loading?: boolean }) {
   const Comp = asChild ? Slot.Root : "button";
-  return <Comp data-slot="button" className={cn(buttonVariants({ variant, size, className }))} {...props} />;
+  return (
+    <Comp data-slot="button" className={cn(buttonVariants({ variant, size, className }))} disabled={disabled || loading} {...props}>
+      {asChild ? (
+        children
+      ) : (
+        <>
+          {loading && <LoaderCircle className="animate-spin" />}
+          {children}
+        </>
+      )}
+    </Comp>
+  );
 }
 
 export { Button, buttonVariants };

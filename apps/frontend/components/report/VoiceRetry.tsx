@@ -130,7 +130,7 @@ export function VoiceRetry({
   const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
   return (
-    <div className="mt-4 rounded-xl border border-white/[0.08] bg-[#0b0b0e] p-4" aria-live="polite">
+    <div className="mt-4 rounded-lg border border-border bg-background p-4" aria-live="polite">
       {(phase.name === "idle" || phase.name === "requesting") && (
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" onClick={start} disabled={phase.name === "requesting"} className={primaryBtn}>
@@ -140,7 +140,7 @@ export function VoiceRetry({
           <button type="button" onClick={onCancel} className={secondaryBtn}>
             Cancel
           </button>
-          <p className="m-0 w-full text-[12.5px] text-white/45">Answer out loud, like in the interview. You&rsquo;ll see the transcript before it&rsquo;s scored.</p>
+          <p className="m-0 w-full text-[12px] text-muted-foreground">Answer out loud, like in the interview. You&rsquo;ll see the transcript before it&rsquo;s scored.</p>
         </div>
       )}
 
@@ -150,17 +150,17 @@ export function VoiceRetry({
             type="button"
             onClick={stop}
             aria-label="Stop recording"
-            className="relative grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-[#ef4444] text-white after:absolute after:-inset-1.5 after:animate-ping after:rounded-full after:shadow-[0_0_0_2px_rgba(239,68,68,0.45)] motion-reduce:after:animate-none"
+            className="relative grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-destructive text-foreground after:absolute after:-inset-1.5 after:animate-ping after:rounded-full motion-reduce:after:animate-none"
           >
-            <Square className="size-3.5 fill-white" />
+            <Square className="size-3.5 fill-foreground" />
           </button>
           <div className="flex h-9 flex-1 items-center gap-[3px]" aria-hidden="true">
             {levels.map((l, i) => (
-              <i key={i} className="block flex-1 rounded-full bg-[#4d7cff]" style={{ height: `${Math.max(10, Math.min(100, l * 130))}%` }} />
+              <i key={i} className="block flex-1 rounded-full bg-brand" style={{ height: `${Math.max(10, Math.min(100, l * 130))}%` }} />
             ))}
           </div>
-          <span className="flex w-14 items-center justify-end gap-1.5 text-[13px] font-medium tabular-nums text-white/70">
-            <span className="size-1.5 animate-pulse rounded-full bg-[#ef4444]" />
+          <span className="flex w-14 items-center justify-end gap-1.5 text-[13px] font-medium tabular text-secondary-foreground">
+            <span className="size-1.5 animate-pulse rounded-full bg-destructive" />
             {clock}
           </span>
           <span className="sr-only">Recording. Press stop when you&rsquo;re done.</span>
@@ -171,8 +171,8 @@ export function VoiceRetry({
 
       {(phase.name === "review" || phase.name === "scoring" || (phase.name === "error" && phase.transcript)) && (
         <div>
-          <div className="mb-2 text-[12px] font-medium text-white/45">Your new answer</div>
-          <p className="m-0 rounded-lg bg-white/[0.03] p-3 text-[13.5px] leading-[1.6] text-white/85">{"transcript" in phase ? phase.transcript : ""}</p>
+          <div className="mb-2 text-[12px] font-medium text-muted-foreground">Your new answer</div>
+          <p className="m-0 rounded-lg bg-muted/40 p-3 text-[13px] leading-[1.6] text-secondary-foreground">{"transcript" in phase ? phase.transcript : ""}</p>
         </div>
       )}
 
@@ -195,7 +195,7 @@ export function VoiceRetry({
 
       {phase.name === "error" && (
         <div className={phase.transcript ? "mt-3" : ""}>
-          <p role="alert" className="m-0 rounded-lg border border-[#f87171]/25 bg-[#f87171]/[0.07] px-3 py-2 text-[13px] text-[#fecaca]">
+          <p role="alert" className="m-0 rounded-lg border border-destructive/25 bg-destructive/[0.07] px-3 py-2 text-[13px] text-destructive">
             {phase.message}
           </p>
           <div className="mt-3 flex flex-wrap gap-2.5">
@@ -220,8 +220,8 @@ export function VoiceRetry({
 
 function Pending({ label, className = "" }: { label: string; className?: string }) {
   return (
-    <div className={`flex items-center gap-2.5 text-[13px] text-white/55 ${className}`}>
-      <span aria-hidden="true" className="size-3.5 animate-spin rounded-full border-2 border-white/15 border-t-[#8fb0ff] motion-reduce:animate-none" />
+    <div className={`flex items-center gap-2.5 text-[13px] text-muted-foreground ${className}`}>
+      <span aria-hidden="true" className="size-3.5 animate-spin rounded-full border-2 border-border-strong border-t-foreground motion-reduce:animate-none" />
       {label}
     </div>
   );

@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 
 const WEEKS = 53;
 const DAY_MS = 86_400_000;
-const LEVELS = ["bg-white/[0.045]", "bg-[#4d7cff]/30", "bg-[#4d7cff]/55", "bg-[#4d7cff]/80", "bg-[#8fb0ff]"];
+const LEVELS = ["bg-muted", "bg-brand/30", "bg-brand/55", "bg-brand/80", "bg-brand"];
 
 const level = (n: number) => (n === 0 ? 0 : n === 1 ? 1 : n <= 3 ? 2 : n <= 5 ? 3 : 4);
 
@@ -64,7 +64,7 @@ export function ActivityHeatmap({ activity }: { activity: { date: string; count:
           </div>
         </div>
       </div>
-      <div className="mt-3 flex items-center justify-end gap-1.5 text-[11.5px] text-muted-foreground">
+      <div className="mt-3 flex items-center justify-end gap-1.5 text-[11px] text-muted-foreground">
         Less
         {LEVELS.map((c) => (
           <span key={c} className={cn("size-[11px] rounded-[3px]", c)} />
