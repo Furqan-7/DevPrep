@@ -23,21 +23,19 @@ import { ApiError, signInHref } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 const errorText = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback);
-const inputCls = "h-10 border-white/[0.1] bg-black/20 text-[14px]";
-
 function Field({ id, label, hint, error, children }: { id: string; label: string; hint?: string; error?: string; children: ReactNode }) {
   return (
     <div className="grid gap-1.5">
-      <Label htmlFor={id} className="text-[13px] text-white/70">
+      <Label htmlFor={id} className="text-[13px] text-secondary-foreground">
         {label}
       </Label>
       {children}
       {error ? (
-        <p id={`${id}-note`} className="m-0 text-[12.5px] text-[#fca5a5]">
+        <p id={`${id}-note`} className="m-0 text-[12px] text-destructive">
           {error}
         </p>
       ) : hint ? (
-        <p id={`${id}-note`} className="m-0 text-[12.5px] text-white/40">
+        <p id={`${id}-note`} className="m-0 text-[12px] text-muted-foreground">
           {hint}
         </p>
       ) : null}
@@ -80,9 +78,9 @@ export function SettingsView() {
         </div>
       ) : !account ? (
         <div aria-busy="true" className="grid max-w-[720px] gap-4">
-          <Skeleton className="h-[200px] rounded-2xl bg-white/[0.04]" />
-          <Skeleton className="h-[260px] rounded-2xl bg-white/[0.04]" />
-          <Skeleton className="h-[140px] rounded-2xl bg-white/[0.04]" />
+          <Skeleton className="h-[200px] rounded-xl" />
+          <Skeleton className="h-[260px] rounded-xl" />
+          <Skeleton className="h-[140px] rounded-xl" />
         </div>
       ) : (
         <div className="grid max-w-[720px] gap-4">
@@ -123,13 +121,13 @@ function ProfileSection({ account, onSaved }: { account: AccountInfo; onSaved: (
       <PanelTitle aside={<UserRound className="size-4" />}>Profile</PanelTitle>
       <form onSubmit={onSubmit} className="grid gap-4 p-5">
         <Field id="settings-name" label="Name" hint="Zara uses it to greet you in interviews." error={error}>
-          <Input id="settings-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={20} autoComplete="name" aria-invalid={!!error} aria-describedby="settings-name-note" className={inputCls} />
+          <Input id="settings-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={20} autoComplete="name" aria-invalid={!!error} aria-describedby="settings-name-note" />
         </Field>
         <Field id="settings-email" label="Email" hint="Used to sign in. It can't be changed yet.">
-          <Input id="settings-email" value={account.email} readOnly aria-describedby="settings-email-note" className={cn(inputCls, "text-white/55")} />
+          <Input id="settings-email" value={account.email} readOnly aria-describedby="settings-email-note" className="text-muted-foreground" />
         </Field>
         <div>
-          <Button type="submit" size="sm" disabled={!changed || saving} className="h-9">
+          <Button type="submit" size="sm" disabled={!changed || saving}>
             {saving ? <Loader2 className="animate-spin" /> : null} Save name
           </Button>
         </div>
@@ -174,23 +172,23 @@ function PasswordSection({ account, onSaved }: { account: AccountInfo; onSaved: 
       <PanelTitle aside={<KeyRound className="size-4" />}>{account.hasPassword ? "Change password" : "Set a password"}</PanelTitle>
       <form onSubmit={onSubmit} noValidate className="grid gap-4 p-5">
         {!account.hasPassword ? (
-          <p className="m-0 text-[13px] leading-[1.5] text-white/55">You signed up with Google. Set a password to also sign in with your email.</p>
+          <p className="m-0 text-[13px] leading-[1.5] text-muted-foreground">You signed up with Google. Set a password to also sign in with your email.</p>
         ) : null}
         {account.hasPassword ? (
           <Field id="settings-current" label="Current password" error={errors.current}>
-            <Input id="settings-current" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" aria-invalid={!!errors.current} aria-describedby="settings-current-note" className={inputCls} />
+            <Input id="settings-current" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" aria-invalid={!!errors.current} aria-describedby="settings-current-note" />
           </Field>
         ) : null}
         <div className="grid items-start gap-4 sm:grid-cols-2">
           <Field id="settings-new" label="New password" hint={`At least ${PASSWORD_MIN} characters.`} error={errors.next}>
-            <Input id="settings-new" type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" aria-invalid={!!errors.next} aria-describedby="settings-new-note" className={inputCls} />
+            <Input id="settings-new" type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" aria-invalid={!!errors.next} aria-describedby="settings-new-note" />
           </Field>
           <Field id="settings-confirm" label="Confirm new password" error={errors.confirm}>
-            <Input id="settings-confirm" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" aria-invalid={!!errors.confirm} aria-describedby="settings-confirm-note" className={inputCls} />
+            <Input id="settings-confirm" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" aria-invalid={!!errors.confirm} aria-describedby="settings-confirm-note" />
           </Field>
         </div>
         <div>
-          <Button type="submit" size="sm" disabled={saving} className="h-9">
+          <Button type="submit" variant="outline" size="sm" disabled={saving}>
             {saving ? <Loader2 className="animate-spin" /> : null} {account.hasPassword ? "Change password" : "Set password"}
           </Button>
         </div>
@@ -234,19 +232,19 @@ function DeleteSection({ account }: { account: AccountInfo }) {
   };
 
   return (
-    <section className={cn(panel, "border-[#f87171]/20")}>
-      <PanelTitle aside={<Trash2 className="size-4 text-[#fca5a5]" />}>Delete account</PanelTitle>
+    <section className={cn(panel, "border-destructive/20")}>
+      <PanelTitle aside={<Trash2 className="size-4 text-destructive" />}>Delete account</PanelTitle>
       <div className="flex flex-wrap items-center justify-between gap-4 p-5">
-        <p className="m-0 max-w-[460px] text-[13px] leading-[1.55] text-white/55">
+        <p className="m-0 max-w-[460px] text-[13px] leading-[1.55] text-muted-foreground">
           Permanently deletes your account and everything in it: interviews and reports, your resume, tracked applications and coding submissions. This can&rsquo;t be undone.
         </p>
-        <Button variant="outline" size="sm" onClick={() => setOpen(true)} className="h-9 border-[#f87171]/30 bg-[#f87171]/[0.06] text-[#fca5a5] hover:bg-[#f87171]/[0.12] hover:text-[#fecaca]">
+        <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
           <Trash2 /> Delete account
         </Button>
       </div>
 
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="border-white/10 sm:max-w-[440px]">
+        <DialogContent className="sm:max-w-[440px]">
           <form onSubmit={onDelete} className="grid gap-4">
             <DialogHeader>
               <DialogTitle>Delete your account?</DialogTitle>
@@ -254,14 +252,14 @@ function DeleteSection({ account }: { account: AccountInfo }) {
             </DialogHeader>
             {account.hasPassword ? (
               <Field id="delete-password" label="Your password">
-                <Input id="delete-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" className={inputCls} />
+                <Input id="delete-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
               </Field>
             ) : null}
             <Field id="delete-confirm" label="Type DELETE to confirm">
-              <Input id="delete-confirm" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" spellCheck={false} className={inputCls} />
+              <Input id="delete-confirm" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" spellCheck={false} />
             </Field>
             {error ? (
-              <p role="alert" className="m-0 rounded-lg border border-[#f87171]/25 bg-[#f87171]/[0.07] px-3 py-2 text-[12.5px] text-[#fecaca]">
+              <p role="alert" className="m-0 rounded-lg border border-destructive/25 bg-destructive/[0.07] px-3 py-2 text-[12px] text-destructive">
                 {error}
               </p>
             ) : null}

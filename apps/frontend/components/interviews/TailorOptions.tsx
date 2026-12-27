@@ -30,22 +30,22 @@ export function TailorOptions({
 
   return (
     <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-2">
-      <span className="text-[12px] font-medium text-white/55">
-        Tailor it <span className="font-normal text-white/35">· optional</span>
+      <span className="text-[12px] font-medium text-muted-foreground">
+        Tailor it <span className="font-normal text-subtle-foreground">· optional</span>
       </span>
 
-      <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2.5 transition-colors hover:border-white/[0.12] has-[:disabled]:cursor-default has-[:disabled]:hover:border-white/[0.06] has-[[data-state=checked]]:border-[#4d7cff]/50 has-[[data-state=checked]]:bg-[#4d7cff]/[0.08]">
-        <Checkbox checked={useResume} onCheckedChange={(v) => onUseResume(v === true)} disabled={!resumeName} className="mt-0.5 border-white/25 data-[state=checked]:border-[#4d7cff] data-[state=checked]:bg-[#4d7cff] data-[state=checked]:text-white" />
-        <span className="min-w-0 text-[13.5px] font-medium leading-[1.4] text-white">
+      <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border bg-muted/40 px-3 py-2.5 transition-colors hover:border-border-strong has-[:disabled]:cursor-default has-[:disabled]:hover:border-border has-[[data-state=checked]]:border-foreground/50 has-[[data-state=checked]]:bg-accent">
+        <Checkbox checked={useResume} onCheckedChange={(v) => onUseResume(v === true)} disabled={!resumeName} className="mt-0.5 border-border-strong data-[state=checked]:border-foreground data-[state=checked]:bg-accent data-[state=checked]:text-foreground" />
+        <span className="min-w-0 text-[13px] font-medium leading-[1.4] text-foreground">
           Ask about my resume
-          <span className="block text-[12px] font-normal leading-[1.45] text-white/45">
+          <span className="block text-[12px] font-normal leading-[1.45] text-muted-foreground">
             {resumeName === undefined ? (
               "Checking for a resume…"
             ) : resumeName ? (
               resumeName
             ) : (
               <>
-                <Link href="/dashboard/resume" className="text-white/70 underline underline-offset-2 hover:text-white">
+                <Link href="/dashboard/resume" className="text-secondary-foreground underline underline-offset-2 hover:text-foreground">
                   Upload a resume
                 </Link>{" "}
                 to get questions about your projects
@@ -56,9 +56,9 @@ export function TailorOptions({
       </label>
 
       {job !== null || editing ? (
-        <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
+        <div className="rounded-lg border border-border bg-muted/40 p-3">
           <div className="flex items-center justify-between">
-            <label htmlFor="target-job" className="text-[13px] font-medium text-white">
+            <label htmlFor="target-job" className="text-[13px] font-medium text-foreground">
               Target job description
             </label>
             <button
@@ -67,7 +67,7 @@ export function TailorOptions({
                 setEditing(false);
                 onJob(null);
               }}
-              className="cursor-pointer text-[12px] text-white/45 hover:text-white"
+              className="cursor-pointer text-[12px] text-muted-foreground hover:text-foreground"
             >
               Remove
             </button>
@@ -79,11 +79,11 @@ export function TailorOptions({
             rows={5}
             maxLength={8000}
             placeholder="Paste the job description and Zara will focus on what it asks for."
-            className="mt-2 border-white/[0.08] bg-black/20 text-[13px]"
+            className="mt-2"
           />
         </div>
       ) : (
-        <button type="button" onClick={() => setEditing(true)} className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-white/[0.1] px-3 py-2.5 text-[13px] text-white/60 transition-colors hover:border-white/20 hover:text-white">
+        <button type="button" onClick={() => setEditing(true)} className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border-strong px-3 py-2.5 text-[13px] text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground">
           <Plus className="size-3.5" /> Add a target job
         </button>
       )}

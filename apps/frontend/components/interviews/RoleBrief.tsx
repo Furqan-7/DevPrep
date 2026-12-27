@@ -10,9 +10,10 @@ import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import { ArrowUpRight, Clock3, FileChartColumn, Headphones, ListChecks, Loader2, Mic, MessagesSquare } from "lucide-react";
+import { ArrowUpRight, Clock3, FileChartColumn, Headphones, ListChecks, Mic, MessagesSquare } from "lucide-react";
 import api from "@/lib/api";
 import { AppPage } from "@/components/app/AppPage";
+import { Button } from "@/components/ui/button";
 import { Chip, Ring, scoreColor } from "@/components/app/kit";
 import { ROLES, ROLE_CATEGORIES, roleSlug } from "@/data/roles";
 import { ROLE_STUDY_QUESTIONS } from "@/data/roleQuestions";
@@ -156,26 +157,26 @@ export function RoleBrief({ slug }: { slug: string }) {
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, ease }}
-        className="relative mb-6 overflow-hidden rounded-2xl border border-white/[0.07] bg-card px-6 py-7 sm:px-8"
+        className="relative mb-6 overflow-hidden rounded-xl border border-border bg-card px-6 py-7 sm:px-8"
       >
         <div className="relative flex flex-wrap items-end justify-between gap-6">
           <div className="min-w-0">
             <div className="flex items-center gap-2.5">
-              <span className="grid size-9 place-items-center rounded-xl border border-white/[0.08] bg-white/[0.04]" style={{ color: meta.color }}>
+              <span className="grid size-9 place-items-center rounded-lg border border-border bg-muted" style={{ color: meta.color }}>
                 <meta.icon className="size-[18px]" />
               </span>
-              <div className="flex flex-wrap items-center gap-1.5 text-[12.5px] text-white/50">
+              <div className="flex flex-wrap items-center gap-1.5 text-[12px] text-muted-foreground">
                 <span>{role.category}</span>
-                <span className="text-white/20">·</span>
+                <span className="text-subtle-foreground">·</span>
                 <Clock3 className="size-3" /> {role.duration} min
-                <span className="text-white/20">·</span>
+                <span className="text-subtle-foreground">·</span>
                 <Headphones className="size-3" /> Voice
               </div>
             </div>
-            <h1 className="m-0 mt-4 text-[34px] font-semibold leading-[1.05] tracking-[-0.045em] text-white sm:text-[46px]">{role.title}</h1>
+            <h1 className="m-0 mt-4 text-[28px] font-medium leading-[34px] tracking-[-0.04em] text-foreground">{role.title}</h1>
             <div className="mt-4 flex flex-wrap gap-1.5">
               {role.skills.map((s) => (
-                <span key={s} className="rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-[12.5px] text-white/70">
+                <span key={s} className="rounded-lg border border-border bg-muted/40 px-2.5 py-1 text-[12px] text-secondary-foreground">
                   {s}
                 </span>
               ))}
@@ -183,13 +184,13 @@ export function RoleBrief({ slug }: { slug: string }) {
           </div>
           {history.length > 0 && (
             <div className="flex gap-2">
-              <div className="flex items-center gap-3 rounded-xl border border-white/[0.07] bg-white/[0.02] px-4 py-3">
-                <Ring value={best ?? 0} size={42} color={best !== null ? scoreColor(best) : "#71717a"}>
+              <div className="flex items-center gap-3 rounded-lg border border-border bg-muted/40 px-4 py-3">
+                <Ring value={best ?? 0} size={42} color={best !== null ? scoreColor(best) : "var(--muted-foreground)"}>
                   {best ?? "—"}
                 </Ring>
                 <div>
-                  <div className="text-[11.5px] text-white/45">Best score</div>
-                  <div className="text-[14px] font-semibold text-white">
+                  <div className="text-[11px] text-muted-foreground">Best score</div>
+                  <div className="text-[13px] font-medium text-foreground">
                     {history.length} {history.length === 1 ? "interview" : "interviews"}
                   </div>
                 </div>
@@ -203,17 +204,17 @@ export function RoleBrief({ slug }: { slug: string }) {
         {/* ── content ── */}
         <div className="grid min-w-0 content-start gap-6">
           <Block title="How it runs" mode={mode}>
-            <ol className="m-0 grid list-none gap-3 p-0 sm:grid-cols-3">
+            <ol className="m-0 grid list-none gap-3 p-0 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
               {STEPS.map((s, i) => (
-                <li key={s.title} className="relative rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4">
+                <li key={s.title} className="relative rounded-xl border border-border bg-muted/40 p-4">
                   <div className="flex items-center justify-between">
-                    <span className="grid size-8 place-items-center rounded-lg bg-white/[0.06] text-white">
+                    <span className="grid size-8 place-items-center rounded-lg bg-accent text-foreground">
                       <s.icon className="size-4" />
                     </span>
-                    <span className="text-[11.5px] tabular-nums text-white/30">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="text-[11px] tabular text-subtle-foreground">{String(i + 1).padStart(2, "0")}</span>
                   </div>
-                  <h3 className="m-0 mt-3 text-[14px] font-semibold tracking-[-0.015em] text-white">{s.title}</h3>
-                  <p className="m-0 mt-1 text-[12.5px] leading-[1.5] text-white/50">{s.body}</p>
+                  <h3 className="m-0 mt-3 text-[13px] font-medium tracking-[-0.01em] text-foreground">{s.title}</h3>
+                  <p className="m-0 mt-1 text-[12px] leading-[1.5] text-muted-foreground">{s.body}</p>
                 </li>
               ))}
             </ol>
@@ -222,23 +223,23 @@ export function RoleBrief({ slug }: { slug: string }) {
           <Block title="Questions to prepare" aside={questions.length ? <Chip>{questions.length} questions</Chip> : null} mode={mode} flush>
             {questions.length ? (
               <>
-                <ol className="m-0 list-none divide-y divide-white/[0.05] p-0">
+                <ol className="m-0 list-none divide-y divide-border p-0">
                   {questions.map((q, i) => (
-                    <li key={q} className="group flex gap-4 px-5 py-3.5 transition-colors hover:bg-white/[0.02]">
-                      <span className="grid size-6 shrink-0 place-items-center rounded-md bg-white/[0.05] text-[11px] font-medium tabular-nums text-white/50 group-hover:bg-white group-hover:text-black">
+                    <li key={q} className="group flex gap-4 px-5 py-3.5 transition-colors hover:bg-accent/40">
+                      <span className="grid size-6 shrink-0 place-items-center rounded-md bg-muted text-[11px] font-medium tabular text-muted-foreground group-hover:bg-primary group-hover:text-primary-foreground">
                         {i + 1}
                       </span>
-                      <span className="text-[14px] leading-[1.55] text-white/80">{q}</span>
+                      <span className="text-[13px] leading-[1.55] text-secondary-foreground">{q}</span>
                     </li>
                   ))}
                 </ol>
-                <p className="m-0 flex items-start gap-2 border-t border-white/[0.05] px-5 py-3.5 text-[12.5px] leading-[1.5] text-white/40">
+                <p className="m-0 flex items-start gap-2 border-t border-border px-5 py-3.5 text-[12px] leading-[1.5] text-muted-foreground">
                   <ListChecks className="mt-0.5 size-3.5 shrink-0" />
                   A study list for this role. Zara writes her own questions during the interview and follows up on your answers, so expect different wording.
                 </p>
               </>
             ) : (
-              <p className="m-0 px-5 py-5 text-[14px] leading-[1.55] text-white/55">
+              <p className="m-0 px-5 py-5 text-[13px] leading-[1.55] text-muted-foreground">
                 There&rsquo;s no study list for {role.title} yet. Zara writes questions for this role during the interview and follows up on your answers, and your report shows what to work on.
               </p>
             )}
@@ -246,25 +247,25 @@ export function RoleBrief({ slug }: { slug: string }) {
 
           {history.length > 0 && (
             <Block title={`Your ${role.title} interviews`} aside={<Chip>{history.length}</Chip>} mode={mode} flush>
-              <ul className="m-0 list-none divide-y divide-white/[0.05] p-0">
+              <ul className="m-0 list-none divide-y divide-border p-0">
                 {history.map((s) => {
                   const body = (
                     <>
                       <span className="min-w-0">
-                        <span className="block text-[13.5px] text-white">{formatDate(s.createdAt)}</span>
-                        <span className="block text-[12px] text-white/40">
+                        <span className="block text-[13px] text-foreground">{formatDate(s.createdAt)}</span>
+                        <span className="block text-[12px] text-muted-foreground">
                           {levelLabel(s.difficulty)} · {s.answered}/{s.totalQuestions} answered
                         </span>
                       </span>
                       {s.overallScore !== null ? (
-                        <span className="flex items-center gap-2 text-[14px] font-semibold tabular-nums" style={{ color: scoreColor(s.overallScore) }}>
+                        <span className="flex items-center gap-2 text-[13px] font-medium tabular" style={{ color: scoreColor(s.overallScore) }}>
                           {s.overallScore}
-                          <ArrowUpRight className="size-3.5 text-white/25" />
+                          <ArrowUpRight className="size-3.5 text-subtle-foreground" />
                         </span>
                       ) : s.answered ? (
-                        <span className="text-[12.5px] font-medium text-[#8fb0ff]">Get report →</span>
+                        <span className="text-[12px] font-medium text-info">Get report →</span>
                       ) : (
-                        <span className="text-white/30">—</span>
+                        <span className="text-subtle-foreground">—</span>
                       )}
                     </>
                   );
@@ -272,7 +273,7 @@ export function RoleBrief({ slug }: { slug: string }) {
                   return (
                     <li key={s.id}>
                       {s.answered > 0 ? (
-                        <Link href={`/dashboard/reports/${s.id}`} className={cn(cls, "transition-colors hover:bg-white/[0.02]")}>
+                        <Link href={`/dashboard/reports/${s.id}`} className={cn(cls, "transition-colors hover:bg-accent/40")}>
                           {body}
                         </Link>
                       ) : (
@@ -288,11 +289,11 @@ export function RoleBrief({ slug }: { slug: string }) {
 
         {/* ── setup panel ── */}
         <motion.aside initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.1, ease }} className="order-first lg:order-none lg:sticky lg:top-[72px] lg:self-start">
-          <div className="rounded-2xl border border-white/[0.08] bg-card p-5">
-            <h2 className="m-0 text-[17px] font-semibold tracking-[-0.025em] text-white">Set up your interview</h2>
-            <p className="m-0 mt-1 text-[12.5px] text-white/45">Choose a level, tailor it if you like, then start.</p>
+          <div className="rounded-xl border border-border bg-card p-5">
+            <h2 className="m-0 text-[15px] font-medium tracking-[-0.04em] text-foreground">Set up your interview</h2>
+            <p className="m-0 mt-1 text-[12px] text-muted-foreground">Choose a level, tailor it if you like, then start.</p>
 
-            <div id="level-label" className="mb-2 mt-5 text-[12px] font-medium text-white/55">
+            <div id="level-label" className="mb-2 mt-5 text-[12px] font-medium text-muted-foreground">
               Level
             </div>
             <div role="radiogroup" aria-labelledby="level-label" className="grid gap-1.5">
@@ -306,16 +307,16 @@ export function RoleBrief({ slug }: { slug: string }) {
                     aria-checked={on}
                     onClick={() => chooseLevel(l.value)}
                     className={cn(
-                      "relative flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-ring",
-                      on ? "border-[#4d7cff]/50 bg-[#4d7cff]/[0.08]" : "border-white/[0.06] bg-white/[0.02] hover:border-white/[0.12]",
+                      "relative flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-ring",
+                      on ? "border-foreground/50 bg-accent" : "border-border bg-muted/40 hover:border-border-strong",
                     )}
                   >
-                    <span className={cn("mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border", on ? "border-[#4d7cff]" : "border-white/25")}>
-                      {on && <motion.span layoutId="level-dot" transition={{ duration: mode === "reduce" ? 0 : 0.3, ease }} className="size-2 rounded-full bg-[#4d7cff]" />}
+                    <span className={cn("mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border", on ? "border-foreground" : "border-border-strong")}>
+                      {on && <motion.span layoutId="level-dot" transition={{ duration: mode === "reduce" ? 0 : 0.3, ease }} className="size-2 rounded-full bg-brand" />}
                     </span>
                     <span>
-                      <span className="block text-[13.5px] font-medium text-white">{l.label}</span>
-                      <span className="block text-[12px] leading-[1.45] text-white/45">{l.hint}</span>
+                      <span className="block text-[13px] font-medium text-foreground">{l.label}</span>
+                      <span className="block text-[12px] leading-[1.45] text-muted-foreground">{l.hint}</span>
                     </span>
                   </button>
                 );
@@ -333,35 +334,22 @@ export function RoleBrief({ slug }: { slug: string }) {
                 ["Questions", "Intro + 10"],
                 ["Needs", "Microphone"],
               ].map(([k, v]) => (
-                <div key={k} className="flex flex-col-reverse rounded-xl bg-white/[0.03] px-3 py-2">
-                  <dt className="text-[11px] text-white/40">{k}</dt>
-                  <dd className="m-0 truncate text-[12.5px] font-medium text-white">{v}</dd>
+                <div key={k} className="flex flex-col-reverse rounded-lg bg-muted/40 px-3 py-2">
+                  <dt className="text-[11px] text-muted-foreground">{k}</dt>
+                  <dd className="m-0 truncate text-[12px] font-medium text-foreground">{v}</dd>
                 </div>
               ))}
             </dl>
 
             {error && (
-              <p role="alert" className="m-0 mt-4 rounded-xl border border-[#f87171]/25 bg-[#f87171]/[0.07] px-3 py-2.5 text-[12.5px] text-[#fecaca]">
+              <p role="alert" className="m-0 mt-4 rounded-lg border border-destructive/25 bg-destructive/[0.07] px-3 py-2.5 text-[12px] text-destructive">
                 {error}
               </p>
             )}
-            <button
-              type="button"
-              onClick={start}
-              disabled={starting}
-              className="mt-4 flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-white text-[14.5px] font-semibold tracking-[-0.02em] text-black shadow-[0_10px_30px_-12px_rgba(255,255,255,0.5)] transition-[background-color,transform] duration-200 hover:bg-white/90 active:scale-[0.985] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-wait disabled:bg-white/70"
-            >
-              {starting ? (
-                <>
-                  <Loader2 className="size-4 animate-spin motion-reduce:animate-none" /> Starting…
-                </>
-              ) : (
-                <>
-                  <Mic className="size-4" /> Start interview
-                </>
-              )}
-            </button>
-            <p className="m-0 mt-2.5 text-center text-[12px] text-white/40">You&rsquo;ll check your mic before Zara starts.</p>
+            <Button size="lg" className="mt-4 w-full" onClick={start} loading={starting}>
+              {starting ? "Starting…" : "Start interview"}
+            </Button>
+            <p className="m-0 mt-2.5 text-center text-[12px] text-muted-foreground">You&rsquo;ll check your mic before Zara starts.</p>
           </div>
         </motion.aside>
       </div>
@@ -376,13 +364,13 @@ function Block({ title, aside, mode, flush, children }: { title: string; aside?:
       whileInView={mode === "pending" ? undefined : { opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.1 }}
       transition={mode === "reduce" ? { duration: 0 } : { duration: 0.6, ease }}
-      className="overflow-hidden rounded-2xl border border-white/[0.07] bg-card"
+      className="overflow-hidden rounded-xl border border-border bg-card"
     >
       <header className="flex min-h-[52px] items-center justify-between gap-3 px-5">
-        <h2 className="m-0 text-[14px] font-semibold tracking-[-0.015em] text-white">{title}</h2>
+        <h2 className="m-0 text-[13px] font-medium tracking-[-0.01em] text-foreground">{title}</h2>
         {aside}
       </header>
-      <div className={flush ? "border-t border-white/[0.05]" : "px-5 pb-5"}>{children}</div>
+      <div className={flush ? "border-t border-border" : "px-5 pb-5"}>{children}</div>
     </motion.section>
   );
 }

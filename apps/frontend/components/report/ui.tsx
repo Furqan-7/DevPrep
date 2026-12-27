@@ -7,6 +7,8 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { LogoTile } from "@/components/brand/Logo";
 import { band } from "@/lib/interview/report";
+import { scoreColor } from "@/components/app/kit";
+import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export const ease = [0.16, 1, 0.3, 1] as const;
@@ -36,21 +38,28 @@ export function reveal(reduce: boolean, delay = 0) {
 }
 
 const CHIP: Record<ReturnType<typeof band>, string> = {
-  hi: "bg-[#34d399]/12 text-[#6ee7b7] ring-[#34d399]/20",
-  mid: "bg-[#4d7cff]/12 text-[#a5b8ff] ring-[#4d7cff]/20",
-  lo: "bg-[#fbbf24]/12 text-[#fcd34d] ring-[#fbbf24]/20",
+  hi: "bg-success/12 text-success ring-success/20",
+  mid: "bg-accent text-info ring-border-strong",
+  lo: "bg-warning/12 text-warning ring-warning/20",
+};
+
+const CHIP_100: Record<string, string> = {
+  "var(--success)": CHIP.hi,
+  "var(--info)": CHIP.mid,
+  "var(--warning)": CHIP.lo,
+  "var(--destructive)": "bg-destructive/12 text-destructive ring-destructive/20",
 };
 
 /** Colour for a 0–10 score band, for bars and dots. */
-export const bandColor = (score10: number) => ({ hi: "#34d399", mid: "#4d7cff", lo: "#fbbf24" })[band(score10)];
+export const bandColor = (score10: number) => ({ hi: "var(--success)", mid: "var(--chart-1)", lo: "var(--warning)" })[band(score10)];
 
-/** Score pill. `value` is on the given scale; colour bands use the 0–10 equivalent. */
+/** Score pill. A score out of 100 has the same colours as in the rest of the app; an answer out of 10 uses its band. */
 export function ScoreChip({ value, outOf = 10, suffix = true, className = "" }: { value: number; outOf?: 10 | 100; suffix?: boolean; className?: string }) {
   return (
     <span
       className={cn(
-        "inline-flex h-7 min-w-[46px] shrink-0 items-center justify-center rounded-lg px-2 text-[13px] font-semibold tabular-nums ring-1 ring-inset transition-colors duration-500",
-        CHIP[band(outOf === 100 ? value / 10 : value)],
+        "inline-flex h-7 min-w-[46px] shrink-0 items-center justify-center rounded-lg px-2 text-[13px] font-medium tabular ring-1 ring-inset transition-colors duration-500",
+        outOf === 100 ? CHIP_100[scoreColor(value)] : CHIP[band(value)],
         className,
       )}
     >
@@ -68,12 +77,12 @@ export function PageShell({ children, standalone = false }: { children: ReactNod
   const inner = <main className="mx-auto max-w-[1080px] px-4 pb-20 pt-6 sm:px-6 lg:px-8">{children}</main>;
   if (!standalone) return <div data-theme="dark">{inner}</div>;
   return (
-    <div data-theme="dark" data-app className="min-h-dvh bg-[#050506] font-sans text-foreground">
+    <div data-theme="dark" data-app className="min-h-dvh bg-background font-sans text-foreground">
       <header className="mx-auto flex h-16 max-w-[1080px] items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="flex items-center gap-2.5 text-[15px] font-semibold tracking-[-0.02em] text-white">
+        <Link href="/" className="flex items-center gap-2.5 text-[14px] font-medium tracking-[-0.01em] text-foreground">
           <LogoTile /> DevPrep
         </Link>
-        <span className="rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-[12px] text-white/55">Shared interview report</span>
+        <span className="rounded-full border border-border bg-muted/40 px-2.5 py-1 text-[12px] text-muted-foreground">Shared interview report</span>
       </header>
       {inner}
     </div>
@@ -84,7 +93,7 @@ export function PageShell({ children, standalone = false }: { children: ReactNod
 export function ReportHeader({ actions }: { actions?: ReactNode }) {
   return (
     <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
-      <Link href="/dashboard/reports" className="inline-flex items-center gap-1.5 text-[13px] text-white/45 transition-colors hover:text-white">
+      <Link href="/dashboard/reports" className="inline-flex items-center gap-1.5 text-[13px] text-muted-foreground transition-colors hover:text-foreground">
         <ArrowLeft className="size-3.5" /> All reports
       </Link>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
@@ -92,12 +101,10 @@ export function ReportHeader({ actions }: { actions?: ReactNode }) {
   );
 }
 
-export const card = "rounded-2xl border border-white/[0.07] bg-card shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]";
+export const card = "rounded-xl border border-border bg-card";
 
-export const primaryBtn =
-  "inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg bg-white px-3.5 text-[13.5px] font-semibold tracking-[-0.01em] text-black transition-[background-color,transform] hover:bg-white/90 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-white/60 [&_svg]:size-4";
-export const secondaryBtn =
-  "inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-white/[0.1] bg-white/[0.03] px-3.5 text-[13.5px] font-medium tracking-[-0.01em] text-white/85 transition-colors hover:border-white/20 hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&_svg]:size-4";
+export const primaryBtn = buttonVariants();
+export const secondaryBtn = buttonVariants({ variant: "outline" });
 
 /** Renders [placeholder] spans in a stronger answer as highlighted slots to fill in. */
 export function WithPlaceholders({ text }: { text: string }) {
@@ -106,7 +113,7 @@ export function WithPlaceholders({ text }: { text: string }) {
     <>
       {parts.map((p, i) =>
         p.startsWith("[") && p.endsWith("]") ? (
-          <span key={i} className="rounded-[5px] bg-[#4d7cff]/15 px-1 py-px text-[#c7d5ff] [box-decoration-break:clone]">
+          <span key={i} className="rounded-[5px] bg-accent px-1 py-px text-info [box-decoration-break:clone]">
             {p}
           </span>
         ) : (
@@ -121,9 +128,9 @@ export function WithPlaceholders({ text }: { text: string }) {
 export function StateMessage({ title, body, children, icon }: { title: ReactNode; body: ReactNode; children?: ReactNode; icon?: ReactNode }) {
   return (
     <div className={cn(card, "flex flex-col items-center px-6 py-20 text-center")}>
-      {icon ? <span className="mb-5 grid size-12 place-items-center rounded-2xl border border-white/[0.08] bg-white/[0.03] text-white/70">{icon}</span> : null}
-      <h1 className="m-0 text-[24px] font-semibold leading-[1.15] tracking-[-0.035em]">{title}</h1>
-      <p className="mx-auto mt-2.5 max-w-[440px] text-[14px] leading-[1.55] text-white/55">{body}</p>
+      {icon ? <span className="mb-5 grid size-12 place-items-center rounded-xl border border-border bg-muted/40 text-secondary-foreground">{icon}</span> : null}
+      <h1 className="m-0 text-[22px] font-medium leading-[1.15] tracking-[-0.04em]">{title}</h1>
+      <p className="mx-auto mt-2.5 max-w-[440px] text-[13px] leading-[1.55] text-muted-foreground">{body}</p>
       {children ? <div className="mt-6 flex flex-wrap justify-center gap-2.5">{children}</div> : null}
     </div>
   );
@@ -132,7 +139,7 @@ export function StateMessage({ title, body, children, icon }: { title: ReactNode
 /** Small uppercase-free label above a block of report content. */
 export function Label({ children, icon }: { children: ReactNode; icon?: ReactNode }) {
   return (
-    <div className="mb-2 flex items-center gap-1.5 text-[12px] font-medium text-white/45">
+    <div className="mb-2 flex items-center gap-1.5 text-[12px] font-medium text-muted-foreground">
       {icon}
       {children}
     </div>
