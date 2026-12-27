@@ -61,7 +61,7 @@ function Shared({ report: r }: { report: SharedReport }) {
               </span>
             ))}
           </div>
-          <h1 className="m-0 mt-4 text-[28px] font-medium leading-[1.1] tracking-[-0.04em] sm:text-[28px]">
+          <h1 className="m-0 break-words mt-4 text-[28px] font-medium leading-[1.1] tracking-[-0.04em] sm:text-[28px]">
             {r.candidate ? `${r.candidate}'s` : "A"} mock interview
           </h1>
           {report.summary ? <p className="m-0 mt-3 max-w-[560px] text-[14px] leading-[1.6] text-muted-foreground">{report.summary}</p> : null}
