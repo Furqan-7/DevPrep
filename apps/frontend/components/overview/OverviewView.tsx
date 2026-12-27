@@ -101,7 +101,7 @@ export function OverviewView() {
       <Tabs defaultValue="summary" className="gap-0">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="m-0 text-[22px] font-medium leading-[1.2] tracking-[-0.04em] text-foreground">{hello}</h1>
+            <h1 className="m-0 break-words text-[22px] font-medium leading-[1.2] tracking-[-0.04em] text-foreground">{hello}</h1>
             <p className="m-0 mt-1 text-[13px] text-muted-foreground">Where you stand across interviews and practice, and what to work on next.</p>
           </div>
           <div className="flex items-center gap-2">
@@ -294,7 +294,7 @@ function Welcome({ name }: { name: string }) {
           <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-1 text-[11px] font-medium text-secondary-foreground">
             <Sparkles className="size-3.5 text-info" /> Getting started
           </span>
-          <h2 className="m-0 mt-3 text-[20px] font-medium tracking-[-0.04em] text-foreground">Welcome to DevPrep{name ? `, ${name}` : ""}</h2>
+          <h2 className="m-0 break-words mt-3 text-[20px] font-medium tracking-[-0.04em] text-foreground">Welcome to DevPrep{name ? `, ${name}` : ""}</h2>
           <p className="m-0 mt-1.5 text-[13px] leading-[1.55] text-muted-foreground">
             Your dashboard is empty for now. Do any of these and your scores, streaks and readiness start filling in here.
           </p>
