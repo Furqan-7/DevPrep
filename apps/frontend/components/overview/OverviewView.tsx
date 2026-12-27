@@ -101,8 +101,8 @@ export function OverviewView() {
       <Tabs defaultValue="summary" className="gap-0">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="m-0 text-[24px] font-semibold leading-[1.2] tracking-[-0.035em] text-white">{hello}</h1>
-            <p className="m-0 mt-1 text-[13.5px] text-white/45">Where you stand across interviews and practice, and what to work on next.</p>
+            <h1 className="m-0 text-[22px] font-medium leading-[1.2] tracking-[-0.04em] text-foreground">{hello}</h1>
+            <p className="m-0 mt-1 text-[13px] text-muted-foreground">Where you stand across interviews and practice, and what to work on next.</p>
           </div>
           <div className="flex items-center gap-2">
             {data ? (
@@ -110,19 +110,19 @@ export function OverviewView() {
                 <Clock className="size-3.5" /> Updated {new Date(data.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}
               </Chip>
             ) : null}
-            <Button variant="outline" size="icon-sm" className="size-7 border-white/[0.08] bg-white/[0.02]" aria-label="Refresh" onClick={refresh} disabled={!data || refreshing}>
+            <Button variant="outline" size="icon-sm" className="size-7" aria-label="Refresh" onClick={refresh} disabled={!data || refreshing}>
               <RefreshCw className={cn("size-3.5", refreshing && "animate-spin")} />
             </Button>
           </div>
         </div>
 
-        <TabsList variant="line" className="mt-4 h-auto w-full justify-start gap-4 rounded-none border-b border-white/[0.06] p-0">
+        <TabsList variant="line" className="mt-4 h-auto w-full justify-start gap-4 p-0">
           {[
             ["summary", "Summary"],
             ["interviews", "Interviews"],
             ["activity", "Activity"],
           ].map(([v = "", label]) => (
-            <TabsTrigger key={v} value={v} className="h-10 flex-none rounded-none px-0.5 text-[13.5px] after:!bottom-[-1px] data-[state=active]:text-white">
+            <TabsTrigger key={v} value={v} className="flex-none">
               {label}
             </TabsTrigger>
           ))}
@@ -134,7 +134,7 @@ export function OverviewView() {
               <Button variant="outline" onClick={() => void retry()} disabled={refreshing}>
                 <RefreshCw className={cn(refreshing && "animate-spin")} /> Try again
               </Button>
-              <Button asChild>
+              <Button asChild variant="outline">
                 <Link href="/dashboard/ai-interview">
                   <Mic /> Start an interview
                 </Link>
@@ -146,13 +146,13 @@ export function OverviewView() {
             <div className="grid gap-4">
               <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
                 {[0, 1, 2, 3].map((i) => (
-                  <Skeleton key={i} className="h-[124px] rounded-2xl bg-white/[0.04]" />
+                  <Skeleton key={i} className="h-[124px] rounded-xl" />
                 ))}
               </div>
-              <Skeleton className="h-[120px] rounded-2xl bg-white/[0.04]" />
-              <Skeleton className="h-[300px] rounded-2xl bg-white/[0.04]" />
+              <Skeleton className="h-[120px] rounded-xl" />
+              <Skeleton className="h-[300px] rounded-xl" />
             </div>
-            <Skeleton className="h-[520px] rounded-2xl bg-white/[0.04]" />
+            <Skeleton className="h-[520px] rounded-xl" />
           </div>
         ) : (
           <>
@@ -231,10 +231,10 @@ function Activity({ insights }: { insights: Insights }) {
           { label: "Days you practised", value: activeDays },
           { label: "Current streak", value: `${insights.stats.currentStreak} ${insights.stats.currentStreak === 1 ? "day" : "days"}`, icon: true },
         ].map((s) => (
-          <div key={s.label} className="rounded-2xl border border-white/[0.07] bg-card px-4 py-3.5">
-            <div className="text-[12.5px] text-white/45">{s.label}</div>
-            <div className="mt-1 flex items-center gap-1.5 text-[24px] font-semibold tracking-[-0.04em] text-white">
-              {s.icon ? <Flame className="size-5 text-[#fbbf24]" /> : null}
+          <div key={s.label} className="rounded-xl border border-border bg-card px-4 py-3.5">
+            <div className="text-[12px] text-muted-foreground">{s.label}</div>
+            <div className="mt-1 flex items-center gap-1.5 text-[22px] font-medium tracking-[-0.04em] text-foreground">
+              {s.icon ? <Flame className="size-5 text-warning" /> : null}
               {s.value}
             </div>
           </div>
@@ -246,7 +246,7 @@ function Activity({ insights }: { insights: Insights }) {
         </div>
       </Card>
       <div className="flex justify-center">
-        <Button asChild>
+        <Button asChild variant="outline">
           <Link href="/dashboard/ai-interview">
             <Mic /> Practise today
           </Link>
@@ -287,20 +287,19 @@ function Welcome({ name }: { name: string }) {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6, ease }}
-      className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-card p-5 sm:p-6"
+      className="relative overflow-hidden rounded-xl border border-border bg-card p-5 sm:p-6"
     >
-      <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 size-64 rounded-full bg-[#4d7cff]/15 blur-3xl" />
       <div className="relative flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 max-w-[560px]">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-[11.5px] font-medium text-white/70">
-            <Sparkles className="size-3.5 text-[#8fb0ff]" /> Getting started
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-1 text-[11px] font-medium text-secondary-foreground">
+            <Sparkles className="size-3.5 text-info" /> Getting started
           </span>
-          <h2 className="m-0 mt-3 text-[20px] font-semibold tracking-[-0.03em] text-white">Welcome to DevPrep{name ? `, ${name}` : ""}</h2>
-          <p className="m-0 mt-1.5 text-[13.5px] leading-[1.55] text-white/55">
+          <h2 className="m-0 mt-3 text-[20px] font-medium tracking-[-0.04em] text-foreground">Welcome to DevPrep{name ? `, ${name}` : ""}</h2>
+          <p className="m-0 mt-1.5 text-[13px] leading-[1.55] text-muted-foreground">
             Your dashboard is empty for now. Do any of these and your scores, streaks and readiness start filling in here.
           </p>
         </div>
-        <Button asChild variant="ghost" size="sm" className="h-8 text-[12.5px] text-white/70">
+        <Button asChild variant="ghost" size="sm">
           <Link href="/dashboard/ai-interview/how-it-works">
             How it works <ArrowRight />
           </Link>
@@ -311,17 +310,17 @@ function Welcome({ name }: { name: string }) {
           <li key={step.href}>
             <Link
               href={step.href}
-              className="group flex h-full flex-col rounded-xl border border-white/[0.07] bg-white/[0.02] p-4 transition-colors hover:border-white/[0.14] hover:bg-white/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+              className="group flex h-full flex-col rounded-lg border border-border bg-muted/40 p-4 transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
             >
               <span className="flex items-center justify-between">
-                <span className="grid size-8 place-items-center rounded-lg border border-white/[0.08] bg-white/[0.04] text-white/80">
+                <span className="grid size-8 place-items-center rounded-lg border border-border bg-muted text-secondary-foreground">
                   <step.icon className="size-4" />
                 </span>
-                <span className="text-[11.5px] tabular-nums text-white/30">0{i + 1}</span>
+                <span className="text-[11px] tabular text-subtle-foreground">0{i + 1}</span>
               </span>
-              <span className="mt-3 text-[14px] font-semibold tracking-[-0.015em] text-white">{step.title}</span>
-              <span className="mt-1 flex-1 text-[12.5px] leading-[1.5] text-white/50">{step.body}</span>
-              <span className="mt-3 inline-flex items-center gap-1 text-[12.5px] font-medium text-white/75 group-hover:text-white">
+              <span className="mt-3 text-[13px] font-medium tracking-[-0.01em] text-foreground">{step.title}</span>
+              <span className="mt-1 flex-1 text-[12px] leading-[1.5] text-muted-foreground">{step.body}</span>
+              <span className="mt-3 inline-flex items-center gap-1 text-[12px] font-medium text-secondary-foreground group-hover:text-foreground">
                 {step.cta} <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
               </span>
             </Link>

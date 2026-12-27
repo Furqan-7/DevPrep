@@ -24,7 +24,7 @@ function Delta({ value, unit }: { value: number; unit: string }) {
   const up = value >= 0;
   const Icon = up ? TrendingUp : TrendingDown;
   return (
-    <span className={cn("inline-flex items-center gap-1 font-medium", up ? "text-[#34d399]" : "text-[#f87171]")}>
+    <span className={cn("inline-flex items-center gap-1 font-medium", up ? "text-success" : "text-destructive")}>
       <Icon className="size-3.5" />
       {up ? "+" : ""}
       {value} {unit}
@@ -45,7 +45,7 @@ export function StatCards({ insights }: { insights: Insights }) {
       label: "Interviews",
       hint: "Interviews you finished and opened the report for (reviewed).",
       icon: FileChartColumn,
-      tone: "border border-white/[0.07] bg-white/[0.04] text-white/70",
+      tone: "border border-border bg-muted text-secondary-foreground",
       value: stats.interviews,
       foot: thisWeek ? <Delta value={thisWeek} unit="this week" /> : <span>None this week</span>,
     },
@@ -53,7 +53,7 @@ export function StatCards({ insights }: { insights: Insights }) {
       label: "Average score",
       hint: "Mean overall score of your last five reports, out of 100.",
       icon: Gauge,
-      tone: "border border-white/[0.07] bg-white/[0.04] text-white/70",
+      tone: "border border-border bg-muted text-secondary-foreground",
       value: stats.averageScore,
       suffix: "/100",
       foot: last !== undefined && prev !== undefined ? <Delta value={last - prev} unit="vs last report" /> : <span>Last 5 reports</span>,
@@ -62,20 +62,20 @@ export function StatCards({ insights }: { insights: Insights }) {
       label: "Coding solved",
       hint: "Problems where your latest submission passed every test.",
       icon: Code,
-      tone: "border border-white/[0.07] bg-white/[0.04] text-white/70",
+      tone: "border border-border bg-muted text-secondary-foreground",
       value: stats.codingSolved,
       suffix: `/${stats.codingTotal}`,
       foot: (
         <span className="flex w-full items-center gap-2">
-          <span className="h-1 flex-1 overflow-hidden rounded-full bg-white/[0.07]">
+          <span className="h-1 flex-1 overflow-hidden rounded-full bg-accent">
             <motion.span
-              className="block h-full rounded-full bg-[#f59e0b]"
+              className="block h-full rounded-full bg-warning"
               initial={{ width: 0 }}
               animate={{ width: `${codingPct}%` }}
               transition={{ duration: 1, ease }}
             />
           </span>
-          <span className="tabular-nums">{codingPct}%</span>
+          <span className="tabular">{codingPct}%</span>
         </span>
       ),
     },
@@ -83,7 +83,7 @@ export function StatCards({ insights }: { insights: Insights }) {
       label: "Current streak",
       hint: "Days in a row with an interview or a code submission.",
       icon: Flame,
-      tone: "border border-white/[0.07] bg-white/[0.04] text-white/70",
+      tone: "border border-border bg-muted text-secondary-foreground",
       value: stats.currentStreak,
       suffix: stats.currentStreak === 1 ? " day" : " days",
       foot: (
@@ -102,26 +102,26 @@ export function StatCards({ insights }: { insights: Insights }) {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.04 * i, ease }}
-          className="group relative overflow-hidden rounded-2xl border border-white/[0.07] bg-card p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] transition-colors hover:border-white/[0.12]"
+          className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-colors hover:border-border-strong"
         >
           <div className="flex items-center gap-2">
             <span className={cn("grid size-6 shrink-0 place-items-center rounded-md", s.tone)}>
               <s.icon className="size-3.5" />
             </span>
-            <span className="min-w-0 text-[13px] leading-tight text-white/60">{s.label}</span>
+            <span className="min-w-0 text-[13px] leading-tight text-muted-foreground">{s.label}</span>
             <span className="ml-auto hidden sm:inline-flex">
               <InfoTip>{s.hint}</InfoTip>
             </span>
           </div>
           <div className="mt-4 flex items-baseline gap-1">
             {s.value === null ? (
-              <span className="text-[32px] font-semibold leading-none tracking-[-0.04em] text-white/30">—</span>
+              <span className="text-[28px] font-medium leading-none tracking-[-0.04em] text-subtle-foreground">—</span>
             ) : (
-              <AnimatedNumber value={s.value} className="text-[32px] font-semibold leading-none tracking-[-0.04em] text-white tabular-nums" />
+              <AnimatedNumber value={s.value} className="text-[28px] font-medium leading-none tracking-[-0.04em] text-foreground tabular" />
             )}
-            {s.suffix && s.value !== null ? <span className="text-[14px] font-medium text-white/35">{s.suffix}</span> : null}
+            {s.suffix && s.value !== null ? <span className="text-[13px] font-medium text-subtle-foreground">{s.suffix}</span> : null}
           </div>
-          <div className="mt-3 flex min-h-5 items-center text-[12.5px] text-white/45">{s.foot}</div>
+          <div className="mt-3 flex min-h-5 items-center text-[12px] text-muted-foreground">{s.foot}</div>
         </motion.div>
       ))}
     </div>

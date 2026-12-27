@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils";
 import { DeliveryCard } from "./Delivery";
 import { QuestionRow } from "./QuestionRow";
 import { ShareReport } from "./ShareReport";
+import { scoreColor } from "@/components/app/kit";
 import { PageShell, ReportHeader, StateMessage, bandColor, card, ease, primaryBtn, reveal, secondaryBtn, useReducedMotionFlag } from "./ui";
 
 type View =
@@ -111,13 +112,13 @@ export function ReportView({ sessionId }: { sessionId: number }) {
 function LoadingSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading your report" className="grid gap-3">
-      <i className="block h-[260px] animate-pulse rounded-2xl bg-white/[0.04] motion-reduce:animate-none" />
+      <i className="block h-[260px] animate-pulse rounded-xl bg-muted motion-reduce:animate-none" />
       <div className="grid gap-3 sm:grid-cols-2">
-        <i className="block h-[160px] animate-pulse rounded-2xl bg-white/[0.04] motion-reduce:animate-none" />
-        <i className="block h-[160px] animate-pulse rounded-2xl bg-white/[0.04] motion-reduce:animate-none" />
+        <i className="block h-[160px] animate-pulse rounded-xl bg-muted motion-reduce:animate-none" />
+        <i className="block h-[160px] animate-pulse rounded-xl bg-muted motion-reduce:animate-none" />
       </div>
       {[0, 1, 2].map((i) => (
-        <i key={i} className="block h-[60px] animate-pulse rounded-2xl bg-white/[0.04] motion-reduce:animate-none" />
+        <i key={i} className="block h-[60px] animate-pulse rounded-xl bg-muted motion-reduce:animate-none" />
       ))}
     </div>
   );
@@ -128,20 +129,20 @@ const GENERATING_STEPS = ["Reading your answers", "Scoring each one on four skil
 function Generating({ answered, reduce }: { answered: number; reduce: boolean }) {
   return (
     <div className={cn(card, "flex flex-col items-center overflow-hidden px-6 pb-14 pt-16 text-center")} role="status" aria-live="polite">
-      <motion.div {...reveal(reduce)} aria-hidden="true" className="relative grid size-16 place-items-center rounded-2xl border border-white/[0.08] bg-white/[0.03]">
-        <span className="size-7 rounded-full border-2 border-white/10 border-t-[#4d7cff]" style={{ animation: reduce ? undefined : "fx-spin-slow 0.9s linear infinite" }} />
+      <motion.div {...reveal(reduce)} aria-hidden="true" className="relative grid size-16 place-items-center rounded-xl border border-border bg-muted/40">
+        <span className="size-7 rounded-full border-2 border-border-strong border-t-foreground" style={{ animation: reduce ? undefined : "fx-spin-slow 0.9s linear infinite" }} />
       </motion.div>
-      <motion.h1 {...reveal(reduce, 0.08)} className="m-0 mt-7 text-[26px] font-semibold leading-[1.15] tracking-[-0.035em]">
+      <motion.h1 {...reveal(reduce, 0.08)} className="m-0 mt-7 text-[22px] font-medium leading-[1.15] tracking-[-0.04em]">
         Reviewing your answers
       </motion.h1>
-      <motion.p {...reveal(reduce, 0.14)} className="mx-auto mt-2.5 max-w-[440px] text-[14px] leading-[1.55] text-white/55">
+      <motion.p {...reveal(reduce, 0.14)} className="mx-auto mt-2.5 max-w-[440px] text-[13px] leading-[1.55] text-muted-foreground">
         Zara is scoring your {answered} {answered === 1 ? "answer" : "answers"} and writing a stronger version of each. This usually takes 15–30 seconds.
       </motion.p>
       <motion.ul {...reveal(reduce, 0.2)} className="m-0 mt-7 grid list-none gap-2 p-0 text-left">
         {GENERATING_STEPS.map((s, i) => (
-          <li key={s} className="flex items-center gap-2.5 text-[13px] text-white/60">
+          <li key={s} className="flex items-center gap-2.5 text-[13px] text-muted-foreground">
             <motion.span
-              className="size-1.5 rounded-full bg-[#4d7cff]"
+              className="size-1.5 rounded-full bg-brand"
               animate={reduce ? undefined : { opacity: [0.25, 1, 0.25] }}
               transition={{ duration: 1.4, repeat: Infinity, delay: i * 0.4 }}
             />
@@ -216,23 +217,23 @@ function Report({ session, reduce, onAttempt }: { session: SessionDetail; reduce
       <motion.section {...reveal(reduce)} className={cn(card, "grid items-center gap-6 p-6 sm:grid-cols-[210px_1fr] sm:gap-9 sm:p-8")}>
         <div className="flex flex-col items-center gap-3">
           <ScoreRing value={report.overallScore} reduce={reduce} />
-          <span className="rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1 text-[12px] font-medium" style={{ color: bandColor(report.overallScore / 10) }}>
+          <span className="rounded-full border border-border bg-muted/40 px-3 py-1 text-[12px] font-medium" style={{ color: scoreColor(report.overallScore) }}>
             {verdictFor(report.overallScore)}
           </span>
         </div>
         <div className="min-w-0">
           <div className="flex flex-wrap gap-1.5">
             {meta.map((m) => (
-              <span key={m} className="rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-0.5 text-[12px] text-white/60">
+              <span key={m} className="rounded-full border border-border bg-muted/40 px-2.5 py-0.5 text-[12px] text-muted-foreground">
                 {m}
               </span>
             ))}
           </div>
-          <h1 className="m-0 mt-4 text-[30px] font-semibold leading-[1.1] tracking-[-0.04em] sm:text-[38px]">
+          <h1 className="m-0 mt-4 text-[28px] font-medium leading-[34px] tracking-[-0.04em]">
             Interview report
           </h1>
-          {report.summary ? <p className="m-0 mt-3 max-w-[560px] text-[14.5px] leading-[1.6] text-white/60">{report.summary}</p> : null}
-          <dl className="m-0 mt-6 grid gap-2.5 sm:grid-cols-3">
+          {report.summary ? <p className="m-0 mt-3 max-w-[560px] text-[14px] leading-[1.6] text-muted-foreground">{report.summary}</p> : null}
+          <dl className="m-0 mt-6 grid gap-2.5 xl:grid-cols-3">
             {(
               [
                 ["Technical", report.technical],
@@ -240,15 +241,15 @@ function Report({ session, reduce, onAttempt }: { session: SessionDetail; reduce
                 ["Confidence", report.confidence],
               ] as const
             ).map(([label, v], i) => (
-              <div key={label} className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-3.5 py-3">
-                <div className="flex items-baseline justify-between text-[12.5px]">
-                  <dt className="text-white/55">{label}</dt>
-                  <dd className="m-0 text-[15px] font-semibold tabular-nums text-white">
+              <div key={label} className="rounded-lg border border-border bg-muted/40 px-3.5 py-3">
+                <div className="flex items-baseline justify-between text-[12px]">
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd className="m-0 text-[14px] font-medium tabular text-foreground">
                     {v}
-                    <span className="text-[11px] font-medium text-white/40">/10</span>
+                    <span className="text-[11px] font-medium text-muted-foreground">/10</span>
                   </dd>
                 </div>
-                <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-white/[0.07]" aria-hidden="true">
+                <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-accent" aria-hidden="true">
                   <motion.i
                     className="block h-full rounded-full"
                     style={{ background: bandColor(v) }}
@@ -268,16 +269,16 @@ function Report({ session, reduce, onAttempt }: { session: SessionDetail; reduce
         <div className="grid gap-4 md:grid-cols-2">
           {report.strengths.length > 0 && (
             <motion.section {...reveal(reduce, 0.06)} className={cn(card, "p-5")} aria-labelledby="went-well">
-              <h2 id="went-well" className="m-0 flex items-center gap-2 text-[14px] font-semibold tracking-[-0.015em]">
-                <span className="grid size-7 place-items-center rounded-lg bg-[#34d399]/12 text-[#6ee7b7]">
+              <h2 id="went-well" className="m-0 flex items-center gap-2 text-[13px] font-medium tracking-[-0.01em]">
+                <span className="grid size-7 place-items-center rounded-lg bg-success/12 text-success">
                   <CircleCheck className="size-4" />
                 </span>
                 What went well
               </h2>
               <ul className="m-0 mt-4 grid list-none gap-2.5 p-0">
                 {report.strengths.map((t) => (
-                  <li key={t} className="flex gap-2.5 text-[13.5px] leading-[1.5] text-white/75">
-                    <span aria-hidden className="mt-[7px] size-1.5 shrink-0 rounded-full bg-[#34d399]" />
+                  <li key={t} className="flex gap-2.5 text-[13px] leading-[1.5] text-secondary-foreground">
+                    <span aria-hidden className="mt-[7px] size-1.5 shrink-0 rounded-full bg-success" />
                     {t}
                   </li>
                 ))}
@@ -286,16 +287,16 @@ function Report({ session, reduce, onAttempt }: { session: SessionDetail; reduce
           )}
           {report.improvements.length > 0 && (
             <motion.section {...reveal(reduce, 0.08)} className={cn(card, "p-5", report.strengths.length === 0 && "md:col-span-2")} aria-labelledby="practise-next">
-              <h2 id="practise-next" className="m-0 flex items-center gap-2 text-[14px] font-semibold tracking-[-0.015em]">
-                <span className="grid size-7 place-items-center rounded-lg bg-[#fbbf24]/12 text-[#fcd34d]">
+              <h2 id="practise-next" className="m-0 flex items-center gap-2 text-[13px] font-medium tracking-[-0.01em]">
+                <span className="grid size-7 place-items-center rounded-lg bg-warning/12 text-warning">
                   <Target className="size-4" />
                 </span>
                 Practise next
               </h2>
               <ol className="m-0 mt-4 grid list-none gap-2.5 p-0">
                 {report.improvements.map((t, i) => (
-                  <li key={t} className="flex gap-2.5 text-[13.5px] leading-[1.5] text-white/75">
-                    <span aria-hidden="true" className="grid size-5 shrink-0 place-items-center rounded-md bg-white/[0.06] text-[11px] font-semibold text-white/70">
+                  <li key={t} className="flex gap-2.5 text-[13px] leading-[1.5] text-secondary-foreground">
+                    <span aria-hidden="true" className="grid size-5 shrink-0 place-items-center rounded-md bg-accent text-[11px] font-medium text-secondary-foreground">
                       {i + 1}
                     </span>
                     {t}
@@ -317,17 +318,17 @@ function Report({ session, reduce, onAttempt }: { session: SessionDetail; reduce
       <motion.section {...reveal(reduce, 0.12)} className={cn(card, "p-5")}>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="m-0 text-[14px] font-semibold tracking-[-0.015em]">Question by question</h2>
-            <p className="m-0 mt-1 flex items-center gap-1.5 text-[12.5px] text-white/45">
+            <h2 className="m-0 text-[13px] font-medium tracking-[-0.01em]">Question by question</h2>
+            <p className="m-0 mt-1 flex items-center gap-1.5 text-[12px] text-muted-foreground">
               <Lightbulb className="size-3.5" /> Open a question to see feedback and retry it out loud.
             </p>
           </div>
-          <div className="flex items-center gap-3 text-[11.5px] text-white/40">
+          <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
             {(
               [
-                ["#34d399", "8+"],
-                ["#4d7cff", "5–7"],
-                ["#fbbf24", "below 5"],
+                ["var(--success)", "8+"],
+                ["var(--chart-1)", "5–7"],
+                ["var(--warning)", "below 5"],
               ] as const
             ).map(([c, l]) => (
               <span key={l} className="flex items-center gap-1.5">
@@ -349,16 +350,16 @@ function Report({ session, reduce, onAttempt }: { session: SessionDetail; reduce
                 aria-label={`${questionLabel(q.order)}: ${s !== null ? `${s} out of 10` : "not scored"}`}
                 className="group flex h-full min-w-0 flex-1 cursor-pointer flex-col items-center justify-end gap-1.5"
               >
-                <span className="relative flex w-full flex-1 items-end overflow-hidden rounded-md bg-white/[0.03]">
+                <span className="relative flex w-full flex-1 items-end overflow-hidden rounded-md bg-muted/40">
                   <motion.span
                     className="w-full rounded-md transition-opacity group-hover:opacity-80"
-                    style={{ background: s !== null ? bandColor(s) : "rgba(255,255,255,0.08)" }}
+                    style={{ background: s !== null ? bandColor(s) : "var(--border)" }}
                     initial={reduce ? false : { height: 0 }}
                     animate={{ height: s !== null ? `${Math.max(8, s * 10)}%` : "8%" }}
                     transition={{ duration: 0.9, delay: 0.2, ease }}
                   />
                 </span>
-                <span className="text-[10.5px] tabular-nums text-white/40 group-hover:text-white">{questionLabel(q.order)}</span>
+                <span className="text-[11px] tabular text-muted-foreground group-hover:text-foreground">{questionLabel(q.order)}</span>
               </button>
             );
           })}
@@ -375,15 +376,15 @@ function Report({ session, reduce, onAttempt }: { session: SessionDetail; reduce
 
       <div className={cn(card, "flex flex-wrap items-center justify-between gap-4 p-5")}>
         <div className="flex items-center gap-3">
-          <span className="grid size-10 place-items-center rounded-xl border border-white/[0.08] bg-white/[0.03] text-white/70">
+          <span className="grid size-10 place-items-center rounded-lg border border-border bg-muted/40 text-secondary-foreground">
             <RotateCcw className="size-4" />
           </span>
           <div>
-            <div className="text-[14px] font-semibold text-white">Ready for another round?</div>
-            <div className="text-[12.5px] text-white/50">Same role, fresh questions. Your next report shows the trend.</div>
+            <div className="text-[13px] font-medium text-foreground">Ready for another round?</div>
+            <div className="text-[12px] text-muted-foreground">Same role, fresh questions. Your next report shows the trend.</div>
           </div>
         </div>
-        <Link href={`/dashboard/ai-interview/${session.role}`} className={primaryBtn}>
+        <Link href={`/dashboard/ai-interview/${session.role}`} className={secondaryBtn}>
           <RotateCcw /> Practise {roleTitle(session.role)} again
         </Link>
       </div>
@@ -406,13 +407,13 @@ function ScoreRing({ value, reduce }: { value: number; reduce: boolean }) {
   return (
     <div className="relative size-[160px] sm:size-[190px]" role="img" aria-label={`Interview score ${value} out of 100`}>
       <svg viewBox="0 0 200 200" className="h-full w-full -rotate-90" aria-hidden="true">
-        <circle cx="100" cy="100" r="88" fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="12" />
+        <circle cx="100" cy="100" r="88" fill="none" stroke="var(--border)" strokeWidth="12" />
         <motion.circle
           cx="100"
           cy="100"
           r="88"
           fill="none"
-          stroke={bandColor(value / 10)}
+          stroke={scoreColor(value)}
           strokeWidth="12"
           strokeLinecap="round"
           strokeDasharray={C}
@@ -422,8 +423,8 @@ function ScoreRing({ value, reduce }: { value: number; reduce: boolean }) {
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center" aria-hidden="true">
-        <b className="text-[52px] font-semibold leading-none tracking-[-0.05em] tabular-nums sm:text-[60px]">{shown}</b>
-        <span className="mt-1 text-[12px] text-white/45">out of 100</span>
+        <b className="text-[52px] font-medium leading-none tracking-[-0.04em] tabular sm:text-[60px]">{shown}</b>
+        <span className="mt-1 text-[12px] text-muted-foreground">out of 100</span>
       </div>
     </div>
   );

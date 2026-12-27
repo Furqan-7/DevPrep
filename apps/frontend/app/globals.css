@@ -494,23 +494,6 @@
 @keyframes dp-rep-breathe { 50% { transform: scale(1.08); box-shadow: 0 0 90px rgba(140, 150, 255, .6) } }
 
 
-/* ===== Signed-in app (DashboardShell sets data-app). Nothing here reaches the landing
-   or auth pages, which keep their own styles. ===== */
-[data-app] {
-  font-feature-settings: "cv11", "ss01", "ss03";
-  -webkit-font-smoothing: antialiased;
-}
-
-[data-app] ::selection {
-  background: rgba(77, 124, 255, 0.32);
-  color: #fff;
-}
-
-[data-app] * {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
-}
-
 /* diagonal stripes used as the empty track of bars */
 .fx-stripes {
   background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 7px);
@@ -520,4 +503,129 @@
   to {
     transform: rotate(360deg);
   }
+}
+
+/* ===== App look (from Miso). Only for sign in, sign up and the signed-in app.
+   Everything hangs on [data-app], so the landing page can't change. Keep it that way: no new values
+   in :root, no --radius-* or --font-* in @theme. ===== */
+@theme inline {
+  /* New colour names only. The names above already exist and stay as they are. */
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-border-strong: var(--border-strong);
+  --color-subtle-foreground: var(--subtle-foreground);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-info: var(--info);
+  --color-violet: var(--violet);
+  --color-chart-grid: var(--chart-grid);
+}
+
+/* The second selector is for a data-theme="dark" inside the app: without it, the old colours come back there. */
+[data-app],
+[data-app] [data-theme="dark"] {
+  /* surfaces, from the back to the front */
+  --background: #0f0f0f; /* page */
+  --sidebar: #121212; /* menu */
+  --card: #141414; /* panels, fields */
+  --popover: #1a1a1a; /* menus, dialogs */
+  --muted: #1a1a1a; /* inset fills, empty tracks */
+  --accent: #1d1d1d; /* hover, the current menu item */
+  --secondary: #1d1d1d;
+  --surface: #1a1a1a;
+  --surface-2: #1d1d1d;
+
+  /* lines */
+  --border: #222222; /* cards, dividers */
+  --border-strong: #2b2b2b; /* controls, menus, dialogs */
+  --input: #2b2b2b;
+  --ring: #8a8a8a; /* focus */
+
+  /* text, from strong to faint */
+  --foreground: #ededed;
+  --card-foreground: #ededed;
+  --popover-foreground: #ededed;
+  --accent-foreground: #ededed;
+  --secondary-foreground: #bcbcbc;
+  --sidebar-foreground: #bcbcbc;
+  --muted-foreground: #8a8a8a;
+  --subtle-foreground: #5f5f5f;
+
+  /* the accent is near-white: there is no brand colour */
+  --primary: #ededed;
+  --primary-foreground: #161616;
+  --brand: #e8e8e8;
+  --brand-foreground: #161616;
+  --brand-soft: #e8e8e8;
+
+  /* colour only where it means something */
+  --success: #3ecf8e;
+  --warning: #f5a524;
+  --destructive: #f2555a;
+  --danger: #f2555a;
+  --info: #4c8dff;
+  --violet: #a48bff;
+
+  /* charts */
+  --chart-1: #3987e5;
+  --chart-2: #d95926;
+  --chart-3: #199e70;
+  --chart-4: #c98500;
+  --chart-5: #8a8a8a;
+  --chart-grid: #1f1f23;
+
+  /* corners */
+  --radius: 10px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
+
+  color-scheme: dark;
+}
+
+/* In the base layer, so any class on an element still wins */
+@layer base {
+  [data-app] {
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  [data-app],
+  [data-app] *,
+  [data-app] ::before,
+  [data-app] ::after {
+    border-color: var(--border);
+    outline-color: color-mix(in oklab, var(--ring) 50%, transparent);
+  }
+}
+
+[data-app] ::selection {
+  background: color-mix(in oklab, var(--brand) 35%, transparent);
+}
+
+[data-app] * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+/* Tracking for interface text; goes on the root of a page */
+@utility ui-type {
+  letter-spacing: -0.01em;
+}
+
+/* Numbers of equal width, so they don't jump */
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Diagonal stripes: the empty part of a bar */
+@utility hatch {
+  background-image: repeating-linear-gradient(135deg, color-mix(in oklab, var(--foreground) 6%, transparent) 0 1px, transparent 1px 7px);
+}
+
+/* Soft dots behind a banner or a setup page */
+@utility dot-grid {
+  background-image: radial-gradient(color-mix(in oklab, var(--foreground) 9%, transparent) 1px, transparent 1px);
+  background-size: 22px 22px;
 }

@@ -35,11 +35,11 @@ import { ApplicationDialog } from "./ApplicationDialog";
 const HERE = "/dashboard/applications";
 
 const STAGE_COLOR: Record<Stage, string> = {
-  SAVED: "#a1a1aa",
-  APPLIED: "#4d7cff",
-  INTERVIEWING: "#fbbf24",
-  OFFER: "#34d399",
-  REJECTED: "#f87171",
+  SAVED: "var(--muted-foreground)",
+  APPLIED: "var(--chart-1)",
+  INTERVIEWING: "var(--warning)",
+  OFFER: "var(--success)",
+  REJECTED: "var(--destructive)",
 };
 
 /** Left and right arrows jump a picked-up card to the neighbouring column. */
@@ -143,7 +143,7 @@ export function ApplicationsBoard() {
       title="Applications"
       description={apps ? `${apps.length} tracked · ${active} in progress. Drag a card to change its stage.` : "Every job you're following, from saved to offer."}
       actions={
-        <Button size="sm" className="h-8 font-semibold" onClick={() => setDialog({ open: true, app: null, stage: "SAVED" })}>
+        <Button size="sm" onClick={() => setDialog({ open: true, app: null, stage: "SAVED" })}>
           <Plus /> Add application
         </Button>
       }
@@ -153,7 +153,7 @@ export function ApplicationsBoard() {
       {!apps ? (
         <div className="grid gap-3 md:grid-cols-5">
           {STAGES.map((s) => (
-            <Skeleton key={s} className="h-[320px] rounded-2xl bg-white/[0.04]" />
+            <Skeleton key={s} className="h-[320px] rounded-xl" />
           ))}
         </div>
       ) : (
@@ -168,10 +168,10 @@ export function ApplicationsBoard() {
               </div>
               <dl className="m-0 mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-5">
                 {STAGES.map((stage) => (
-                  <div key={stage} className="flex items-center gap-2 text-[12.5px]">
+                  <div key={stage} className="flex items-center gap-2 text-[12px]">
                     <span className="size-2 rounded-full" style={{ background: STAGE_COLOR[stage] }} />
-                    <dt className="text-white/50">{STAGE_LABELS[stage]}</dt>
-                    <dd className="m-0 ml-auto font-semibold tabular-nums text-white sm:ml-0">{apps.filter((a) => a.stage === stage).length}</dd>
+                    <dt className="text-muted-foreground">{STAGE_LABELS[stage]}</dt>
+                    <dd className="m-0 ml-auto font-medium tabular text-foreground sm:ml-0">{apps.filter((a) => a.stage === stage).length}</dd>
                   </div>
                 ))}
               </dl>
@@ -208,28 +208,28 @@ function Column({ stage, apps, compact, onOpen, onAdd }: { stage: Stage; apps: A
       ref={setNodeRef}
       aria-label={STAGE_LABELS[stage]}
       className={cn(
-        "relative flex snap-start flex-col overflow-hidden rounded-2xl border bg-card transition-colors",
+        "relative flex snap-start flex-col overflow-hidden rounded-xl border bg-card transition-colors",
         compact ? "min-h-0" : "min-h-[420px]",
-        isOver ? "border-white/25 bg-white/[0.03]" : "border-white/[0.07]",
+        isOver ? "border-border-strong bg-muted/40" : "border-border",
       )}
     >
       <span aria-hidden className="absolute inset-x-0 top-0 h-0.5" style={{ background: STAGE_COLOR[stage] }} />
       <header className="flex items-center justify-between px-3.5 pb-2.5 pt-3.5">
-        <h2 className="m-0 flex items-center gap-2 text-[13px] font-semibold tracking-[-0.01em]">
+        <h2 className="m-0 flex items-center gap-2 text-[13px] font-medium tracking-[-0.01em]">
           <span className="size-2 rounded-full" style={{ background: STAGE_COLOR[stage] }} aria-hidden="true" />
           {STAGE_LABELS[stage]}
-          <span className="rounded-md bg-white/[0.06] px-1.5 text-[11.5px] font-medium tabular-nums text-white/55">{apps.length}</span>
+          <span className="rounded-md bg-accent px-1.5 text-[11px] font-medium tabular text-muted-foreground">{apps.length}</span>
         </h2>
-        <Button variant="ghost" size="icon-sm" onClick={onAdd} aria-label={`Add to ${STAGE_LABELS[stage]}`} className="size-7 text-muted-foreground">
+        <Button variant="ghost" size="icon-sm" onClick={onAdd} aria-label={`Add to ${STAGE_LABELS[stage]}`} className="size-7">
           <Plus className="size-4" />
         </Button>
       </header>
-      <ul className="m-0 grid flex-1 list-none content-start gap-2 px-2 pb-2">
+      <ul className="m-0 grid flex-1 list-none grid-cols-1 content-start gap-2 px-2 pb-2">
         {apps.map((a) => (
           <DraggableCard key={a.id} app={a} onOpen={() => onOpen(a)} />
         ))}
         {apps.length === 0 ? (
-          <li className="grid h-24 place-items-center rounded-xl border border-dashed border-white/[0.08] text-[12px] text-white/30">{isOver ? "Drop here" : "No jobs here"}</li>
+          <li className="grid h-24 place-items-center rounded-lg border border-dashed border-border text-[12px] text-subtle-foreground">{isOver ? "Drop here" : "No jobs here"}</li>
         ) : null}
       </ul>
     </section>
@@ -249,7 +249,7 @@ function DraggableCard({ app, onOpen }: { app: Application; onOpen: () => void }
         listeners?.onKeyDown?.(e);
         if (e.key === "Enter" && !isDragging) onOpen();
       }}
-      className={cn("cursor-grab rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing", isDragging && "opacity-30")}
+      className={cn("cursor-grab rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing", isDragging && "opacity-30")}
     >
       <CardBody app={app} />
     </li>
@@ -259,18 +259,18 @@ function DraggableCard({ app, onOpen }: { app: Application; onOpen: () => void }
 function CardBody({ app, className }: { app: Application; className?: string }) {
   const initial = app.company.trim().charAt(0).toUpperCase() || "·";
   return (
-    <div className={cn("rounded-xl border border-white/[0.07] bg-[#141417] p-3 transition-colors hover:border-white/[0.15]", className)}>
+    <div className={cn("rounded-lg border border-border bg-muted p-3 transition-colors hover:border-border-strong", className)}>
       <div className="flex items-start gap-2.5">
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-white/[0.07] bg-white/[0.05] text-[13px] font-semibold text-white/80">
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-muted text-[13px] font-medium text-secondary-foreground">
           {initial}
         </span>
         <span className="min-w-0">
-          <span className="block truncate text-[13.5px] font-semibold text-white">{app.title}</span>
-          <span className="mt-0.5 block truncate text-[12.5px] text-white/50">{app.company}</span>
+          <span className="block truncate text-[13px] font-medium text-foreground">{app.title}</span>
+          <span className="mt-0.5 block truncate text-[12px] text-muted-foreground">{app.company}</span>
         </span>
       </div>
-      {app.notes ? <span className="mt-2.5 line-clamp-2 block text-[12px] leading-[1.45] text-white/50">{app.notes}</span> : null}
-      <span className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-white/40">
+      {app.notes ? <span className="mt-2.5 line-clamp-2 block text-[12px] leading-[1.45] text-muted-foreground">{app.notes}</span> : null}
+      <span className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
         {app.location ? (
           <span className="flex items-center gap-1">
             <MapPin className="size-3" /> {app.location}
