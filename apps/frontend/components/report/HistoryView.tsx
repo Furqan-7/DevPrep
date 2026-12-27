@@ -24,7 +24,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { canResume, formatDate, levelLabel, listSessions, resumeHref, roleTitle, ReportApiError, type SessionSummary } from "@/lib/interview/report";
 import { SessionActions } from "./SessionActions";
 import { cn } from "@/lib/utils";
-import { ScoreChip, StateMessage, card, primaryBtn, reveal, useReducedMotionFlag } from "./ui";
+import { ScoreChip, StateMessage, card, secondaryBtn, reveal, useReducedMotionFlag } from "./ui";
 
 type Status = "all" | "scored" | "open";
 
@@ -82,7 +82,7 @@ export function HistoryView() {
       title="Reports"
       description="Every interview you've done, its score, and how you're trending per role."
       actions={
-        <Button asChild size="sm" className="h-8 font-semibold">
+        <Button asChild size="sm">
           <Link href="/dashboard/ai-interview">
             <Mic /> New interview
           </Link>
@@ -92,7 +92,7 @@ export function HistoryView() {
       <Toaster position="bottom-center" />
       {error ? (
         <StateMessage title="We couldn't load your reports right now" body={`${error.message} Your interviews are safe.`}>
-          <button type="button" onClick={() => location.reload()} className={primaryBtn}>
+          <button type="button" onClick={() => location.reload()} className={secondaryBtn}>
             Try again
           </button>
         </StateMessage>
@@ -100,15 +100,15 @@ export function HistoryView() {
         <div aria-busy="true" aria-label="Loading your interviews" className="grid gap-3">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-[84px] rounded-2xl bg-white/[0.04]" />
+              <Skeleton key={i} className="h-[84px] rounded-xl" />
             ))}
           </div>
-          <Skeleton className="h-[240px] rounded-2xl bg-white/[0.04]" />
-          <Skeleton className="h-[320px] rounded-2xl bg-white/[0.04]" />
+          <Skeleton className="h-[240px] rounded-xl" />
+          <Skeleton className="h-[320px] rounded-xl" />
         </div>
       ) : sessions.length === 0 ? (
         <StateMessage icon={<FileChartColumn className="size-5" />} title="No interviews yet" body="Your interviews and their reports will appear here once you've done one.">
-          <Link href="/dashboard/ai-interview" className={primaryBtn}>
+          <Link href="/dashboard/ai-interview" className={secondaryBtn}>
             <Mic /> Start an interview
           </Link>
         </StateMessage>
@@ -117,8 +117,8 @@ export function HistoryView() {
           <motion.dl {...reveal(reduce)} className="m-0 grid grid-cols-2 gap-3 lg:grid-cols-4">
             {stats.map((s) => (
               <div key={s.label} className={cn(card, "flex flex-col-reverse px-4 py-3.5")}>
-                <dt className="text-[12.5px] text-white/45">{s.label}</dt>
-                <dd className="m-0 text-[26px] font-semibold tracking-[-0.04em] tabular-nums text-white">{s.value ?? <span className="text-white/30">—</span>}</dd>
+                <dt className="text-[12px] text-muted-foreground">{s.label}</dt>
+                <dd className="m-0 text-[22px] font-medium tracking-[-0.04em] tabular text-foreground">{s.value ?? <span className="text-subtle-foreground">—</span>}</dd>
               </div>
             ))}
           </motion.dl>
@@ -132,8 +132,8 @@ export function HistoryView() {
                   aria-pressed={role === r}
                   onClick={() => setRole(r)}
                   className={cn(
-                    "inline-flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-lg px-3 text-[13px] font-medium transition-colors",
-                    role === r ? "bg-white text-black" : "border border-white/[0.08] bg-white/[0.02] text-white/60 hover:text-white",
+                    "inline-flex h-7 shrink-0 cursor-pointer items-center gap-2 rounded-md px-2.5 text-xs font-medium transition-colors",
+                    role === r ? "border border-foreground/40 bg-accent text-foreground" : "border border-border bg-card text-muted-foreground hover:border-border-strong hover:text-foreground",
                   )}
                 >
                   {r !== "all" && <span className="size-1.5 rounded-full" style={{ background: roleColor(r) }} />}
@@ -147,22 +147,22 @@ export function HistoryView() {
 
           <motion.section {...reveal(reduce, 0.1)} className={cn(card, "overflow-hidden")}>
             <header className="flex min-h-[52px] flex-wrap items-center justify-between gap-3 px-5 py-2">
-              <h2 className="m-0 text-[14px] font-semibold tracking-[-0.015em]">{all ? "All interviews" : `${roleTitle(role!)} interviews`}</h2>
+              <h2 className="m-0 text-[13px] font-medium tracking-[-0.01em]">{all ? "All interviews" : `${roleTitle(role!)} interviews`}</h2>
               <Tabs value={status} onValueChange={(v) => setStatus(v as Status)}>
-                <TabsList className="h-7 bg-white/[0.04] p-0.5">
-                  <TabsTrigger value="all" className="h-6 px-2 text-[12px]">
+                <TabsList className="p-0.5">
+                  <TabsTrigger value="all">
                     All
                   </TabsTrigger>
-                  <TabsTrigger value="scored" className="h-6 px-2 text-[12px]">
+                  <TabsTrigger value="scored">
                     Scored
                   </TabsTrigger>
-                  <TabsTrigger value="open" className="h-6 px-2 text-[12px]">
+                  <TabsTrigger value="open">
                     Unscored
                   </TabsTrigger>
                 </TabsList>
               </Tabs>
             </header>
-            <div className="hidden grid-cols-[minmax(0,1fr)_150px_120px_96px_28px] gap-4 border-y border-white/[0.05] bg-white/[0.015] px-5 py-2 text-[11.5px] font-medium text-white/35 md:grid">
+            <div className="hidden grid-cols-[minmax(0,1fr)_150px_120px_96px_28px] gap-4 border-y border-border bg-muted/40 px-5 py-2 text-[11px] font-medium text-subtle-foreground md:grid">
               <span>Interview</span>
               <span>Date</span>
               <span>Answered</span>
@@ -170,7 +170,7 @@ export function HistoryView() {
               <span />
             </div>
             {shown.length ? (
-              <ul className="m-0 list-none divide-y divide-white/[0.05] p-0">
+              <ul className="m-0 list-none divide-y divide-border p-0">
                 {shown.map((s) => (
                   <li key={s.id}>
                     <Row s={s} onDeleted={(id) => setSessions((prev) => (prev ? prev.filter((x) => x.id !== id) : prev))} />
@@ -178,7 +178,7 @@ export function HistoryView() {
                 ))}
               </ul>
             ) : (
-              <p className="m-0 border-t border-white/[0.05] px-5 py-10 text-center text-[13.5px] text-white/45">No interviews match this filter.</p>
+              <p className="m-0 border-t border-border px-5 py-10 text-center text-[13px] text-muted-foreground">No interviews match this filter.</p>
             )}
           </motion.section>
         </div>
@@ -196,7 +196,7 @@ function Row({ s, onDeleted }: { s: SessionSummary; onDeleted: (id: number) => v
   const body = (
     <>
       <div className="flex min-w-0 items-center gap-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-white/[0.07] bg-white/[0.04] text-[12px] font-semibold text-white/80">
+        <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-muted text-[12px] font-medium text-secondary-foreground">
           {title
             .split(/[\s/&]+/)
             .filter(Boolean)
@@ -205,19 +205,19 @@ function Row({ s, onDeleted }: { s: SessionSummary; onDeleted: (id: number) => v
             .join("")}
         </span>
         <div className="min-w-0">
-          <div className="truncate text-[13.5px] font-medium text-white">{title}</div>
-          <div className="mt-0.5 truncate text-[12px] text-white/40">
+          <div className="truncate text-[13px] font-medium text-foreground">{title}</div>
+          <div className="mt-0.5 truncate text-[12px] text-muted-foreground">
             {levelLabel(s.difficulty)}
             <span className="md:hidden"> · {formatDate(s.createdAt)}</span>
           </div>
         </div>
       </div>
-      <span className="hidden text-[12.5px] text-white/55 md:block">{formatDate(s.createdAt)}</span>
+      <span className="hidden text-[12px] text-muted-foreground md:block">{formatDate(s.createdAt)}</span>
       <span className="hidden items-center gap-2 md:flex">
-        <span className="h-1 w-14 overflow-hidden rounded-full bg-white/[0.07]">
-          <span className="block h-full rounded-full bg-white/50" style={{ width: `${pct}%` }} />
+        <span className="h-1 w-14 overflow-hidden rounded-full bg-accent">
+          <span className="block h-full rounded-full bg-primary/90" style={{ width: `${pct}%` }} />
         </span>
-        <span className="text-[12px] tabular-nums text-white/50">
+        <span className="text-[12px] tabular text-muted-foreground">
           {s.answered}/{s.totalQuestions}
         </span>
       </span>
@@ -225,18 +225,18 @@ function Row({ s, onDeleted }: { s: SessionSummary; onDeleted: (id: number) => v
         {s.overallScore !== null ? (
           <ScoreChip value={s.overallScore} outOf={100} />
         ) : resumable ? (
-          <span className="whitespace-nowrap rounded-lg bg-[#fbbf24]/12 px-2 py-1 text-[12px] font-medium text-[#fcd34d]">Resume</span>
+          <span className="whitespace-nowrap rounded-lg bg-warning/12 px-2 py-1 text-[12px] font-medium text-warning">Resume</span>
         ) : s.answered > 0 ? (
-          <span className="whitespace-nowrap rounded-lg bg-[#4d7cff]/12 px-2 py-1 text-[12px] font-medium text-[#a5b8ff]">Get report</span>
+          <span className="whitespace-nowrap rounded-lg bg-accent px-2 py-1 text-[12px] font-medium text-info">Get report</span>
         ) : (
-          <span className="text-[12px] text-white/35">No answers</span>
+          <span className="text-[12px] text-subtle-foreground">No answers</span>
         )}
       </span>
     </>
   );
   const cls = "grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-3 pl-5 md:grid-cols-[minmax(0,1fr)_150px_120px_96px]";
   return (
-    <div className="group flex items-center gap-2 pr-3 transition-colors hover:bg-white/[0.02] md:gap-4">
+    <div className="group flex items-center gap-2 pr-3 transition-colors hover:bg-accent/40 md:gap-4">
       {href ? (
         <Link href={href} className={cn(cls, "focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring")}>
           {body}
@@ -249,7 +249,7 @@ function Row({ s, onDeleted }: { s: SessionSummary; onDeleted: (id: number) => v
   );
 }
 
-const trendConfig = { score: { label: "Score", color: "#4d7cff" } } satisfies ChartConfig;
+const trendConfig = { score: { label: "Score", color: "var(--chart-1)" } } satisfies ChartConfig;
 
 function Trend({ sessions, role, reduce }: { sessions: SessionSummary[]; role: string; reduce: boolean }) {
   const pts = sessions
@@ -259,7 +259,7 @@ function Trend({ sessions, role, reduce }: { sessions: SessionSummary[]; role: s
 
   if (pts.length < 2) {
     return (
-      <motion.p {...reveal(reduce, 0.06)} className={cn(card, "m-0 px-5 py-4 text-[13.5px] text-white/50")}>
+      <motion.p {...reveal(reduce, 0.06)} className={cn(card, "m-0 px-5 py-4 text-[13px] text-muted-foreground")}>
         Do another {roleTitle(role)} interview to see your score trend.
       </motion.p>
     );
@@ -273,12 +273,12 @@ function Trend({ sessions, role, reduce }: { sessions: SessionSummary[]; role: s
   return (
     <motion.figure {...reveal(reduce, 0.06)} className={cn(card, "m-0")}>
       <figcaption className="flex min-h-[52px] flex-wrap items-center justify-between gap-2 px-5 pt-1">
-        <span className="flex items-center gap-2 text-[14px] font-semibold tracking-[-0.015em] text-white">
+        <span className="flex items-center gap-2 text-[13px] font-medium tracking-[-0.01em] text-foreground">
           <span className="size-2 rounded-full" style={{ background: roleColor(role) }} />
           {roleTitle(role)} trend
-          <span className="text-[12.5px] font-normal text-white/40">· last {pts.length} reports</span>
+          <span className="text-[12px] font-normal text-muted-foreground">· last {pts.length} reports</span>
         </span>
-        <Chip className={up ? "text-[#6ee7b7]" : last < first ? "text-[#fca5a5]" : undefined}>
+        <Chip className={up ? "text-success" : last < first ? "text-destructive" : undefined}>
           {up ? <TrendingUp className="size-3.5" /> : last < first ? <TrendingDown className="size-3.5" /> : null}
           {up ? `Up ${last - first} points` : last < first ? `Down ${first - last} points` : "No change"} since the first
         </Chip>
@@ -288,14 +288,14 @@ function Trend({ sessions, role, reduce }: { sessions: SessionSummary[]; role: s
           <AreaChart data={data} margin={{ top: 12, right: 12, bottom: 0, left: -22 }}>
             <defs>
               <linearGradient id="history-fill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#4d7cff" stopOpacity={0.35} />
-                <stop offset="100%" stopColor="#4d7cff" stopOpacity={0} />
+                <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.35} />
+                <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <CartesianGrid vertical={false} stroke="rgba(255,255,255,0.05)" strokeDasharray="3 4" />
-            <XAxis dataKey="i" tickLine={false} axisLine={false} tickMargin={10} tick={{ fill: "rgba(255,255,255,0.35)", fontSize: 11 }} tickFormatter={(i: number) => data[i]?.label ?? ""} />
-            <YAxis domain={[0, 100]} ticks={[0, 50, 100]} tickLine={false} axisLine={false} tick={{ fill: "rgba(255,255,255,0.35)", fontSize: 11 }} />
-            <ChartTooltip cursor={{ stroke: "rgba(255,255,255,0.15)" }} content={<ChartTooltipContent labelFormatter={(_, p) => (p[0] ? String(p[0].payload.label) : "")} />} />
+            <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeDasharray="3 4" />
+            <XAxis dataKey="i" tickLine={false} axisLine={false} tickMargin={10} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} tickFormatter={(i: number) => data[i]?.label ?? ""} />
+            <YAxis domain={[0, 100]} ticks={[0, 50, 100]} tickLine={false} axisLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} />
+            <ChartTooltip cursor={{ stroke: "var(--border-strong)" }} content={<ChartTooltipContent labelFormatter={(_, p) => (p[0] ? String(p[0].payload.label) : "")} />} />
             <Area
               dataKey="score"
               type="monotone"
@@ -305,7 +305,7 @@ function Trend({ sessions, role, reduce }: { sessions: SessionSummary[]; role: s
               isAnimationActive={!reduce}
               animationDuration={1200}
               animationEasing="ease-out"
-              dot={{ r: 3, fill: "#0f0f11", stroke: "var(--color-score)", strokeWidth: 2 }}
+              dot={{ r: 3, fill: "var(--card)", stroke: "var(--color-score)", strokeWidth: 2 }}
               activeDot={{ r: 4.5, fill: "#fff", stroke: "var(--color-score)" }}
             />
           </AreaChart>
