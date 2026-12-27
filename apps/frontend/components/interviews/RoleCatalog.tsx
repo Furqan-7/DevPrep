@@ -91,7 +91,7 @@ export function RoleCatalog() {
       title="Choose an interview"
       description="Pick the role you're interviewing for, answer out loud, and get a scored report on every answer."
       actions={
-        <Button asChild variant="outline" size="sm" className="h-8 border-white/[0.08] bg-white/[0.02]">
+        <Button asChild variant="outline" size="sm">
           <Link href="/dashboard/ai-interview/how-it-works">
             <CircleHelp /> How it works
           </Link>
@@ -104,23 +104,23 @@ export function RoleCatalog() {
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease }}
-          className="mb-6 flex flex-wrap items-center gap-4 rounded-2xl border border-white/[0.07] bg-card p-4 sm:flex-nowrap"
+          className="mb-6 flex flex-wrap items-center gap-4 rounded-xl border border-border bg-card p-4 sm:flex-nowrap"
         >
           <Ring value={latest.overallScore!} size={48} stroke={4} color={scoreColor(latest.overallScore!)}>
             {latest.overallScore}
           </Ring>
-          <div className="relative min-w-0 flex-1">
-            <div className="text-[12px] font-medium text-white/40">Pick up where you left off</div>
-            <div className="mt-0.5 truncate text-[15px] font-semibold tracking-[-0.02em] text-white">{latestTitle}</div>
-            <div className="text-[12.5px] text-white/45">
+          <div className="relative min-w-0 flex-1 basis-44">
+            <div className="text-[12px] font-medium text-muted-foreground">Pick up where you left off</div>
+            <div className="mt-0.5 truncate text-[14px] font-medium tracking-[-0.01em] text-foreground">{latestTitle}</div>
+            <div className="text-[12px] text-muted-foreground">
               {latest.overallScore}/100 · {formatDate(latest.createdAt)}
             </div>
           </div>
           <div className="relative flex gap-2">
-            <Button asChild variant="ghost" size="sm" className="h-8 text-white/70">
+            <Button asChild variant="ghost" size="sm">
               <Link href={`/dashboard/reports/${latest.id}`}>Open report</Link>
             </Button>
-            <Button asChild size="sm" className="h-8 font-semibold">
+            <Button asChild size="sm">
               <Link href={`/dashboard/ai-interview/${latest.role}`}>
                 <RotateCcw /> Practise again
               </Link>
@@ -130,7 +130,7 @@ export function RoleCatalog() {
       )}
 
       {/* ── toolbar ── */}
-      <div className="sticky top-14 z-20 -mx-1 mb-5 flex flex-col gap-3 rounded-2xl bg-background/80 px-1 py-2 backdrop-blur-xl md:flex-row md:items-center">
+      <div className="sticky top-0 z-20 -mx-1 mb-5 flex flex-col gap-3 rounded-xl bg-background/80 px-1 py-2 backdrop-blur-xl md:flex-row md:items-center">
         <div className="relative md:w-[320px]">
           <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -140,10 +140,10 @@ export function RoleCatalog() {
             onKeyDown={(e) => e.key === "Escape" && setQuery("")}
             placeholder="Search by role or skill"
             aria-label="Search roles or skills"
-            className="h-9 rounded-lg border-white/[0.08] bg-white/[0.025] pl-9 pr-10 text-[13.5px] md:text-[13.5px]"
+            className="pl-9 pr-10"
           />
           {query ? (
-            <Button variant="ghost" size="icon-sm" onClick={() => setQuery("")} aria-label="Clear search" className="absolute right-1 top-1/2 size-7 -translate-y-1/2 rounded-md">
+            <Button variant="ghost" size="icon-sm" onClick={() => setQuery("")} aria-label="Clear search" className="absolute right-1 top-1/2 size-7 -translate-y-1/2">
               <X />
             </Button>
           ) : (
@@ -151,20 +151,20 @@ export function RoleCatalog() {
           )}
         </div>
         <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="min-w-0 overflow-x-auto">
-          <TabsList className="h-9 bg-white/[0.04] p-1">
+          <TabsList className="p-1">
             {TABS.map((t) => {
               const n = t === "All" ? ROLES.length : ROLES.filter((r) => r.category === t).length;
               return (
-                <TabsTrigger key={t} value={t} className="h-7 flex-none gap-1.5 px-2.5 text-[12.5px]">
+                <TabsTrigger key={t} value={t} className="flex-none gap-1.5">
                   {t}
-                  <span className="text-[11px] tabular-nums opacity-50">{n}</span>
+                  <span className="text-[11px] tabular opacity-50">{n}</span>
                 </TabsTrigger>
               );
             })}
           </TabsList>
         </Tabs>
-        <span className="hidden whitespace-nowrap text-[12.5px] text-muted-foreground md:ml-auto md:inline" aria-live="polite">
-          <span className="tabular-nums text-white">{matches.length}</span> {matches.length === 1 ? "role" : "roles"} · {ROLE_DURATION_RANGE.min}–{ROLE_DURATION_RANGE.max} min each
+        <span className="hidden whitespace-nowrap text-[12px] text-muted-foreground md:ml-auto md:inline" aria-live="polite">
+          <span className="tabular text-foreground">{matches.length}</span> {matches.length === 1 ? "role" : "roles"} · {ROLE_DURATION_RANGE.min}–{ROLE_DURATION_RANGE.max} min each
         </span>
       </div>
 
@@ -178,12 +178,12 @@ export function RoleCatalog() {
           transition={{ duration: 0.35, ease }}
         >
           {matches.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-white/[0.1]">
+            <div className="rounded-xl border border-dashed border-border-strong">
               <EmptyState icon={Search} title={`No roles match “${query.trim()}”`} body="Try a skill instead, like React, SQL or Kubernetes.">
                 <Button
                   variant="outline"
                   size="sm"
-                  className="border-white/10 bg-transparent"
+                 
                   onClick={() => {
                     setQuery("");
                     setTab("All");
@@ -218,45 +218,45 @@ function RoleCard({ entry, lastScore, count }: { entry: Entry; lastScore?: numbe
   const href = `/dashboard/ai-interview/${slug}`;
   const meta = categoryMeta(role.category);
   return (
-    <div className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-card p-4 transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-white/[0.14] hover:shadow-[0_20px_40px_-24px_rgba(0,0,0,0.9)]">
+    <div className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card p-4 transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-border-strong">
       <div className="relative flex items-start gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-white/[0.07] bg-white/[0.03]" style={{ color: meta.color }}>
+        <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-border bg-muted/40" style={{ color: meta.color }}>
           <meta.icon className="size-[18px]" />
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="m-0 text-[15px] font-semibold leading-[1.3] tracking-[-0.02em] text-white">
-            <Link href={href} className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring">
+          <h3 className="m-0 text-[14px] font-medium leading-[1.3] tracking-[-0.01em] text-foreground">
+            <Link href={href} className="outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-ring">
               {role.title}
             </Link>
           </h3>
-          <p className="m-0 mt-1 flex items-center gap-1.5 text-[12.5px] text-white/45">
+          <p className="m-0 mt-1 flex items-center gap-1.5 text-[12px] text-muted-foreground">
             <Clock3 aria-hidden="true" className="size-3" />
             {role.duration} min · {role.category}
           </p>
         </div>
-        <ArrowUpRight className="size-4 shrink-0 text-white/20 transition-[color,transform] duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-white" />
+        <ArrowUpRight className="size-4 shrink-0 text-subtle-foreground transition-[color,transform] duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-foreground" />
       </div>
 
       <div className="relative mb-4 mt-4 flex flex-wrap gap-1.5">
         {role.skills.map((s) => (
-          <span key={s} className="rounded-md bg-white/[0.04] px-2 py-0.5 text-[11.5px] text-white/60">
+          <span key={s} className="rounded-md bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
             {s}
           </span>
         ))}
       </div>
 
-      <div className="relative mt-auto flex items-center justify-between gap-3 border-t border-white/[0.06] pt-3">
+      <div className="relative mt-auto flex items-center justify-between gap-3 border-t border-border pt-3">
         {lastScore !== undefined ? (
-          <span className="flex items-center gap-2 text-[12px] text-white/50">
+          <span className="flex items-center gap-2 text-[12px] text-muted-foreground">
             <span className="size-1.5 rounded-full" style={{ background: scoreColor(lastScore) }} />
-            Last score <span className="font-semibold tabular-nums text-white">{lastScore}</span>
-            <span className="text-white/30">·</span>
+            Last score <span className="font-medium tabular text-foreground">{lastScore}</span>
+            <span className="text-subtle-foreground">·</span>
             {count} {count === 1 ? "report" : "reports"}
           </span>
         ) : (
-          <span className="text-[12px] text-white/35">Not practised yet</span>
+          <span className="text-[12px] text-subtle-foreground">Not practised yet</span>
         )}
-        <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-white/70 transition-colors group-hover:text-white">
+        <span className="inline-flex items-center gap-1 text-[12px] font-medium text-secondary-foreground transition-colors group-hover:text-foreground">
           Start <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
         </span>
       </div>

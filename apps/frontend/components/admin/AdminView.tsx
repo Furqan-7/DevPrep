@@ -17,8 +17,8 @@ import { getAdminStats, type AdminStats } from "@/lib/insights";
 import { formatDate, levelLabel, roleTitle } from "@/lib/interview/report";
 import { cn } from "@/lib/utils";
 
-const chartConfig = { count: { label: "Interviews", color: "#4d7cff" } } satisfies ChartConfig;
-const headRow = "border-white/[0.06] hover:bg-transparent [&>th]:text-[12.5px] [&>th]:font-normal [&>th]:text-muted-foreground";
+const chartConfig = { count: { label: "Interviews", color: "var(--chart-1)" } } satisfies ChartConfig;
+const headRow = "border-border hover:bg-transparent [&>th]:text-[12px] [&>th]:font-normal [&>th]:text-muted-foreground";
 
 export function AdminView() {
   const router = useRouter();
@@ -49,9 +49,9 @@ export function AdminView() {
   return (
     <AppPage icon={ShieldCheck} title="Admin" description="How DevPrep is being used.">
       {!stats ? (
-        <div className="grid gap-4">
-          <Skeleton className="h-[104px] rounded-xl" />
-          <Skeleton className="h-[280px] rounded-xl" />
+        <div className="grid grid-cols-1 gap-4">
+          <Skeleton className="h-[104px] rounded-lg" />
+          <Skeleton className="h-[280px] rounded-lg" />
         </div>
       ) : (
         <Dashboard stats={stats} />
@@ -74,12 +74,12 @@ function Dashboard({ stats }: { stats: AdminStats }) {
   const days = stats.interviewsPerDay.map((d) => ({ ...d, label: new Date(`${d.date}T00:00:00Z`).toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" }) }));
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <dl className={cn(panel, "m-0 grid grid-cols-2 sm:grid-cols-4")}>
         {tiles.map(([label, value], i) => (
-          <div key={label} className={cn("border-white/[0.06] px-5 py-4", i % 4 !== 0 && "sm:border-l", i % 2 === 1 && "border-l", i >= 2 && "border-t", i < 4 && "sm:border-t-0")}>
-            <dt className="text-[12.5px] text-muted-foreground">{label}</dt>
-            <dd className="m-0 mt-1.5 text-[24px] font-semibold tabular-nums tracking-[-0.03em]">{value.toLocaleString()}</dd>
+          <div key={label} className={cn("border-border px-5 py-4", i % 4 !== 0 && "sm:border-l", i % 2 === 1 && "border-l", i >= 2 && "border-t", i < 4 && "sm:border-t-0")}>
+            <dt className="text-[12px] text-muted-foreground">{label}</dt>
+            <dd className="m-0 mt-1.5 text-[22px] font-medium tabular tracking-[-0.04em]">{value.toLocaleString()}</dd>
           </div>
         ))}
       </dl>
@@ -89,7 +89,7 @@ function Dashboard({ stats }: { stats: AdminStats }) {
         <div className="px-3 py-4">
           <ChartContainer config={chartConfig} className="aspect-auto h-[220px] w-full">
             <BarChart data={days} margin={{ top: 8, right: 8, bottom: 0, left: -20 }}>
-              <CartesianGrid vertical={false} stroke="rgba(255,255,255,0.06)" />
+              <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
               <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} minTickGap={24} />
               <YAxis allowDecimals={false} tickLine={false} axisLine={false} />
               <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
@@ -99,7 +99,7 @@ function Dashboard({ stats }: { stats: AdminStats }) {
         </div>
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <section className={panel}>
           <PanelTitle>Roles</PanelTitle>
           <Table>
@@ -112,10 +112,10 @@ function Dashboard({ stats }: { stats: AdminStats }) {
             </TableHeader>
             <TableBody>
               {stats.roles.map((r) => (
-                <TableRow key={r.role} className="border-white/[0.06]">
+                <TableRow key={r.role} className="border-border">
                   <TableCell className="pl-5">{roleTitle(r.role)}</TableCell>
-                  <TableCell className="text-right tabular-nums">{r.interviews}</TableCell>
-                  <TableCell className="pr-5 text-right tabular-nums text-muted-foreground">{r.averageScore ?? "—"}</TableCell>
+                  <TableCell className="text-right tabular">{r.interviews}</TableCell>
+                  <TableCell className="pr-5 text-right tabular text-muted-foreground">{r.averageScore ?? "—"}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -135,13 +135,13 @@ function Dashboard({ stats }: { stats: AdminStats }) {
             </TableHeader>
             <TableBody>
               {stats.recent.map((s) => (
-                <TableRow key={s.id} className="border-white/[0.06]">
+                <TableRow key={s.id} className="border-border">
                   <TableCell className="max-w-[140px] truncate pl-5">{s.user}</TableCell>
                   <TableCell>
                     {roleTitle(s.role)}
                     <span className="block text-[12px] text-muted-foreground">{levelLabel(s.difficulty)}</span>
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">{s.score ?? <span className="text-muted-foreground">{s.status}</span>}</TableCell>
+                  <TableCell className="text-right tabular">{s.score ?? <span className="text-muted-foreground">{s.status}</span>}</TableCell>
                   <TableCell className="pr-5 text-right text-muted-foreground">{formatDate(s.createdAt)}</TableCell>
                 </TableRow>
               ))}
