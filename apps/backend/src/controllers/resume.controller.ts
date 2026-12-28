@@ -1,7 +1,7 @@
 import { prisma } from "@repo/database";
 import type { Request, Response } from "express";
 import { z } from "zod";
-import { parseBody, userIdOf } from "../lib/request";
+import { intParam, parseBody, userIdOf } from "../lib/request";
 import { extractResumeText, matchResume, MAX_JOB_CHARS, writeCoverLetter } from "../services/career.service";
 
 /**
@@ -10,6 +10,9 @@ import { extractResumeText, matchResume, MAX_JOB_CHARS, writeCoverLetter } from 
  */
 
 const jobSchema = z.object({ jobDescription: z.string().trim().min(80, "paste the full job description").max(MAX_JOB_CHARS) });
+
+const letterSelect = { id: true, title: true, text: true, createdAt: true, updatedAt: true } as const;
+const letterSchema = z.object({ title: z.string().trim().min(1).max(160), text: z.string().trim().min(1).max(10_000) }).partial();
 
 const serialize = (r: { fileName: string; text: string; updatedAt: Date }) => ({
     fileName: r.fileName,
@@ -97,9 +100,51 @@ export const createCoverLetter = async (req: Request, res: Response) => {
         ]);
         if (!resume) return res.status(409).json({ success: false, message: "Upload your resume first." });
         const letter = await writeCoverLetter(resume.text, body.jobDescription, user?.username ?? "");
-        return res.json({ success: true, letter });
+        // The letter is still worth showing if it couldn't be saved
+        const saved = await prisma.coverLetter
+            .create({ data: { userId, ...letter, jobDescription: body.jobDescription }, select: letterSelect })
+            .catch((err) => (console.error("[createCoverLetter] not saved:", err?.message ?? err), null));
+        return res.json({ success: true, letter: letter.text, saved });
     } catch (err: any) {
         console.error("[createCoverLetter]", err?.message ?? err);
         return res.status(502).json({ success: false, message: "Couldn't write the letter right now. Please try again." });
+    }
+};
+
+export const listCoverLetters = async (_req: Request, res: Response) => {
+    try {
+        const letters = await prisma.coverLetter.findMany({ where: { userId: userIdOf(res) }, orderBy: { updatedAt: "desc" }, take: 100, select: letterSelect });
+        return res.json({ success: true, letters });
+    } catch (err: any) {
+        console.error("[listCoverLetters]", err?.message ?? err);
+        return res.status(500).json({ success: false, message: "Couldn't load your cover letters." });
+    }
+};
+
+export const updateCoverLetter = async (req: Request, res: Response) => {
+    const id = intParam(req, "id");
+    if (!id) return res.status(400).json({ success: false, message: "Invalid cover letter id." });
+    const body = parseBody(letterSchema, req, res);
+    if (!body) return;
+    try {
+        const { count } = await prisma.coverLetter.updateMany({ where: { id, userId: userIdOf(res) }, data: body });
+        if (count === 0) return res.status(404).json({ success: false, message: "Cover letter not found." });
+        return res.json({ success: true, letter: await prisma.coverLetter.findUnique({ where: { id }, select: letterSelect }) });
+    } catch (err: any) {
+        console.error("[updateCoverLetter]", err?.message ?? err);
+        return res.status(500).json({ success: false, message: "Couldn't save this cover letter." });
+    }
+};
+
+export const deleteCoverLetter = async (req: Request, res: Response) => {
+    const id = intParam(req, "id");
+    if (!id) return res.status(400).json({ success: false, message: "Invalid cover letter id." });
+    try {
+        const { count } = await prisma.coverLetter.deleteMany({ where: { id, userId: userIdOf(res) } });
+        if (count === 0) return res.status(404).json({ success: false, message: "Cover letter not found." });
+        return res.json({ success: true });
+    } catch (err: any) {
+        console.error("[deleteCoverLetter]", err?.message ?? err);
+        return res.status(500).json({ success: false, message: "Couldn't delete this cover letter." });
     }
 };

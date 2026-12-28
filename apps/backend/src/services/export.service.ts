@@ -17,6 +17,7 @@ export async function exportAccount(userId: number) {
             problemProgress: true,
             codingSubmissions: true,
             supportMessages: true,
+            coverLetters: true,
         },
     });
     if (!user) return null;
@@ -28,6 +29,7 @@ export async function exportAccount(userId: number) {
             id: true,
             role: true,
             difficulty: true,
+            company: true,
             status: true,
             introduction: true,
             jobDescription: true,
@@ -38,6 +40,7 @@ export async function exportAccount(userId: number) {
                     order: true,
                     question: true,
                     answer: true,
+                    skipped: true,
                     score: true,
                     feedback: true,
                     speakingMs: true,
@@ -59,6 +62,7 @@ export async function exportAccount(userId: number) {
         resume,
         interviews,
         applications: rest.applications.map(withoutUserId),
+        coverLetters: rest.coverLetters.map(withoutUserId),
         coding: { submissions: rest.codingSubmissions.map(withoutUserId), problems: rest.problemProgress.map(withoutUserId) },
         supportMessages: rest.supportMessages.map(withoutUserId),
     };

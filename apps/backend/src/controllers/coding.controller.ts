@@ -1,7 +1,7 @@
 import { prisma } from "@repo/database";
 import type { Request, Response } from "express";
 import { z } from "zod";
-import { CODING_PROBLEMS, findCodingProblem } from "../data/coding-problems";
+import { CODING_PROBLEMS, findCodingProblem, LANGUAGES } from "../data/coding-problems";
 import { parseBody, userIdOf } from "../lib/request";
 import { reviewSolution } from "../services/coding.service";
 
@@ -11,7 +11,7 @@ const MAX_CODE_CHARS = 20000;
 
 const submitSchema = z.object({
     problem: z.string().min(1).max(100),
-    language: z.literal("javascript"),
+    language: z.enum(LANGUAGES),
     code: z.string().trim().min(1).max(MAX_CODE_CHARS),
     passed: z.number().int().min(0),
     total: z.number().int().min(1),
@@ -50,7 +50,7 @@ export const createSubmission = async (req: Request, res: Response) => {
     }
 
     try {
-        const review = await reviewSolution(problem, body.code, body.passed, body.total);
+        const review = await reviewSolution(problem, body.language, body.code, body.passed, body.total);
         const submission = await prisma.codingSubmission.create({
             data: { ...body, userId: userIdOf(res), score: review.score, review: review as object },
             select,

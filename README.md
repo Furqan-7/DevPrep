@@ -58,7 +58,7 @@ https://github.com/user-attachments/assets/e849b172-3296-481f-a1bc-5e0ba44fd50e
 - **Reports** for every interview, filtered by role, with a score trend per role
 
 **Coding round**
-- Nine problems (arrays, sliding window, stacks and queues, graphs, dynamic programming) at Easy, Medium and Hard
+- 31 problems (arrays, two pointers, sliding window, binary search, graphs, backtracking, dynamic programming and more) at Easy, Medium and Hard
 - A code editor in the browser; your solution runs against the tests in a Web Worker with a time limit, so an infinite loop can't freeze the page
 - **AI code review** on every submission: a score, a verdict, time and space complexity, strengths, improvements and a follow-up question
 
@@ -225,6 +225,7 @@ Routes marked 🔒 need the JWT from sign-in in a `token` header.
 | GET / PUT / DELETE | `/api/resume` 🔒 | Read, upload (PDF, up to 5 MB) or delete your resume |
 | POST | `/api/resume/match` 🔒 | Check the resume against a job description |
 | POST | `/api/resume/cover-letter` 🔒 | Draft a cover letter for a job description |
+| GET / PATCH / DELETE | `/api/resume/cover-letters` 🔒 | Saved cover letters |
 | GET / POST | `/api/applications` 🔒 | List or add job applications |
 | PATCH / DELETE | `/api/applications/:id` 🔒 | Move, edit or delete an application |
 | GET | `/api/coding/problems` | The coding-round problems and their tests |

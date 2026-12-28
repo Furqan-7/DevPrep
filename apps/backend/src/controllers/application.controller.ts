@@ -5,6 +5,8 @@ import { intParam, parseBody, userIdOf } from "../lib/request";
 
 /** Job application tracker: every job the user is following, grouped by stage. */
 
+const YEAR_MS = 366 * 24 * 60 * 60 * 1000;
+
 const optionalText = (max: number) =>
     z.string().trim().max(max).nullish().transform((v) => v || null);
 
@@ -15,6 +17,13 @@ const fields = {
     location: optionalText(120),
     notes: optionalText(4000),
     stage: z.nativeEnum(ApplicationStage),
+    // When to email a reminder; null removes it
+    remindAt: z
+        .string()
+        .datetime({ offset: true })
+        .nullish()
+        .transform((v): Date | null | undefined => (v ? new Date(v) : (v as null | undefined)))
+        .refine((d) => !d || (d.getTime() > Date.now() && d.getTime() < Date.now() + YEAR_MS), "Pick a time in the next 12 months."),
 };
 
 const createSchema = z.object({ ...fields, jobId: optionalText(64), stage: fields.stage.default(ApplicationStage.SAVED) });
@@ -29,6 +38,8 @@ const select = {
     location: true,
     notes: true,
     stage: true,
+    remindAt: true,
+    remindedAt: true,
     createdAt: true,
     updatedAt: true,
 } as const;
@@ -70,7 +81,7 @@ export const updateApplication = async (req: Request, res: Response) => {
     const body = parseBody(updateSchema, req, res);
     if (!body) return;
     try {
-        const { count } = await prisma.application.updateMany({ where: { id, userId: userIdOf(res) }, data: body });
+        const { count } = await prisma.application.updateMany({ where: { id, userId: userIdOf(res) }, data: { ...body, ...(body.remindAt !== undefined ? { remindedAt: null } : {}) } });
         if (count === 0) return res.status(404).json({ success: false, message: "Application not found." });
         const application = await prisma.application.findUnique({ where: { id }, select });
         return res.json({ success: true, application });
