@@ -2,7 +2,7 @@ import { prewarmInterview, startInterview, submitAnswer, streamInterviewTurn } f
 import { createAttempt, createReport, deleteSession, getSession, listSessions, shareSession, unshareSession } from "../controllers/report.controller";
 import { Router } from "express";
 import { MiddleWhere } from "../Middlewhere";
-import { aiLimit, interviewStartLimit, interviewTurnLimit, prewarmLimit } from "../lib/rate-limit";
+import { aiLimit, interviewStartLimit, interviewTurnLimit, prewarmLimit, transcriptionLimit } from "../lib/rate-limit";
 
 const routes: Router = Router();
 
@@ -11,6 +11,9 @@ routes.post('/generate', MiddleWhere, interviewStartLimit, startInterview);
 routes.post('/turn-stream', MiddleWhere, interviewTurnLimit, streamInterviewTurn);
 routes.post('/prewarm', MiddleWhere, prewarmLimit, prewarmInterview);
 routes.post('/answer', MiddleWhere, interviewTurnLimit, submitAnswer);
+
+// The website asks here before it transcribes a recording: signed in, and within the limit
+routes.post('/transcription-access', MiddleWhere, transcriptionLimit, (_req, res) => { res.json({ success: true }); });
 
 // Post-interview feedback
 routes.get('/sessions', MiddleWhere, listSessions);

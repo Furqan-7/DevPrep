@@ -7,6 +7,9 @@ if (process.env.DATABASE_URL) {
 }
 console.log("[Backend Startup] DATABASE_URL:", process.env.DATABASE_URL ? process.env.DATABASE_URL.replace(/:[^:@]+@/, ":***@") : "UNDEFINED");
 
+import { startMonitoring } from "./lib/monitoring";
+startMonitoring("api");
+
 import express from "express";
 import cookieParser from "cookie-parser";
 import cors from "cors";

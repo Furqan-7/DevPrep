@@ -1,4 +1,5 @@
 import { prisma } from "@repo/database";
+import { countUsage } from "../services/usage.service";
 import axios from "axios";
 import crypto from "crypto";
 import type { Request, Response } from "express";
@@ -171,6 +172,7 @@ async function findOrCreateUser(profile: GoogleProfile) {
         await prisma.account.create({ data: { ...key, userId: existing.id } });
         return existing;
     }
+    countUsage("signed_up");
     return prisma.user.create({
         data: {
             username: String(profile.name || email.split("@")[0]).slice(0, NAME_MAX),

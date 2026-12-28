@@ -1,6 +1,9 @@
 import dotenv from "dotenv";
 dotenv.config();
 
+import { startMonitoring } from "./monitoring";
+startMonitoring("voice");
+
 import http from "http";
 import express from "express";
 import { WebSocket, WebSocketServer, RawData } from "ws";

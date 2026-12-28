@@ -212,6 +212,8 @@ Routes marked 🔒 need the JWT from sign-in in a `token` header.
 | POST | `/api/account/sign-out-everywhere` 🔒 | End every other sign-in |
 | POST | `/api/account/support` 🔒 | Ask for help, report a bug or send an idea |
 | POST | `/api/public/jobs/emails` | Send due reminders and weekly emails (needs `CRON_SECRET`) |
+| POST | `/api/public/page-views`, `/api/public/client-errors` | Daily page counts without ids, and errors from the browser |
+| POST | `/api/interview/transcription-access` 🔒 | Checked by the website before it transcribes a recording |
 | POST | `/api/interview/generate` 🔒 | Start an interview for a role and level, optionally tailored to your resume or a job description |
 | POST | `/api/interview/turn-stream` | One interview turn: saves the answer and streams Zara's reply (called by the voice server) |
 | POST | `/api/interview/prewarm` | Loads a session into memory and warms the Gemini connection before a turn (called by the voice server) |

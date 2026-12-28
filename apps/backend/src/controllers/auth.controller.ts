@@ -1,4 +1,5 @@
 import { signinSchema, signupSchema } from "../types";
+import { countUsage } from "../services/usage.service";
 import { prisma } from "@repo/database";
 import bcrypt from "bcrypt";
 import type { Request, Response } from "express";
@@ -38,6 +39,7 @@ export const signup = async (req: Request, res: Response) => {
         const user = await prisma.user.create({
             data: { username, email, password: await bcrypt.hash(password, 10) }
         });
+        countUsage("signed_up");
 
         return res.status(200).json({
             message: "User created successfully",

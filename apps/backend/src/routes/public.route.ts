@@ -1,7 +1,10 @@
 import crypto from "crypto";
 import { Router } from "express";
 import { getSharedReport } from "../controllers/report.controller";
+import { z } from "zod";
+import { clientErrorLimit, pageViewLimit } from "../lib/rate-limit";
 import { runDueEmails, unsubscribe } from "../services/notification.service";
+import { countPageView } from "../services/usage.service";
 
 /** Routes that need no sign-in. */
 const router: Router = Router();
@@ -35,6 +38,22 @@ router.post("/jobs/emails", async (req, res) => {
         console.error("[jobs/emails]", err?.message ?? err);
         return res.status(500).json({ success: false, message: "Couldn't send the emails." });
     }
+});
+
+/** Counts a page view; see usage.service.ts for what is kept. */
+router.post("/page-views", pageViewLimit, (req, res) => {
+    if (typeof req.body?.path === "string") countPageView(req.body.path.slice(0, 300));
+    res.status(204).end();
+});
+
+const clientErrorSchema = z.object({ message: z.string().min(1).max(500), stack: z.string().max(3000).optional(), path: z.string().max(200).optional() });
+
+/** Errors in the browser that nothing caught, logged like the server's own. */
+router.post("/client-errors", clientErrorLimit, (req, res) => {
+    const body = clientErrorSchema.safeParse(req.body);
+    // One line, so a made-up report can't pass for other log entries
+    if (body.success) console.error("[browser]", JSON.stringify(body.data));
+    res.status(204).end();
 });
 
 export default router;
