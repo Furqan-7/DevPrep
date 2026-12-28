@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { serif } from "@/lib/fonts";
+import { Button } from "@/components/ui/button";
 
 
 const ROUTES = {
@@ -160,7 +160,7 @@ function HeroNav() {
         <button type="button" onClick={() => router.push("/")} className="flex items-center gap-[9px] leading-none text-[#f0f0f0] cursor-pointer" aria-label="DevPrep home">
           <DevPrepLogoMark className="h-[15.6px] w-[17px] shrink-0" />
           <span className="text-[19px] font-medium tracking-[-0.05em]">
-            Dev<em className={`${serif.className} ml-px text-[21px] tracking-normal`} style={{ fontStyle: "italic" }}>Prep</em>
+            DevPrep
           </span>
         </button>
 
@@ -176,14 +176,10 @@ function HeroNav() {
           <button type="button" onClick={() => router.push(ROUTES.signIn)} className={`hidden lg:block ${link}`}>
             Sign In
           </button>
-          <button
-            type="button"
-            onClick={() => router.push(ROUTES.signUp)}
-            className="rounded-lg bg-[#f0f0f0] px-3.5 py-[9px] text-[14px] font-medium tracking-[-0.04em] text-[#0a0a0a] transition-colors hover:bg-white cursor-pointer"
-          >
+          <Button type="button" onClick={() => router.push(ROUTES.signUp)}>
             Get Started
-          </button>
-          <button type="button" onClick={() => setOpen((v) => !v)} aria-label="Toggle menu" aria-expanded={open} className="-mr-1 grid h-9 w-9 place-items-center rounded-lg text-[#f0f0f0] lg:hidden">
+          </Button>
+          <button type="button" onClick={() => setOpen((v) => !v)} aria-label="Toggle menu" aria-expanded={open} className="-mr-1 grid h-9 w-9 place-items-center rounded-[7px] text-[#f0f0f0] lg:hidden">
             <svg viewBox="0 0 16 16" className="h-4 w-4" aria-hidden="true">
               {open ? (
                 <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
@@ -266,13 +262,12 @@ function PlayIcon() {
 }
 
 const HEADLINE_1 = ["Ace", "the", "interview"];
-const HEADLINE_2 = ["before"];
-const HEADLINE_SERIF = ["it", "begins."];
+const HEADLINE_2 = ["before", "it", "begins."];
 
 export function LandingHero() {
   const router = useRouter();
   let i = 0;
-  const word = (w: string, serifWord = false) => {
+  const word = (w: string) => {
     const delay = 0.1 + i++ * 0.07;
     return (
       <motion.span
@@ -280,8 +275,7 @@ export function LandingHero() {
         initial={{ opacity: 0, filter: "blur(10px)", y: 10 }}
         animate={{ opacity: 1, filter: "blur(0px)", y: 0 }}
         transition={{ duration: 0.8, delay, ease }}
-        className={`inline-block ${serifWord ? `${serif.className} font-normal tracking-normal` : ""}`}
-        style={serifWord ? { fontStyle: "italic" } : undefined}
+        className="inline-block"
       >
         {w}
       </motion.span>
@@ -292,8 +286,6 @@ export function LandingHero() {
     animate: { opacity: 1, filter: "blur(0px)", y: 0 },
     transition: { duration: 0.8, delay, ease },
   });
-
-  const btn = "inline-flex h-12 items-center gap-2 whitespace-nowrap rounded-lg px-5 text-[14px] font-medium tracking-[-0.04em] transition-[background-color,box-shadow] duration-200 cursor-pointer";
 
   return (
     <section className="relative isolate flex h-[100svh] min-h-[680px] w-full flex-col items-center justify-center overflow-hidden sm:pb-24 border-b border-[#00000012] bg-[#0a0a0a] font-sans">
@@ -308,9 +300,8 @@ export function LandingHero() {
               <span key={w}>{word(w)}{idx < HEADLINE_1.length - 1 ? " " : ""}</span>
             ))}
             <br />
-            {HEADLINE_2.map((w) => <span key={w}>{word(w)} </span>)}
-            {HEADLINE_SERIF.map((w, idx) => (
-              <span key={w}>{word(w, true)}{idx < HEADLINE_SERIF.length - 1 ? " " : ""}</span>
+            {HEADLINE_2.map((w, idx) => (
+              <span key={w}>{word(w)}{idx < HEADLINE_2.length - 1 ? " " : ""}</span>
             ))}
           </h1>
           <motion.p {...fade(0.55)} className="max-w-[302px] text-center text-[16px] leading-[150%] tracking-[-0.04em] text-white/[0.56]">
@@ -319,19 +310,16 @@ export function LandingHero() {
         </div>
 
         <motion.div {...fade(0.7)} className="flex flex-wrap justify-center gap-3">
-          <button type="button" onClick={() => router.push(ROUTES.signUp)} className={`${btn} bg-[#f0f0f0] text-[#0a0a0a] hover:bg-white`}>
+          <Button type="button" size="lg" onClick={() => router.push(ROUTES.signUp)}>
             <MicIcon />
             Start a Mock Interview
-          </button>
-          <a
-            href={ROUTES.demo}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`${btn} bg-[rgba(10,10,10,0.56)] text-[#f0f0f0] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] backdrop-blur-[10px] hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.22)]`}
-          >
-            <PlayIcon />
-            Watch Demo
-          </a>
+          </Button>
+          <Button asChild variant="outline" size="lg">
+            <a href={ROUTES.demo} target="_blank" rel="noopener noreferrer">
+              <PlayIcon />
+              Watch Demo
+            </a>
+          </Button>
         </motion.div>
       </div>
     </section>

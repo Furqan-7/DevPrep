@@ -23,7 +23,6 @@ import { FinalCTA } from "@/components/landing/FinalCTA";
 import { LandingFooter } from "@/components/landing/LandingFooter";
 
 
-const mono = { fontFamily: "var(--font-jbmono, 'JetBrains Mono', ui-monospace, monospace)" };
 const ease = [0.16, 1, 0.3, 1] as const;
 const stagger = { hidden: {}, visible: { transition: { staggerChildren: 0.1 } } };
 
@@ -64,7 +63,7 @@ function RolePicker() {
             {roles.map((r) => (
               <motion.div key={r.name} variants={{ hidden: { opacity: 0, y: 10 }, visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease } } }} className="bg-[#0d0d0f]">
                 <Link href={`/dashboard/ai-interview/${roleSlug(r.name)}`} className="block px-5 py-3.5 text-left transition-all hover:bg-[#16161a] hover:pl-6 focus-visible:bg-[#16161a] focus-visible:outline-none">
-                  <div style={mono} className={`text-[10px] font-medium uppercase tracking-[0.08em] mb-1 ${r.highlight ? "text-[#bec8ff]" : "text-white/45"}`}>{r.category}</div>
+                  <div className={`text-[10px] font-medium uppercase tracking-[0.08em] mb-1 ${r.highlight ? "text-[#bec8ff]" : "text-white/45"}`}>{r.category}</div>
                   <div className="text-[13.5px] font-semibold text-[#f0f0f0]">{r.name}</div>
                 </Link>
               </motion.div>
@@ -81,7 +80,7 @@ function RolePicker() {
 export default function LandingPage() {
   return (
     <MotionConfig reducedMotion="user">
-      <div className="dp min-h-screen bg-dp-bg text-dp-ink overflow-x-clip selection:bg-[#eb3a14]/20">
+      <div className="dp min-h-screen bg-dp-bg text-dp-ink overflow-x-clip selection:bg-[#eb3a14]/20 [--ring:#8a8a8a]">
         <LandingHero />
         <RolePicker />
         <ProblemSection />

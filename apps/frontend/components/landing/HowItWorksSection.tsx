@@ -8,9 +8,8 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { serif } from "@/lib/fonts";
+import { Button, buttonVariants } from "@/components/ui/button";
 
-const mono = { fontFamily: "var(--font-jbmono, 'JetBrains Mono'), ui-monospace, monospace" };
 
 const STEPS = [
   { num: "01", title: "Pick your role", body: "Choose from 24 roles across Engineering, Data, Design, Product and Behavioral. Resume-tailored questions are coming with Pro." },
@@ -38,7 +37,7 @@ function PickScreen({ on }: { on: boolean }) {
             key={r.name}
             className={`rounded-[9px] px-3 py-2.5 text-[13px] transition-[box-shadow,background-color] duration-[400ms] ${r.pick && on ? "bg-[rgba(190,200,255,0.08)] shadow-[inset_0_0_0_1px_rgba(190,200,255,0.55)] delay-[1100ms]" : "bg-white/[0.03] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"}`}
           >
-            <small style={mono} className={`mb-[3px] block text-[10px] uppercase tracking-[0.06em] transition-colors duration-[400ms] ${r.pick && on ? "text-[#bec8ff] delay-[1100ms]" : "text-white/40"}`}>{r.category}</small>
+            <small className={`mb-[3px] block text-[10px] uppercase tracking-[0.06em] transition-colors duration-[400ms] ${r.pick && on ? "text-[#bec8ff] delay-[1100ms]" : "text-white/40"}`}>{r.category}</small>
             {r.name}
           </div>
         ))}
@@ -78,7 +77,7 @@ function ReviewScreen({ on }: { on: boolean }) {
           style={{ transitionDelay: on ? `${150 + i * 120}ms` : "0ms" }}
           className={`flex items-center gap-2.5 border-t border-white/[0.06] py-[9px] text-[13px] transition-[opacity,transform] duration-500 ${ease} first-of-type:border-t-0 motion-reduce:transition-none ${on ? "translate-x-0 opacity-100" : "-translate-x-2.5 opacity-0"}`}
         >
-          <em style={mono} className="w-4 text-[11px] not-italic text-white/30">0{i + 1}</em>
+          <em className="w-4 text-[11px] not-italic tabular-nums text-white/30">0{i + 1}</em>
           <span className="flex-1 text-white/80">{q}</span>
           <i className="hidden rounded-full bg-[rgba(190,200,255,0.08)] px-[7px] py-[3px] text-[10.5px] not-italic text-[#bec8ff] shadow-[inset_0_0_0_1px_rgba(190,200,255,0.2)] sm:inline">Asked often</i>
         </div>
@@ -120,7 +119,7 @@ function TakeScreen({ on }: { on: boolean }) {
           <span className="block text-[13px] font-medium">Your report is ready</span>
           <small className="block text-[11.5px] text-white/50">Strengths, gaps and what to sharpen</small>
         </div>
-        <i className="rounded-[7px] bg-[#f0f0f0] px-2.5 py-1.5 text-[12px] font-medium not-italic text-[#0a0a0a]">View</i>
+        <i className={buttonVariants({ size: "sm", className: "pointer-events-none not-italic" })}>View</i>
       </div>
     </div>
   );
@@ -184,7 +183,7 @@ export function HowItWorksSection() {
         <h2 id="how-title" className="m-0 text-[30px] font-medium leading-[1.06] tracking-[-0.05em] sm:text-[52px]">
           From zero to interview-ready
           <br />
-          <em className={`${serif.className} font-normal tracking-normal`} style={{ fontStyle: "italic" }}>in three steps.</em>
+          in three steps.
         </h2>
       </div>
 
@@ -217,7 +216,7 @@ export function HowItWorksSection() {
                 </span>
 
                 <div className={`${flip ? "md:order-2" : "md:justify-self-end md:text-right"} ${reveal} ${on ? "" : flip ? "md:translate-x-6" : "md:-translate-x-6"}`}>
-                  <div className={`${serif.className} text-[42px] leading-none tracking-normal text-[#bec8ff] md:text-[54px]`} style={{ fontStyle: "italic" }}>{s.num}</div>
+                  <div className="text-[42px] font-medium leading-none tracking-[-0.05em] text-[#bec8ff] md:text-[54px]">{s.num}</div>
                   <h3 className="mt-3.5 text-[24px] font-medium tracking-[-0.045em] md:text-[28px]">{s.title}</h3>
                   <p className={`mt-2.5 max-w-[400px] text-[15px] leading-[1.55] tracking-[-0.03em] text-white/56 md:text-[15.5px] ${flip ? "" : "md:ml-auto"}`}>{s.body}</p>
                 </div>
@@ -232,15 +231,10 @@ export function HowItWorksSection() {
       </div>
 
       {/* CTA appears once the last step lights up */}
-      <div className="mt-7 flex justify-center">
-        <button
-          type="button"
-          onClick={() => router.push("/auth/signup")}
-          className={`inline-flex h-12 cursor-pointer items-center gap-2 rounded-lg bg-[#f0f0f0] px-5 text-[14px] font-medium tracking-[-0.04em] text-[#0a0a0a] transition-[opacity,transform,background-color] duration-[600ms] hover:bg-white motion-reduce:transition-none ${active[2] || reduce ? "translate-y-0 opacity-100 delay-500" : "pointer-events-none translate-y-3 opacity-0"}`}
-          tabIndex={active[2] || reduce ? 0 : -1}
-        >
+      <div className={`mt-7 flex justify-center transition-[opacity,transform] duration-[600ms] motion-reduce:transition-none ${active[2] || reduce ? "translate-y-0 opacity-100 delay-500" : "pointer-events-none translate-y-3 opacity-0"}`}>
+        <Button type="button" size="lg" onClick={() => router.push("/auth/signup")} tabIndex={active[2] || reduce ? 0 : -1}>
           Start your first interview
-        </button>
+        </Button>
       </div>
     </section>
   );

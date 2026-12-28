@@ -8,7 +8,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
-import { serif } from "@/lib/fonts";
+import { Button } from "@/components/ui/button";
 
 
 const PERSONAS = [
@@ -171,7 +171,7 @@ export function WhoItsForSection() {
         <h2 id="who-title" className="m-0 text-[32px] font-medium leading-[1.06] tracking-[-0.05em] sm:text-[52px]">
           Built for anyone
           <br />
-          <em className={`${serif.className} font-normal tracking-normal`} style={{ fontStyle: "italic" }}>on the job hunt.</em>
+          on the job hunt.
         </h2>
       </div>
 
@@ -219,7 +219,7 @@ export function WhoItsForSection() {
         className="relative mx-auto grid max-w-[1000px] grid-cols-1 items-center gap-5 rounded-[22px] bg-[linear-gradient(180deg,#111114,#0c0c0e)] p-6 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09),0_30px_90px_-40px_rgba(80,90,220,0.35)] md:min-h-[300px] md:grid-cols-[1fr_1.05fr] md:gap-10 md:px-11 md:py-10"
       >
         <div className={fade}>
-          <div className={`${serif.className} text-[60px] leading-[0.9] tracking-normal text-[#bec8ff] md:text-[84px]`} style={{ fontStyle: "italic" }}>{p.num}</div>
+          <div className="text-[60px] font-medium leading-[0.9] tracking-[-0.05em] text-[#bec8ff] md:text-[84px]">{p.num}</div>
           <div className="mt-3.5 text-[13px] text-white/45">{p.tag}</div>
           <h3 className="mt-1.5 text-[26px] font-medium tracking-[-0.045em] md:text-[32px]">{p.title}</h3>
           <p className="mt-2.5 max-w-[400px] text-[15px] leading-[1.55] tracking-[-0.03em] text-white/56 md:text-[15.5px]">{p.body}</p>
@@ -241,13 +241,9 @@ export function WhoItsForSection() {
           </ul>
           <div className="mt-3.5 flex items-center justify-between gap-3 rounded-[10px] bg-[linear-gradient(90deg,rgba(92,100,220,0.16),rgba(92,100,220,0.04))] px-3 py-2.5 text-[13px] shadow-[inset_0_0_0_1px_rgba(190,200,255,0.22)]">
             <span className="text-white/60">Tailored to where you are</span>
-            <button
-              type="button"
-              onClick={() => router.push("/auth/signup")}
-              className="shrink-0 cursor-pointer whitespace-nowrap rounded-[7px] bg-[#f0f0f0] px-[11px] py-1.5 font-medium text-[#0a0a0a] transition-colors hover:bg-white"
-            >
+            <Button type="button" onClick={() => router.push("/auth/signup")}>
               Start free
-            </button>
+            </Button>
           </div>
         </div>
       </div>

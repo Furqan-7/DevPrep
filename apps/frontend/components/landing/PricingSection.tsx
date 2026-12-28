@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { useRouter } from "next/navigation";
 import { motion, useInView } from "motion/react";
-import { serif } from "@/lib/fonts";
+import { Button } from "@/components/ui/button";
 import { ROLES, ROLE_CATEGORIES, ROLE_DURATION_RANGE } from "@/data/roles";
 
 const ease = [0.16, 1, 0.3, 1] as const;
@@ -116,7 +116,7 @@ export function PricingSection() {
         <h2 id="pricing-title" className="m-0 text-[34px] font-medium leading-[1.06] tracking-[-0.05em] sm:text-[52px]">
           Free while we&rsquo;re
           <br />
-          <em className={`${serif.className} font-normal tracking-normal`} style={{ fontStyle: "italic" }}>in early access.</em>
+          in early access.
         </h2>
         <p className="mx-auto mt-4 max-w-[460px] text-[15px] leading-[1.5] tracking-[-0.04em] text-white/56 sm:text-[16px]">
           No card, no trial clock. Practice as much as you like today. Pro adds resume-tailored questions and live code when it launches.
@@ -157,13 +157,9 @@ export function PricingSection() {
             ))}
           </ul>
           <div className="relative mt-[26px] flex flex-col gap-2.5">
-            <button
-              type="button"
-              onClick={() => router.push("/auth/signup")}
-              className="inline-flex h-12 cursor-pointer items-center justify-center rounded-[9px] bg-[#f0f0f0] px-[22px] text-[14px] font-medium tracking-[-0.04em] text-[#0a0a0a] transition-colors hover:bg-white"
-            >
+            <Button type="button" size="lg" onClick={() => router.push("/auth/signup")}>
               Get early access
-            </button>
+            </Button>
             <small className="text-center text-[12.5px] text-white/40">Takes about a minute to sign up</small>
           </div>
         </motion.article>
@@ -194,13 +190,9 @@ export function PricingSection() {
             ))}
           </ul>
           <div className="relative mt-[26px] flex flex-col gap-2.5">
-            <button
-              type="button"
-              onClick={() => router.push("/auth/signup?plan=pro")}
-              className="inline-flex h-12 cursor-pointer items-center justify-center rounded-[9px] bg-[rgba(10,10,10,0.56)] px-[22px] text-[14px] font-medium tracking-[-0.04em] text-[#f0f0f0] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] transition-shadow hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.24)]"
-            >
+            <Button type="button" variant="outline" size="lg" onClick={() => router.push("/auth/signup?plan=pro")}>
               Start free, upgrade later
-            </button>
+            </Button>
             <small className="text-center text-[12.5px] text-white/40">Pro isn&rsquo;t available to buy yet</small>
           </div>
         </motion.article>

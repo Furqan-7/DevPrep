@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion, useInView, useMotionValue, useMotionValueEvent, useScroll, useTransform } from "motion/react";
-import { serif } from "@/lib/fonts";
+import { Button } from "@/components/ui/button";
 
 const ease = [0.16, 1, 0.3, 1] as const;
 const DEMO_URL = "https://github.com/user-attachments/assets/e849b172-3296-481f-a1bc-5e0ba44fd50e";
@@ -79,7 +79,6 @@ export function FinalCTA() {
     transition: { duration: 0.8, delay, ease },
   });
 
-  const btn = "inline-flex h-12 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg px-5 text-[14px] font-medium tracking-[-0.04em] transition-[background-color,box-shadow] duration-200";
 
   return (
     <section aria-labelledby="cta-title" className="bg-[#0a0a0a] px-4 pb-6 font-sans text-[#f0f0f0] sm:px-4">
@@ -122,25 +121,22 @@ export function FinalCTA() {
         <motion.h2 {...reveal(0.08)} id="cta-title" className="m-0 max-w-[760px] text-[38px] font-medium leading-[1.04] tracking-[-0.05em] sm:text-[64px]">
           Your next interview
           <br />
-          starts <em className={`${serif.className} font-normal tracking-normal`} style={{ fontStyle: "italic" }}>right here.</em>
+          starts right here.
         </motion.h2>
         <motion.p {...reveal(0.18)} className="mx-auto mt-[18px] max-w-[420px] text-[15.5px] leading-[1.5] tracking-[-0.04em] text-white/56 sm:text-[16.5px]">
           Pick a role, say hello to Zara, and practice out loud. Free while we&rsquo;re in early access.
         </motion.p>
         <motion.div {...reveal(0.28)} className="mt-8 flex flex-wrap justify-center gap-3">
-          <button type="button" onClick={() => router.push("/auth/signup")} className={`${btn} bg-[#f0f0f0] text-[#0a0a0a] hover:bg-white`}>
+          <Button type="button" size="lg" onClick={() => router.push("/auth/signup")}>
             <MicIcon />
             Start a Mock Interview
-          </button>
-          <a
-            href={DEMO_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`${btn} bg-[rgba(10,10,10,0.56)] text-[#f0f0f0] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] backdrop-blur-[10px] hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.24)]`}
-          >
-            <PlayIcon />
-            Watch Demo
-          </a>
+          </Button>
+          <Button asChild variant="outline" size="lg">
+            <a href={DEMO_URL} target="_blank" rel="noopener noreferrer">
+              <PlayIcon />
+              Watch Demo
+            </a>
+          </Button>
         </motion.div>
         <motion.div {...reveal(0.36)} className="mt-4 text-[12.5px] text-white/40">No card required</motion.div>
       </div>
