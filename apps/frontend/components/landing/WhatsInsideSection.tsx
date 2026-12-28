@@ -8,10 +8,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion, useInView } from "motion/react";
-import { serif } from "@/lib/fonts";
 import { ROLES, ROLE_CATEGORIES, ROLE_DURATION_RANGE } from "@/data/roles";
 
-const mono = { fontFamily: "var(--font-jbmono, 'JetBrains Mono'), ui-monospace, monospace" };
 const ease = [0.16, 1, 0.3, 1] as const;
 
 const categoryList = (() => {
@@ -67,7 +65,7 @@ function RoleChip({ title, category }: { title: string; category: string }) {
   return (
     <span className="flex shrink-0 items-center gap-[9px] whitespace-nowrap rounded-full bg-white/[0.03] px-3.5 py-[9px] text-[13.5px] tracking-[-0.02em] text-white/[0.78] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
       {title}
-      <small style={mono} className="text-[10px] uppercase tracking-[0.06em] text-white/35">{category}</small>
+      <small className="text-[10px] uppercase tracking-[0.06em] text-white/35">{category}</small>
     </span>
   );
 }
@@ -104,7 +102,7 @@ export function WhatsInsideSection() {
         <h2 id="inside-title" className="m-0 text-[32px] font-medium leading-[1.06] tracking-[-0.05em] sm:text-[52px]">
           One place to practice
           <br />
-          <em className={`${serif.className} font-normal tracking-normal`} style={{ fontStyle: "italic" }}>every kind of round.</em>
+          every kind of round.
         </h2>
       </motion.div>
 

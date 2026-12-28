@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import Link from "next/link";
 import { useInView } from "motion/react";
-import { serif } from "@/lib/fonts";
+import { buttonVariants } from "@/components/ui/button";
 
 const DEMO_URL = "https://github.com/user-attachments/assets/e849b172-3296-481f-a1bc-5e0ba44fd50e";
 const SOCIAL = {
@@ -78,7 +78,7 @@ function FooterAnchor({ link }: { link: FooterLink }) {
 function Wordmark({ className = "" }: { className?: string }) {
   return (
     <span className={className}>
-      Dev<em className={`${serif.className} text-[1.06em] font-normal tracking-[-0.01em]`} style={{ fontStyle: "italic" }}>Prep</em>
+      DevPrep
     </span>
   );
 }
@@ -130,9 +130,9 @@ export function LandingFooter() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={k === "x" ? "DevPrep on X" : k === "linkedin" ? "LinkedIn" : "GitHub"}
-                  className="grid h-[34px] w-[34px] place-items-center rounded-[9px] text-white/60 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] transition-[color,background-color,box-shadow] duration-200 hover:bg-[rgba(190,200,255,0.08)] hover:text-[#f0f0f0] hover:shadow-[inset_0_0_0_1px_rgba(190,200,255,0.35)]"
+                  className={buttonVariants({ variant: "outline", size: "icon" })}
                 >
-                  <svg viewBox="0 0 16 16" aria-hidden="true" className="h-3.5 w-3.5">
+                  <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5">
                     <path d={ICONS[k]} fill="currentColor" />
                   </svg>
                 </a>
@@ -158,11 +158,11 @@ export function LandingFooter() {
           aria-hidden="true"
           onPointerMove={onWordMove}
           onPointerLeave={onWordLeave}
-          className="relative mt-16 select-none whitespace-nowrap text-center text-[clamp(90px,19.5vw,300px)] font-medium leading-[0.78] tracking-[-0.065em] [--lo:0] [--mx:50%]"
+          className="relative mt-16 select-none whitespace-nowrap text-center text-[clamp(80px,19.5vw,300px)] font-medium leading-[0.78] tracking-[-0.065em] [--lo:0] [--mx:50%]"
         >
-          <Wordmark className={`${slide} bg-[linear-gradient(180deg,rgba(255,255,255,0.18),rgba(255,255,255,0.03)_88%)] bg-clip-text text-transparent`} />
+          <Wordmark className={`${slide} pr-[0.065em] bg-[linear-gradient(180deg,rgba(255,255,255,0.18),rgba(255,255,255,0.03)_88%)] bg-clip-text text-transparent`} />
           <span className={`absolute inset-0 opacity-[var(--lo)] ${reduce ? "" : "transition-opacity duration-300"}`}>
-            <Wordmark className={`${slide} bg-[radial-gradient(260px_200px_at_var(--mx)_40%,rgba(210,215,255,0.9),rgba(190,200,255,0)_70%)] bg-clip-text text-transparent`} />
+            <Wordmark className={`${slide} pr-[0.065em] bg-[radial-gradient(260px_200px_at_var(--mx)_40%,rgba(210,215,255,0.9),rgba(190,200,255,0)_70%)] bg-clip-text text-transparent`} />
           </span>
         </div>
 

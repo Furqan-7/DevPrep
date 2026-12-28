@@ -8,11 +8,10 @@
 
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { motion, useInView, useReducedMotion } from "motion/react";
-import { serif } from "@/lib/fonts";
+import { buttonVariants } from "@/components/ui/button";
 
 
 const ease = [0.16, 1, 0.3, 1] as const;
-const mono = { fontFamily: "var(--font-jbmono, 'JetBrains Mono'), ui-monospace, monospace" };
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -166,12 +165,12 @@ function CodeDemo({ active, reduce }: { active: boolean; reduce: boolean }) {
   }, [active, reduce]);
 
   return (
-    <div className="flex h-full flex-col text-[12.5px]" style={mono}>
+    <div className="flex h-full flex-col font-mono text-[12.5px]">
       <div className="mb-2.5 flex items-center gap-2 font-sans text-[12px] tracking-[-0.02em] text-white/40">
         <span className="rounded-md bg-white/[0.06] px-2.5 py-1 text-[#f0f0f0]">solution.py</span>
         <span>tests.py</span>
-        <span className={`ml-auto flex items-center gap-1.5 rounded-md bg-[#f0f0f0] px-2.5 py-[5px] font-medium text-[#0a0a0a] transition-transform duration-150 ${pressed ? "scale-[0.94]" : ""}`}>
-          <svg viewBox="0 0 10 10" className="h-2.5 w-2.5" aria-hidden="true"><path d="M2.5 1.5v7L8.5 5z" fill="currentColor" /></svg>
+        <span className={buttonVariants({ size: "sm", className: `pointer-events-none ml-auto transition-transform duration-150 ${pressed ? "scale-[0.94]" : ""}` })}>
+          <svg viewBox="0 0 10 10" className="size-2.5" aria-hidden="true"><path d="M2.5 1.5v7L8.5 5z" fill="currentColor" /></svg>
           Run
         </span>
       </div>
@@ -212,7 +211,7 @@ function RolesDemo() {
         {[...ROLES, ...ROLES].map((r, i) => (
           <div key={i} className={`flex items-center justify-between rounded-[9px] px-3 py-2.5 text-[13.5px] ${r.highlight ? "bg-[rgba(190,200,255,0.07)] shadow-[inset_0_0_0_1px_rgba(190,200,255,0.45)]" : "bg-white/[0.03] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"}`}>
             <span>{r.name}</span>
-            <small style={mono} className={`text-[11px] uppercase tracking-[0.06em] ${r.highlight ? "text-[#bec8ff]" : "text-white/40"}`}>{r.category}</small>
+            <small className={`text-[11px] uppercase tracking-[0.06em] ${r.highlight ? "text-[#bec8ff]" : "text-white/40"}`}>{r.category}</small>
           </div>
         ))}
       </div>
@@ -353,7 +352,7 @@ export function FeaturesSection() {
           <h2 id="features-title" className="m-0 text-[30px] font-medium leading-[1.06] tracking-[-0.05em] sm:text-[52px]">
             Everything you need to
             <br />
-            <em className={`${serif.className} font-normal tracking-normal`} style={{ fontStyle: "italic" }}>ace the real one.</em>
+            ace the real one.
           </h2>
           <p className="mx-auto mt-4 max-w-[440px] text-[15px] leading-[1.5] tracking-[-0.04em] text-white/56 sm:text-[16px]">
             Not a question bank. A full mock interview, running live, from the first question to the final score.

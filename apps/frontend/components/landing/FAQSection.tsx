@@ -11,10 +11,9 @@ import { useEffect, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { ROLES } from "@/data/roles";
-import { serif } from "@/lib/fonts";
+import { Button } from "@/components/ui/button";
 
 const ease = [0.16, 1, 0.3, 1] as const;
-const mono = { fontFamily: "var(--font-jbmono, 'JetBrains Mono'), ui-monospace, monospace" };
 
 const FAQ_ITEMS = [
   {
@@ -77,19 +76,15 @@ export function FAQSection() {
           <h2 id="faq-title" className="m-0 text-[34px] font-medium leading-[1.06] tracking-[-0.05em] sm:text-[52px]">
             Questions,
             <br />
-            <em className={`${serif.className} font-normal tracking-normal`} style={{ fontStyle: "italic" }}>answered.</em>
+            answered.
           </h2>
           <p className="mt-4 max-w-[320px] text-[15.5px] leading-[1.55] tracking-[-0.03em] text-white/56">Everything you might want to know before your first mock interview.</p>
           <div className="mt-8 rounded-[14px] bg-[#0d0d0f] p-[18px] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] md:mt-[34px]">
             <b className="block text-[14.5px] font-medium tracking-[-0.03em]">Still curious?</b>
             <p className="mb-3.5 mt-1.5 text-[13.5px] leading-[1.5] text-white/50">The quickest way to find out is to try a session. It&rsquo;s free while we&rsquo;re in early access.</p>
-            <button
-              type="button"
-              onClick={() => router.push("/auth/signup")}
-              className="inline-flex h-[46px] cursor-pointer items-center justify-center rounded-[9px] bg-[#f0f0f0] px-5 text-[14px] font-medium tracking-[-0.04em] text-[#0a0a0a] transition-colors hover:bg-white"
-            >
+            <Button type="button" size="lg" onClick={() => router.push("/auth/signup")}>
               Start a mock interview
-            </button>
+            </Button>
           </div>
         </motion.div>
 
@@ -124,7 +119,7 @@ export function FAQSection() {
                     onClick={() => setOpen(isOpen ? null : i)}
                     className="flex w-full cursor-pointer items-center gap-4 px-[18px] py-5 text-left sm:px-[22px]"
                   >
-                    <span style={mono} className={`w-5 shrink-0 text-[11.5px] transition-colors duration-300 ${isOpen ? "text-[#bec8ff]" : "text-white/30"}`}>
+                    <span className={`w-5 shrink-0 text-[11.5px] tabular-nums transition-colors duration-300 ${isOpen ? "text-[#bec8ff]" : "text-white/30"}`}>
                       {String(i + 1).padStart(2, "0")}
                     </span>
                     <span className="flex-1 text-[15px] font-medium tracking-[-0.035em] sm:text-[16px]">{item.q}</span>

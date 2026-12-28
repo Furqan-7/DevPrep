@@ -8,7 +8,6 @@
 
 import { useEffect, useRef } from "react";
 import { motion, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
-import { serif } from "@/lib/fonts";
 
 
 type Part = { text: string; bad?: boolean };
@@ -176,7 +175,7 @@ export function ProblemSection() {
             style={{ opacity: resolveOpacity, y: resolveY, filter: resolveBlur }}
             className="mt-7 text-[34px] font-medium leading-[1.05] tracking-[-0.05em] text-[#f0f0f0] sm:mt-11 sm:text-[48px] lg:text-[60px]"
           >
-            Stop winging it. <em className={`${serif.className} font-normal tracking-normal`} style={{ fontStyle: "italic" }}>Start preparing.</em>
+            Stop winging it. Start preparing.
           </motion.h2>
 
           <div className="mt-7 grid w-full grid-cols-2 gap-2.5 sm:mt-11 sm:gap-3 lg:grid-cols-4">
