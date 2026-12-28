@@ -159,7 +159,7 @@ Create an env file for each app:
 | File | Variables |
 | --- | --- |
 | `packages/database/.env` | `DATABASE_URL` |
-| `apps/backend/.env` (copy `.env.example`) | `DATABASE_URL`, `JWT_TOKEN`, `GEMINI_API_KEY`, `CORS_ORIGIN`, `ADMIN_EMAILS`; for Google sign-in, `GOOGLE_CLIENT_ID`, `GOOGLE_SECRET_KEY` and `GOOGLE_REDIRECT_URI`; optionally `GEMINI_JSON_THINKING_LEVEL` (default `low`) for reports, code reviews and resume tools |
+| `apps/backend/.env` (copy `.env.example`) | `DATABASE_URL`, `JWT_TOKEN`, `GEMINI_API_KEY`, `CORS_ORIGIN`, `ADMIN_EMAILS`; for messages from Settings, `SUPPORT_EMAIL`; for reminder emails, `CRON_SECRET`; for Google sign-in, `GOOGLE_CLIENT_ID`, `GOOGLE_SECRET_KEY` and `GOOGLE_REDIRECT_URI`; optionally `GEMINI_JSON_THINKING_LEVEL` (default `low`) for reports, code reviews and resume tools |
 | `apps/ws-server/.env` | `GROQ_API_KEY`, `DEEPGRAM_API_KEY`, `BACKEND_URL=http://localhost:3001` |
 | `apps/frontend/.env.local` | `NEXT_PUBLIC_API_URL=http://localhost:3001`, `NEXT_PUBLIC_WS_URL=ws://localhost:8080`, `GROQ_API_KEY` (for retrying answers by voice) |
 
@@ -202,8 +202,16 @@ Routes marked 🔒 need the JWT from sign-in in a `token` header.
 | Method | Endpoint | Description |
 | --- | --- | --- |
 | POST | `/api/auth/signup`, `/api/auth/signin` | Create an account or sign in with email and password |
-| GET | `/api/auth/google`, `/api/auth/google/callback` | Google sign-in (not used by the app yet) |
-| GET | `/api/auth/me` | The signed-in user (Google sign-in keeps the JWT in a cookie) |
+| GET | `/api/auth/google`, `/api/auth/google/callback`, `/api/auth/providers` | Google sign-in, and whether it is set up (not used by the app yet) |
+| POST | `/api/auth/confirm-email` | Confirm an email address with the link's token |
+| GET / PATCH | `/api/account/settings` 🔒 | Profile details, interview and email preferences |
+| POST | `/api/account/email`, `/api/account/email/verify` 🔒 | Change your email, or get a new confirmation link |
+| GET | `/api/account/export`, `/api/account/usage` 🔒 | Download everything in the account; the plan and this hour's limits |
+| GET / DELETE | `/api/account/shared-links` 🔒 | List shared reports, or turn all links off |
+| DELETE | `/api/account/interviews` 🔒 | Delete every interview and report |
+| POST | `/api/account/sign-out-everywhere` 🔒 | End every other sign-in |
+| POST | `/api/account/support` 🔒 | Ask for help, report a bug or send an idea |
+| POST | `/api/public/jobs/emails` | Send due reminders and weekly emails (needs `CRON_SECRET`) |
 | POST | `/api/interview/generate` 🔒 | Start an interview for a role and level, optionally tailored to your resume or a job description |
 | POST | `/api/interview/turn-stream` | One interview turn: saves the answer and streams Zara's reply (called by the voice server) |
 | POST | `/api/interview/prewarm` | Loads a session into memory and warms the Gemini connection before a turn (called by the voice server) |

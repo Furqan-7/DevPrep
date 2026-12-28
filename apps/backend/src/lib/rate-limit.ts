@@ -25,7 +25,7 @@ const byUserOrIp: KeyFn = (req, res) => (res.locals.userId !== undefined ? `user
 export function rateLimit({ windowMs, max, message, key = byUserOrIp }: { windowMs: number; max: number; message: string; key?: KeyFn }) {
     const hits = new Map<string, Window>();
     limiters.push(hits);
-    return (req: Request, res: Response, next: NextFunction) => {
+    const limit = (req: Request, res: Response, next: NextFunction) => {
         const k = key(req, res);
         const now = Date.now();
         let w = hits.get(k);
@@ -40,6 +40,13 @@ export function rateLimit({ windowMs, max, message, key = byUserOrIp }: { window
         }
         next();
     };
+    /** What a signed-in user has used of this limit, for the settings page. */
+    limit.usage = (userId: number) => {
+        const w = hits.get(`user:${userId}`);
+        const active = w && w.resetAt > Date.now() ? w : null;
+        return { max, used: Math.min(max, active?.count ?? 0), resetsAt: active ? new Date(active.resetAt) : null };
+    };
+    return limit;
 }
 
 const MINUTE = 60_000;
@@ -85,3 +92,10 @@ export const aiLimit = rateLimit({ windowMs: HOUR, max: 40, message: "You've rea
 
 /** Prewarm calls from the voice server; cheap, but still a database read each. */
 export const prewarmLimit = rateLimit({ windowMs: MINUTE, max: 30, message: "Too many requests." });
+
+/** Emails confirming an address, and support messages: enough for real use, not for flooding an inbox. */
+export const accountEmailLimit = rateLimit({ windowMs: HOUR, max: 5, message: "Too many emails sent. Please try again in an hour." });
+export const supportLimit = rateLimit({ windowMs: HOUR, max: 5, message: "You've sent several messages this hour. Please try again later." });
+
+/** Exports read everything in the account. */
+export const exportLimit = rateLimit({ windowMs: HOUR, max: 5, message: "You've downloaded your data several times this hour. Please try again later." });

@@ -15,7 +15,9 @@ export function parseBody<T>(schema: ZodType<T>, req: Request, res: Response): T
     const parsed = schema.safeParse(req.body);
     if (parsed.success) return parsed.data;
     const issue = parsed.error.issues[0];
-    res.status(400).json({ success: false, message: issue ? `${issue.path.join(".") || "body"}: ${issue.message}` : "Invalid request." });
+    // Our own messages are full sentences; the library's need the field's name to make sense
+    const message = !issue ? "Invalid request." : issue.message.endsWith(".") ? issue.message : `${issue.path.join(".") || "body"}: ${issue.message}`;
+    res.status(400).json({ success: false, message });
     return null;
 }
 

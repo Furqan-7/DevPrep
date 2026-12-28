@@ -166,6 +166,7 @@ export class TextChunker {
 export class DeepgramStreamingTtsSession {
     private apiKey: string;
     private model: string;
+    private speed: number;
     private sampleRate: number;
     private onAudioChunk: (chunk: Buffer) => void;
 
@@ -187,11 +188,14 @@ export class DeepgramStreamingTtsSession {
 
     constructor(options: {
         model?: string;
+        /** Speaking rate, 1 is normal. */
+        speed?: number;
         sampleRate?: number;
         onAudioChunk: (chunk: Buffer) => void;
     }) {
         this.apiKey = process.env.DEEPGRAM_API_KEY || "";
         this.model = options.model || DEFAULT_MODEL;
+        this.speed = options.speed ?? 1;
         this.sampleRate = options.sampleRate || SAMPLE_RATE;
         this.onAudioChunk = options.onAudioChunk;
     }
@@ -213,8 +217,8 @@ export class DeepgramStreamingTtsSession {
         this.connectionState = "CONNECTING";
         const isV2 = this.model.startsWith("flux-");
         const endpointVersion = isV2 ? "v2" : "v1";
-        const url = `wss://api.deepgram.com/${endpointVersion}/speak?model=${encodeURIComponent(this.model)}&encoding=${ENCODING}&sample_rate=${this.sampleRate}`;
-        
+        const url = `wss://api.deepgram.com/${endpointVersion}/speak?model=${encodeURIComponent(this.model)}&encoding=${ENCODING}&sample_rate=${this.sampleRate}${this.speed === 1 ? "" : `&speed=${this.speed}`}`;
+
         console.log(`[DeepgramSession] WS connection started: ${url}`);
         this.ws = new WebSocket(url, {
             headers: {

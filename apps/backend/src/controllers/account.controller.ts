@@ -6,6 +6,7 @@ import { forgetSignIns, issueToken } from "../lib/auth-token";
 import { userIdOf } from "../lib/request";
 import { nameSchema } from "../lib/users";
 import { deleteInterviews } from "../services/cleanup.service";
+import { loadSettings } from "../services/settings.service";
 import { PASSWORD_MIN } from "./auth.controller";
 
 /**
@@ -19,6 +20,12 @@ const passwordSchema = z.object({
     newPassword: z.string().min(PASSWORD_MIN, `Use at least ${PASSWORD_MIN} characters.`).max(200),
 });
 const deleteSchema = z.object({ password: z.string().max(200).optional(), confirm: z.literal("DELETE") });
+
+async function isEmailVerified(userId: number, email: string) {
+    // Settings stay usable while the table isn't there yet
+    const settings = await loadSettings(userId).catch(() => null);
+    return settings?.verifiedEmail === email;
+}
 
 /** GET /api/account */
 export const getAccount = async (_req: Request, res: Response) => {
@@ -35,6 +42,7 @@ export const getAccount = async (_req: Request, res: Response) => {
                 email: user.email,
                 hasPassword: !!user.password,
                 providers: [...new Set(user.accounts.map((a) => a.provider))],
+                emailVerified: await isEmailVerified(userIdOf(res), user.email),
             },
         });
     } catch (err: any) {
@@ -74,7 +82,7 @@ export const changePassword = async (req: Request, res: Response) => {
         }
         const updated = await prisma.user.update({ where: { id }, data: { password: await bcrypt.hash(parsed.data.newPassword, 10) } });
         forgetSignIns(id);
-        return res.json({ success: true, message: "Password updated.", token: issueToken(updated) });
+        return res.json({ success: true, message: "Password updated.", token: await issueToken(updated) });
     } catch (err: any) {
         console.error("[changePassword]", err?.message ?? err);
         return res.status(500).json({ success: false, message: "Couldn't update your password." });

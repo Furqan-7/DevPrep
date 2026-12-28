@@ -22,14 +22,35 @@ function getTransporter(): Transporter | null {
     return transporter;
 }
 
-export async function sendMail({ to, subject, text, html }: { to: string; subject: string; text: string; html?: string }): Promise<void> {
+interface Mail {
+    to: string;
+    subject: string;
+    text: string;
+    html?: string;
+    replyTo?: string;
+    /** Adds the headers mail apps use to offer "Unsubscribe". */
+    unsubscribeUrl?: string;
+}
+
+/** False when emails can't be delivered: no SMTP server is configured. */
+export const canSendMail = () => getTransporter() !== null;
+
+export async function sendMail({ to, subject, text, html, replyTo, unsubscribeUrl }: Mail): Promise<void> {
     const t = getTransporter();
     if (!t) {
         if (process.env.NODE_ENV === "production") console.warn("[mailer] SMTP_HOST is not set; email not sent:", subject);
         else console.log(`[mailer] (dev, not sent) To: ${to}\nSubject: ${subject}\n\n${text}`);
         return;
     }
-    await t.sendMail({ from: process.env.MAIL_FROM || process.env.SMTP_USER, to, subject, text, html });
+    await t.sendMail({
+        from: process.env.MAIL_FROM || process.env.SMTP_USER,
+        to,
+        subject,
+        text,
+        html,
+        replyTo: replyTo ?? (process.env.SUPPORT_EMAIL?.trim() || undefined),
+        headers: unsubscribeUrl ? { "List-Unsubscribe": `<${unsubscribeUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } : undefined,
+    });
 }
 
 /** Base URL of the frontend, for links in emails. */
@@ -37,4 +58,10 @@ export function frontendUrl(): string {
     const configured = process.env.FRONTEND_URL?.trim() || process.env.CORS_ORIGIN?.split(",")[0]?.trim();
     if (configured && configured !== "*") return configured.replace(/\/$/, "");
     return process.env.NODE_ENV === "production" ? "https://dev-prep-frontend.vercel.app" : "http://localhost:3000";
+}
+
+/** Base URL of this API, for links in emails that need no page. Render sets RENDER_EXTERNAL_URL. */
+export function apiUrl(): string {
+    const configured = process.env.API_URL?.trim() || process.env.RENDER_EXTERNAL_URL?.trim();
+    return (configured || `http://localhost:${process.env.PORT || 3001}`).replace(/\/$/, "");
 }
