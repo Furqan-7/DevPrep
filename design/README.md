@@ -4,6 +4,8 @@ This guide gives DevPrep the same look as Miso: the same fonts, buttons, sizes, 
 
 **It changes only the sign-in and sign-up pages and everything inside the app. The landing page stays exactly as it is.**
 
+> **Since then:** the landing page uses the same font and the same `Button`. Its layout, colours and animations are still its own.
+
 The first part explains the look and how to build each component. The second part ([Source files](#14-source-files)) holds the finished code of every component, so nothing has to be guessed.
 
 ## Contents
@@ -114,7 +116,7 @@ All paths are inside `apps/frontend`.
 | **Inter** (variable, 100 to 900) | All text in the app and the sign-in pages | `font-sans` |
 | System monospace | Code, and the tiny captions on the sign-in pages | `font-mono` |
 
-DevPrep already loads Inter in `lib/fonts.ts`, so there is nothing to add. Don't use Outfit or the Instrument Serif italic inside the app. Those belong to the landing page.
+DevPrep already loads Inter in `lib/fonts.ts`, so there is nothing to add. Don't use Outfit, JetBrains Mono or the Instrument Serif italic, in the app or on the landing page.
 
 | Text | Size / line | Weight | Letter spacing | Classes |
 | --- | --- | --- | --- | --- |
