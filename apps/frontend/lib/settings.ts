@@ -25,6 +25,8 @@ export interface UserSettings extends VoiceSettings {
   weeklyProgress: boolean;
   productEmails: boolean;
   reminderHour: number;
+  /** First-time setup was finished or skipped. */
+  setupDone: boolean;
   timeZone: string;
 }
 

@@ -3,6 +3,8 @@ import type { Request, Response } from "express";
 import { dayKey, userIdOf } from "../lib/request";
 import type { Rubric } from "../services/evaluation.service";
 import { CODING_PROBLEMS } from "../data/coding-problems";
+import { WARM_UP_LENGTH } from "../services/interview-engine.service";
+import { buildPracticePlan } from "../services/practice-plan.service";
 
 /**
  * Overview of the user's practice: headline numbers, score trend, daily activity for the
@@ -48,7 +50,8 @@ export const getInsights = async (req: Request, res: Response) => {
     try {
         const [reports, evaluated, sessions, submissions] = await Promise.all([
             prisma.interviewReport.findMany({
-                where: { session: { userId } },
+                // Warm-ups are too short to say how ready someone is
+                where: { session: { userId, length: { gt: WARM_UP_LENGTH } } },
                 orderBy: { createdAt: "asc" },
                 select: { sessionId: true, overallScore: true, improvements: true, createdAt: true, session: { select: { role: true } } },
             }),
@@ -124,5 +127,16 @@ export const getInsights = async (req: Request, res: Response) => {
     } catch (err: any) {
         console.error("[getInsights]", err?.message ?? err);
         return res.status(500).json({ success: false, message: "Couldn't load your overview." });
+    }
+};
+
+/** GET /api/insights/plan?tz=: what to practise each day until the interview, at most a week ahead. */
+export const getPracticePlan = async (req: Request, res: Response) => {
+    try {
+        const plan = await buildPracticePlan(userIdOf(res), typeof req.query.tz === "string" ? req.query.tz : "UTC");
+        return res.json({ success: true, plan });
+    } catch (err: any) {
+        console.error("[getPracticePlan]", err?.message ?? err);
+        return res.status(500).json({ success: false, message: "Couldn't load your practice plan." });
     }
 };

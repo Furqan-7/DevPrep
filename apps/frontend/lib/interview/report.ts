@@ -51,6 +51,7 @@ export interface ReportQuestion {
   order: number;
   question: string;
   answer: string | null;
+  skipped: boolean;
   delivery: AnswerDelivery | null;
   score: number | null;
   evaluation: AnswerEvaluation | null;
@@ -75,6 +76,9 @@ export interface SessionDetail {
   status: string;
   /** Order of the question being asked (0 = intro); an unfinished interview resumes here. */
   currentQues: number;
+  /** Questions after the intro: 10, 5, or 2 for a warm-up. */
+  totalQuestions: number;
+  company: string | null;
   createdAt: string;
   tailored: { resume: boolean; job: boolean };
   shareToken: string | null;

@@ -35,7 +35,9 @@ export const getSettings = guarded("getSettings", "Couldn't load your settings."
 export const updateSettings = guarded("updateSettings", "Couldn't save your settings.", async (req, res, userId) => {
     const body = parseBody(settingsSchema, req, res);
     if (!body) return;
-    res.json({ success: true, settings: publicSettings(await saveSettings(userId, body)) });
+    const { setupDone, ...changes } = body;
+    const saved = await saveSettings(userId, { ...changes, ...(setupDone ? { setupDoneAt: new Date() } : {}) });
+    res.json({ success: true, settings: publicSettings(saved) });
 });
 
 /** GET /api/account/export: everything in the account, as a JSON file. */

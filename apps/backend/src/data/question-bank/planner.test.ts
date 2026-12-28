@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { QUESTION_BANK, questionsFor, type BankQuestion, type Level } from "./index";
 import { BLUEPRINTS } from "./blueprints";
-import { isPlannedQuestion, planInterview, planProgress, type PlanInput } from "./planner";
+import { isPlannedQuestion, planInterview, shortenPlan, planProgress, type PlanInput } from "./planner";
 
 const LEVELS: Level[] = ["fresher", "mid", "senior"];
 
@@ -128,4 +128,18 @@ test("recognises a lightly rephrased planned question but not a follow-up", () =
     const planned = "Explain the difference between Big-O, Big-Theta and Big-Omega, and why we usually quote Big-O.";
     assert.ok(isPlannedQuestion("Switching to complexity: how do Big-O, Big-Theta and Big-Omega differ, and why do we usually quote Big-O?", planned));
     assert.ok(!isPlannedQuestion("Can you give a concrete example of when your cache would return stale data?", planned));
+});
+
+test("a shorter interview keeps order, topics apart and one tailored question", () => {
+    for (const length of [2, 5]) {
+        const full = plan("frontend-engineer", "mid");
+        const short = shortenPlan(full, length);
+        assert.equal(short.length, length);
+        assert.deepEqual(short, full.filter((q) => short.includes(q)));
+
+        const tailored = planInterview({ role: "frontend-engineer", level: "mid", seenIds: new Set(), tailoring: true })!;
+        assert.ok(shortenPlan(tailored, length).includes(null));
+        assert.equal(shortenPlan(tailored, length).length, length);
+    }
+    assert.equal(shortenPlan(plan("frontend-engineer", "mid"), 10).length, 10);
 });

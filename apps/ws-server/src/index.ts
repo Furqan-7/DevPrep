@@ -45,6 +45,14 @@ interface ClientSession {
     lastPrewarmAt?: number;
 }
 
+interface Turn {
+    text: string;
+    questionNum?: number;
+    speakingMs?: number;
+    groqLatencyMs?: number;
+    skip?: boolean;
+}
+
 interface SpeculativeTranscript {
     /** Number of audio chunks it covers; any new chunk means the candidate kept talking. */
     chunks: number;
@@ -60,6 +68,9 @@ const SUPERSEDED = 4001;
 // Shown to the candidate in the interview room; details go to the server log.
 const TRANSCRIPTION_FAILED = "Zara couldn't hear that answer. Please say it again.";
 const TURN_FAILED = "Zara couldn't reply to that answer. Please say it again.";
+
+const MAX_TYPED_CHARS = 8000;
+const MAX_QUESTION_CHARS = 1200;
 
 // Backend prewarms are cheap but not free; one every few seconds per connection is plenty.
 const PREWARM_INTERVAL_MS = 3000;
@@ -161,6 +172,212 @@ wss.on("connection", (client) => {
         }
     };
 
+    const stopSpeaking = () => {
+        session.currentTtsSession?.abort();
+        session.currentTtsSession = null;
+    };
+
+    /** Says something outside a turn: the opening question, or a question again. */
+    const speak = async (text: string) => {
+        session.isSpeaking = true;
+        if (client.readyState === WebSocket.OPEN) {
+            client.send(JSON.stringify({
+                type: "tts_start",
+                format: "linear16",
+                sampleRate: 24000,
+                channels: 1,
+                model: session.voice.model,
+            }));
+            client.send(JSON.stringify({
+                type: "ai_text_chunk",
+                text: text,
+            }));
+        }
+
+        const ttsSession = new DeepgramStreamingTtsSession({
+            ...session.voice,
+            sampleRate: 24000,
+            onAudioChunk: (audioChunk) => {
+                if (client.readyState === WebSocket.OPEN) {
+                    client.send(audioChunk, { binary: true });
+                }
+            },
+        });
+        session.currentTtsSession = ttsSession;
+        ttsSession.start();
+        ttsSession.sendTextChunk(text);
+        const ttsResult = await ttsSession.finish();
+        session.currentTtsSession = null;
+
+        if (client.readyState === WebSocket.OPEN) {
+            client.send(JSON.stringify({
+                type: "ai_text_end",
+                model: session.voice.model,
+            }));
+            client.send(JSON.stringify({
+                type: "tts_end",
+                timeToFirstAudioMs: ttsResult.timeToFirstAudioMs,
+                totalTtsLatencyMs: ttsResult.totalDurationMs,
+                totalBytes: ttsResult.totalBytes,
+                audioDurationSec: ttsResult.audioDurationSec,
+                sampleRate: ttsResult.sampleRate,
+                model: ttsResult.model,
+            }));
+        }
+        session.isSpeaking = false;
+    };
+
+    /** Sends one answer (spoken, typed or skipped) to the interview engine and speaks Zara's reply. */
+    const runTurn = async ({ text, questionNum, speakingMs, groqLatencyMs, skip }: Turn) => {
+        // Enforce Authoritative Session
+        if (!session.sessionId) {
+            console.warn("[ws-server] Turn rejected: No authoritative sessionId on connection.");
+            if (client.readyState === WebSocket.OPEN) {
+                client.send(JSON.stringify({
+                    type: "error",
+                    message: "The interview isn't connected. Please reload the page to carry on.",
+                }));
+            }
+            return;
+        }
+
+        // 2. Realtime TTS + Authoritative Processing Pipeline
+        session.isGenerating = true;
+        session.isSpeaking = true;
+
+        try {
+            // Notify browser that TTS stream has started
+            if (client.readyState === WebSocket.OPEN) {
+                client.send(JSON.stringify({
+                    type: "tts_start",
+                    format: "linear16",
+                    sampleRate: 24000,
+                    channels: 1,
+                    model: session.voice.model,
+                }));
+            }
+
+            // Obtain TTS session
+            const ttsSession = (session.prewarmedTtsSession && session.prewarmedTtsSession.isAlive())
+                ? session.prewarmedTtsSession
+                : new DeepgramStreamingTtsSession({
+                    ...session.voice,
+                    sampleRate: 24000,
+                    onAudioChunk: (audioChunk) => {
+                        if (client.readyState === WebSocket.OPEN) {
+                            client.send(audioChunk, { binary: true });
+                        }
+                    },
+                });
+            if (ttsSession !== session.prewarmedTtsSession) {
+                ttsSession.start();
+            }
+            session.prewarmedTtsSession = null;
+            session.currentTtsSession = ttsSession;
+            session.persistentTtsSession = ttsSession;
+
+            const startTime = Date.now();
+            let firstTextSentTime: number | null = null;
+
+            // Text chunker sends natural spoken sentences to Deepgram and browser in realtime
+            const chunker = new TextChunker((sentenceChunk) => {
+                if (!firstTextSentTime) {
+                    firstTextSentTime = Date.now();
+                    console.log(`[TextChunker] 1st sentence ready in ${firstTextSentTime - startTime}ms: "${sentenceChunk}"`);
+                }
+
+                if (client.readyState === WebSocket.OPEN) {
+                    client.send(JSON.stringify({
+                        type: "ai_text_chunk",
+                        text: sentenceChunk,
+                    }));
+                }
+
+                ttsSession.sendTextChunk(sentenceChunk);
+            }, { minWords: 2, maxChars: 100 });
+
+            // Flush the final sentence to Deepgram the moment the spoken block ends,
+            // instead of waiting for the metrics block + DB persistence to finish.
+            let ttsFinished: Promise<Awaited<ReturnType<DeepgramStreamingTtsSession["finish"]>>> | null = null;
+            const endSpokenText = () => {
+                if (ttsFinished) return;
+                chunker.flush();
+                if (client.readyState === WebSocket.OPEN) {
+                    client.send(JSON.stringify({
+                        type: "ai_text_end",
+                        model: "authoritative-gemini",
+                    }));
+                }
+                ttsFinished = ttsSession.finish();
+                // Avoid an unhandled rejection if the turn fails before we await it
+                ttsFinished.catch(() => {});
+            };
+
+            // Connect strictly to Authoritative Backend Engine
+            console.log(`[ws-server] Routing to Authoritative Backend Engine for session #${session.sessionId}`);
+            const turnResult = await streamAuthoritativeInterviewTurn({
+                sessionId: session.sessionId,
+                candidateAnswer: text,
+                currentQuestion: session.currentQuestion,
+                speakingMs,
+                questionNum: Number.isInteger(questionNum) ? questionNum : undefined,
+                skip,
+                token: session.token,
+                onChunk: (spokenToken) => {
+                    chunker.feed(spokenToken);
+                },
+                onSpokenEnd: endSpokenText,
+            });
+
+            endSpokenText();
+
+            const ttsResult = await ttsFinished!;
+            session.currentTtsSession = null;
+
+            // Update authoritative question for the next turn
+            if (turnResult.nextQuestion) {
+                session.currentQuestion = turnResult.nextQuestion;
+                const reg = activeSessionRegistry.get(session.sessionId);
+                if (reg) reg.currentQuestion = turnResult.nextQuestion;
+            }
+
+            if (client.readyState === WebSocket.OPEN) {
+                client.send(JSON.stringify({
+                    type: "tts_end",
+                    timeToFirstAudioMs: ttsResult.timeToFirstAudioMs,
+                    totalTtsLatencyMs: ttsResult.totalDurationMs,
+                    totalBytes: ttsResult.totalBytes,
+                    audioDurationSec: ttsResult.audioDurationSec,
+                    sampleRate: ttsResult.sampleRate,
+                    model: ttsResult.model,
+                    groqLatencyMs,
+                }));
+
+                // Send turn_complete with authoritative next question and score
+                client.send(JSON.stringify({
+                    type: "turn_complete",
+                    nextQuestion: turnResult.nextQuestion,
+                    questionNum: turnResult.questionNum,
+                    totalQuestions: turnResult.totalQuestions,
+                    score: turnResult.score,
+                    isComplete: turnResult.isComplete,
+                }));
+            }
+        } catch (err: any) {
+            console.error("[ws-server] Turn execution error:", err);
+            if (client.readyState === WebSocket.OPEN) {
+                client.send(JSON.stringify({
+                    type: "error",
+                    message: TURN_FAILED,
+                }));
+            }
+        } finally {
+            session.isGenerating = false;
+            session.isSpeaking = false;
+            session.currentTtsSession = null;
+        }
+    };
+
     client.on("message", async (data: RawData, isBinary: boolean) => {
         if (isBinary) {
             const chunk = Buffer.isBuffer(data)
@@ -234,52 +451,7 @@ wss.on("connection", (client) => {
                         : `Hi, I'm Zara, your AI interviewer at DevPrep. ${parsedMessage.firstQuestion}`;
                     console.log(`[ws-server] Delivering authoritative Question 1: "${greeting}"`);
 
-                    session.isSpeaking = true;
-                    if (client.readyState === WebSocket.OPEN) {
-                        client.send(JSON.stringify({
-                            type: "tts_start",
-                            format: "linear16",
-                            sampleRate: 24000,
-                            channels: 1,
-                            model: session.voice.model,
-                        }));
-                        client.send(JSON.stringify({
-                            type: "ai_text_chunk",
-                            text: greeting,
-                        }));
-                    }
-
-                    const ttsSession = new DeepgramStreamingTtsSession({
-                        ...session.voice,
-                        sampleRate: 24000,
-                        onAudioChunk: (audioChunk) => {
-                            if (client.readyState === WebSocket.OPEN) {
-                                client.send(audioChunk, { binary: true });
-                            }
-                        },
-                    });
-                    session.currentTtsSession = ttsSession;
-                    ttsSession.start();
-                    ttsSession.sendTextChunk(greeting);
-                    const ttsResult = await ttsSession.finish();
-                    session.currentTtsSession = null;
-
-                    if (client.readyState === WebSocket.OPEN) {
-                        client.send(JSON.stringify({
-                            type: "ai_text_end",
-                            model: session.voice.model,
-                        }));
-                        client.send(JSON.stringify({
-                            type: "tts_end",
-                            timeToFirstAudioMs: ttsResult.timeToFirstAudioMs,
-                            totalTtsLatencyMs: ttsResult.totalDurationMs,
-                            totalBytes: ttsResult.totalBytes,
-                            audioDurationSec: ttsResult.audioDurationSec,
-                            sampleRate: ttsResult.sampleRate,
-                            model: ttsResult.model,
-                        }));
-                    }
-                    session.isSpeaking = false;
+                    await speak(greeting);
                 }
                 return;
             }
@@ -331,6 +503,31 @@ wss.on("connection", (client) => {
                 return;
             }
 
+            // Without speaking: a typed answer, skipping the question, or hearing it again
+            if (parsedMessage.type === "typed_answer" || parsedMessage.type === "skip_question") {
+                if (session.isGenerating) return;
+                const skip = parsedMessage.type === "skip_question";
+                const text = skip ? "" : String(parsedMessage.text ?? "").trim().slice(0, MAX_TYPED_CHARS);
+                if (!skip && !text) return;
+                stopSpeaking();
+                session.audioChunks = [];
+                session.speculative = null;
+                if (client.readyState === WebSocket.OPEN) {
+                    client.send(JSON.stringify({ type: "processing_started" }));
+                    if (!skip) client.send(JSON.stringify({ type: "transcript", text }));
+                }
+                await runTurn({ text, questionNum: parsedMessage.questionNum, skip });
+                return;
+            }
+
+            if (parsedMessage.type === "repeat_question") {
+                const question = String(parsedMessage.question ?? "").trim().slice(0, MAX_QUESTION_CHARS);
+                if (!question || session.isGenerating || session.isSpeaking) return;
+                session.audioChunks = [];
+                await speak(question);
+                return;
+            }
+
             if (parsedMessage.type === "speech_cancelled") {
                 // Client VAD decided the utterance was too short; drop buffered audio but keep the TTS prewarm.
                 session.audioChunks = [];
@@ -362,11 +559,7 @@ wss.on("connection", (client) => {
                 session.isRecording = false;
                 session.isTranscribing = true;
 
-                // Abort any currently speaking TTS
-                if (session.currentTtsSession) {
-                    session.currentTtsSession.abort();
-                    session.currentTtsSession = null;
-                }
+                stopSpeaking();
 
                 if (client.readyState === WebSocket.OPEN) {
                     client.send(JSON.stringify({ type: "processing_started" }));
@@ -444,152 +637,7 @@ wss.on("connection", (client) => {
                     }));
                 }
 
-                // Enforce Authoritative Session
-                if (!session.sessionId) {
-                    console.warn("[ws-server] Turn rejected: No authoritative sessionId on connection.");
-                    if (client.readyState === WebSocket.OPEN) {
-                        client.send(JSON.stringify({
-                            type: "error",
-                            message: "The interview isn't connected. Please reload the page to carry on.",
-                        }));
-                    }
-                    return;
-                }
-
-                // 2. Realtime TTS + Authoritative Processing Pipeline
-                session.isGenerating = true;
-                session.isSpeaking = true;
-
-                try {
-                    // Notify browser that TTS stream has started
-                    if (client.readyState === WebSocket.OPEN) {
-                        client.send(JSON.stringify({
-                            type: "tts_start",
-                            format: "linear16",
-                            sampleRate: 24000,
-                            channels: 1,
-                            model: session.voice.model,
-                        }));
-                    }
-
-                    // Obtain TTS session
-                    const ttsSession = (session.prewarmedTtsSession && session.prewarmedTtsSession.isAlive())
-                        ? session.prewarmedTtsSession
-                        : new DeepgramStreamingTtsSession({
-                            ...session.voice,
-                            sampleRate: 24000,
-                            onAudioChunk: (audioChunk) => {
-                                if (client.readyState === WebSocket.OPEN) {
-                                    client.send(audioChunk, { binary: true });
-                                }
-                            },
-                        });
-                    if (ttsSession !== session.prewarmedTtsSession) {
-                        ttsSession.start();
-                    }
-                    session.prewarmedTtsSession = null;
-                    session.currentTtsSession = ttsSession;
-                    session.persistentTtsSession = ttsSession;
-
-                    const startTime = Date.now();
-                    let firstTextSentTime: number | null = null;
-
-                    // Text chunker sends natural spoken sentences to Deepgram and browser in realtime
-                    const chunker = new TextChunker((sentenceChunk) => {
-                        if (!firstTextSentTime) {
-                            firstTextSentTime = Date.now();
-                            console.log(`[TextChunker] 1st sentence ready in ${firstTextSentTime - startTime}ms: "${sentenceChunk}"`);
-                        }
-
-                        if (client.readyState === WebSocket.OPEN) {
-                            client.send(JSON.stringify({
-                                type: "ai_text_chunk",
-                                text: sentenceChunk,
-                            }));
-                        }
-
-                        ttsSession.sendTextChunk(sentenceChunk);
-                    }, { minWords: 2, maxChars: 100 });
-
-                    // Flush the final sentence to Deepgram the moment the spoken block ends,
-                    // instead of waiting for the metrics block + DB persistence to finish.
-                    let ttsFinished: Promise<Awaited<ReturnType<DeepgramStreamingTtsSession["finish"]>>> | null = null;
-                    const endSpokenText = () => {
-                        if (ttsFinished) return;
-                        chunker.flush();
-                        if (client.readyState === WebSocket.OPEN) {
-                            client.send(JSON.stringify({
-                                type: "ai_text_end",
-                                model: "authoritative-gemini",
-                            }));
-                        }
-                        ttsFinished = ttsSession.finish();
-                        // Avoid an unhandled rejection if the turn fails before we await it
-                        ttsFinished.catch(() => {});
-                    };
-
-                    // Connect strictly to Authoritative Backend Engine
-                    console.log(`[ws-server] Routing to Authoritative Backend Engine for session #${session.sessionId}`);
-                    const turnResult = await streamAuthoritativeInterviewTurn({
-                        sessionId: session.sessionId,
-                        candidateAnswer: transcriptText,
-                        currentQuestion: session.currentQuestion,
-                        speakingMs,
-                        questionNum: Number.isInteger(parsedMessage.questionNum) ? parsedMessage.questionNum : undefined,
-                        token: session.token,
-                        onChunk: (spokenToken) => {
-                            chunker.feed(spokenToken);
-                        },
-                        onSpokenEnd: endSpokenText,
-                    });
-
-                    endSpokenText();
-
-                    const ttsResult = await ttsFinished!;
-                    session.currentTtsSession = null;
-
-                    // Update authoritative question for the next turn
-                    if (turnResult.nextQuestion) {
-                        session.currentQuestion = turnResult.nextQuestion;
-                        const reg = activeSessionRegistry.get(session.sessionId);
-                        if (reg) reg.currentQuestion = turnResult.nextQuestion;
-                    }
-
-                    if (client.readyState === WebSocket.OPEN) {
-                        client.send(JSON.stringify({
-                            type: "tts_end",
-                            timeToFirstAudioMs: ttsResult.timeToFirstAudioMs,
-                            totalTtsLatencyMs: ttsResult.totalDurationMs,
-                            totalBytes: ttsResult.totalBytes,
-                            audioDurationSec: ttsResult.audioDurationSec,
-                            sampleRate: ttsResult.sampleRate,
-                            model: ttsResult.model,
-                            groqLatencyMs,
-                        }));
-
-                        // Send turn_complete with authoritative next question and score
-                        client.send(JSON.stringify({
-                            type: "turn_complete",
-                            nextQuestion: turnResult.nextQuestion,
-                            questionNum: turnResult.questionNum,
-                            totalQuestions: turnResult.totalQuestions,
-                            score: turnResult.score,
-                            isComplete: turnResult.isComplete,
-                        }));
-                    }
-                } catch (err: any) {
-                    console.error("[ws-server] Turn execution error:", err);
-                    if (client.readyState === WebSocket.OPEN) {
-                        client.send(JSON.stringify({
-                            type: "error",
-                            message: TURN_FAILED,
-                        }));
-                    }
-                } finally {
-                    session.isGenerating = false;
-                    session.isSpeaking = false;
-                    session.currentTtsSession = null;
-                }
+                await runTurn({ text: transcriptText, questionNum: parsedMessage.questionNum, speakingMs, groqLatencyMs });
             }
         } catch (err) {
             console.error("[ws-server] Unhandled message error:", err);

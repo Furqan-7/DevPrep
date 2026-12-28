@@ -64,6 +64,8 @@ model UserSettings {
   verifiedEmail String? // the address the user has confirmed
   signInEpoch   Int     @default(0) // raised to sign out of every device
 
+  setupDoneAt DateTime? // first-time setup finished or skipped
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -130,7 +132,9 @@ model InterviewSession {
   difficulty   String
   introduction String?  @db.Text
   status       String   @default("active") // "active" | "completed"
-  currentQues  Int      @default(0) // 0 = intro stage, 1-10 = questions
+  currentQues  Int      @default(0) // 0 = intro stage, then the questions
+  length       Int      @default(10) // questions after the intro; 2 is a warm-up
+  company      String? // company the questions are aimed at
   createdAt    DateTime @default(now())
 
   // Optional context the interviewer tailors questions to (snapshots taken when the interview starts)
@@ -154,6 +158,7 @@ model InterviewQuestion {
   session    InterviewSession @relation(fields: [sessionId], references: [id])
   question   String           @db.Text
   answer     String?          @db.Text
+  skipped    Boolean          @default(false)
   score      Int?
   // Length of the spoken answer, used for speaking-pace stats in the report
   speakingMs Int?

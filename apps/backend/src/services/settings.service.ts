@@ -54,6 +54,7 @@ export const settingsSchema = z
         weeklyProgress: z.boolean(),
         productEmails: z.boolean(),
         reminderHour: z.number().int().min(0).max(23),
+        setupDone: z.literal(true),
         timeZone: z.string().max(60).refine(isTimeZone, "Unknown time zone."),
     })
     .partial();
@@ -79,13 +80,14 @@ const DEFAULTS: Omit<UserSettings, "userId" | "createdAt" | "updatedAt"> = {
     lastWeeklyAt: null,
     verifiedEmail: null,
     signInEpoch: 0,
+    setupDoneAt: null,
 };
 
 /** The settings as the app sees them, without the internal columns. */
 export function publicSettings(row: UserSettings | null) {
-    const { lastReminderAt, lastWeeklyAt, verifiedEmail, signInEpoch, ...rest } = { ...DEFAULTS, ...row };
+    const { lastReminderAt, lastWeeklyAt, verifiedEmail, signInEpoch, setupDoneAt, ...rest } = { ...DEFAULTS, ...row };
     const { userId, createdAt, updatedAt, ...settings } = rest as Partial<UserSettings> & typeof rest;
-    return { ...settings, interviewDate: settings.interviewDate?.toISOString().slice(0, 10) ?? null };
+    return { ...settings, setupDone: !!setupDoneAt, interviewDate: settings.interviewDate?.toISOString().slice(0, 10) ?? null };
 }
 
 export const loadSettings = (userId: number) => prisma.userSettings.findUnique({ where: { userId } });

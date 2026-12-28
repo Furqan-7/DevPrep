@@ -230,6 +230,7 @@ Routes marked 🔒 need the JWT from sign-in in a `token` header.
 | GET | `/api/coding/problems` | The coding-round problems and their tests |
 | GET / POST | `/api/coding/submissions` 🔒 | Your submissions, or submit a solution for an AI code review |
 | GET | `/api/insights` 🔒 | Overview: stats, score trend, activity, streaks, readiness and focus areas |
+| GET | `/api/insights/plan` 🔒 | What to practise each day until your interview |
 | GET | `/api/admin/stats` 🔒 | Usage stats, for accounts in `ADMIN_EMAILS` only |
 
 The frontend also has one route of its own: `POST /api/transcribe` turns a recorded retry into text with Groq Whisper.
