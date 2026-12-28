@@ -1,17 +1,17 @@
-import { Difficulty } from "@repo/database";
-import { report } from "node:process";
 import { z } from "zod";
+import { emailSchema, nameSchema } from "./lib/users";
 
 
 export const signupSchema = z.object({
-    username: z.string().min(3).max(20),
-    email: z.string().email(),
-    password: z.string().min(6),
+    username: nameSchema,
+    email: emailSchema,
+    password: z.string().min(6).max(200),
 });
 
 export const signinSchema = z.object({
-    email: z.string().email(),
-    password: z.string().min(6),
+    // Kept as typed: accounts from before emails were lower-cased prefer an exact match
+    email: z.string().trim().max(254).pipe(z.email()),
+    password: z.string().min(6).max(200),
 });
 
 

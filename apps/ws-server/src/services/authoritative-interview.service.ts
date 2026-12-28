@@ -13,6 +13,8 @@ export interface AuthoritativeTurnInput {
     currentQuestion?: string;
     /** Length of the candidate's spoken answer. */
     speakingMs?: number;
+    /** Order of the question being answered, so an answer resent after a dropped connection isn't counted twice. */
+    questionNum?: number;
     token?: string;
     onChunk: (spokenChunk: string) => void;
     /** Called once the spoken text is complete (before metrics/DB work finishes). */
@@ -29,7 +31,7 @@ const BACKEND_URL = process.env.BACKEND_URL || "http://localhost:3001";
 export async function streamAuthoritativeInterviewTurn(
     input: AuthoritativeTurnInput
 ): Promise<TurnResult> {
-    const { sessionId, candidateAnswer, currentQuestion, speakingMs, token, onChunk, onSpokenEnd } = input;
+    const { sessionId, candidateAnswer, currentQuestion, speakingMs, questionNum, token, onChunk, onSpokenEnd } = input;
 
     const endpoint = `${BACKEND_URL}/api/interview/turn-stream`;
     console.log(`[AuthoritativeService] Requesting turn stream from: ${endpoint} for session #${sessionId}`);
@@ -50,6 +52,7 @@ export async function streamAuthoritativeInterviewTurn(
             candidateAnswer,
             currentQuestion,
             speakingMs,
+            questionNum,
         }),
     });
 
@@ -95,7 +98,7 @@ export async function streamAuthoritativeInterviewTurn(
                             score: typeof data.score === "number" ? data.score : 7,
                             nextQuestion: data.nextQuestion ?? null,
                             interviewerMessage: data.interviewerMessage || "",
-                            questionNum: data.questionNum || 1,
+                            questionNum: data.questionNum ?? 1,
                             totalQuestions: data.totalQuestions || 10,
                         };
                     } else if (data.type === "error") {

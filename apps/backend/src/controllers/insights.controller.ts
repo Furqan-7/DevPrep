@@ -58,11 +58,12 @@ export const getInsights = async (req: Request, res: Response) => {
                 take: RUBRIC_SAMPLE,
                 select: { evaluation: true },
             }),
-            prisma.interviewSession.findMany({ where: { userId, createdAt: { gte: since } }, select: { createdAt: true } }),
+            // currentQues moves past 0 with the first answer: opening an interview isn't practice yet
+            prisma.interviewSession.findMany({ where: { userId, currentQues: { gt: 0 }, createdAt: { gte: since } }, select: { createdAt: true } }),
             prisma.codingSubmission.findMany({ where: { userId }, select: { problem: true, passed: true, total: true, createdAt: true } }),
         ]);
 
-        // daily activity: interviews started and code submitted
+        // daily activity: interviews with an answer and code submitted
         const counts = new Map<string, number>();
         const bump = (d: Date) => {
             if (d < since) return;

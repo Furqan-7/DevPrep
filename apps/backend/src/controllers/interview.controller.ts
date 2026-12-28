@@ -137,7 +137,7 @@ export const prewarmInterview = async (req: Request, res: Response) => {
  */
 export const streamInterviewTurn = async (req: Request, res: Response) => {
     try {
-        const { sessionId, candidateAnswer, currentQuestion, speakingMs } = req.body;
+        const { sessionId, candidateAnswer, currentQuestion, speakingMs, questionNum } = req.body;
 
         if (!sessionId || !candidateAnswer) {
             return res.status(400).json({
@@ -169,6 +169,7 @@ export const streamInterviewTurn = async (req: Request, res: Response) => {
             candidateAnswer: String(candidateAnswer).trim(),
             currentQuestionText: currentQuestion ? String(currentQuestion).trim() : undefined,
             speakingMs: Number.isInteger(speakingMs) && speakingMs > 0 ? speakingMs : undefined,
+            questionNum: Number.isInteger(questionNum) && questionNum >= 0 ? questionNum : undefined,
             onSpokenChunk: (chunk: string) => {
                 res.write(`data: ${JSON.stringify({ type: "spoken_chunk", text: chunk })}\n\n`);
             },

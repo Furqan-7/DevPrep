@@ -110,7 +110,8 @@ function serialize(session: LoadedSession) {
 export const listSessions = async (_req: Request, res: Response) => {
     try {
         const sessions = await prisma.interviewSession.findMany({
-            where: { userId: userIdOf(res) },
+            // Interviews opened and left before the first answer have nothing to show or continue
+            where: { userId: userIdOf(res), currentQues: { gt: 0 } },
             orderBy: { createdAt: "desc" },
             take: 50,
             include: {

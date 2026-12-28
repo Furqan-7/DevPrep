@@ -3,6 +3,14 @@ import type { MicVAD } from "@ricky0123/vad-web";
 
 const WS_URL = process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:8080";
 
+// Waits between reconnect attempts; after the last one the candidate is told to reload.
+const RECONNECT_DELAYS_MS = [300, 1000, 2000, 4000, 8000, 8000, 10_000, 10_000, 15_000, 15_000, 15_000];
+const CONNECT_TIMEOUT_MS = 10_000;
+/** ws-server closes with this code when the interview was opened somewhere else. */
+const SUPERSEDED = 4001;
+
+const NOT_REACHABLE = "We couldn't reach Zara. Check your connection, then reload the page to try again.";
+
 export interface TtsMetrics {
   timeToFirstAudioMs?: number;
   totalTtsLatencyMs?: number;
@@ -42,6 +50,21 @@ export interface StartInterviewConfig {
   firstQuestion?: string;
   /** Continuing an unfinished interview: Zara welcomes the candidate back instead of introducing herself. */
   resumed?: boolean;
+  /** Order of the question being asked (0 = intro). */
+  questionNum?: number;
+}
+
+/**
+ * The interview's connection: "reconnecting" while it is retried after dropping, "lost" once
+ * retrying stopped. An answer given meanwhile is kept and sent when the connection is back.
+ */
+export type ConnectionState = "ok" | "reconnecting" | "lost";
+
+/** The candidate's current answer, kept until Zara has replied so it can be sent again. */
+interface HeldAnswer {
+  audio: ArrayBuffer[];
+  /** The candidate has finished speaking. */
+  ended: boolean;
 }
 
 export interface UseRealtimeVoiceOptions {
@@ -252,6 +275,18 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
   const [mimeTypeUsed, setMimeTypeUsed] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isMuted, setIsMuted] = useState(false);
+  const [connection, setConnection] = useState<ConnectionState>("ok");
+
+  // Everything needed to carry on after the connection drops
+  const sessionRef = useRef<StartInterviewConfig | null>(null); // set while an interview is running
+  const questionNumRef = useRef(0);
+  const heldAnswerRef = useRef<HeldAnswer | null>(null);
+  const greetingRef = useRef(false); // Zara is still asking the opening question
+  const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reconnectAttemptRef = useRef(0);
+  const resumedSocketRef = useRef<WebSocket | null>(null);
+  const onDropRef = useRef<() => void>(() => {});
 
   // References
   const wsRef = useRef<WebSocket | null>(null);
@@ -302,6 +337,14 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
   }, []);
 
   const cleanupMicrophone = useCallback(() => {
+    sessionRef.current = null;
+    heldAnswerRef.current = null;
+    greetingRef.current = false;
+    for (const timer of [resumeTimerRef, reconnectTimerRef]) {
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = null;
+    }
+    setConnection("ok");
     if (aiRevealTimerRef.current) {
       clearInterval(aiRevealTimerRef.current);
       aiRevealTimerRef.current = null;
@@ -392,8 +435,10 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
       const ws = new WebSocket(wsUrl);
       ws.binaryType = "arraybuffer";
       wsRef.current = ws;
+      const timeout = setTimeout(() => ws.close(), CONNECT_TIMEOUT_MS);
 
       ws.onopen = () => {
+        clearTimeout(timeout);
         setWsStatus("connected");
         wsConnectingPromiseRef.current = null;
         resolve(ws);
@@ -459,6 +504,7 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
             setVadState("ai_speaking");
             setIsTtsSpeaking(true);
             setTtsAudioBytes(0);
+            setError(null);
             const sampleRate = data.sampleRate || 24000;
             if (!pcmPlayerRef.current) {
               pcmPlayerRef.current = new PcmStreamPlayer(sampleRate);
@@ -508,8 +554,10 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
             // Calculate remaining audio playback time before resuming VAD listening
             const remainingSec = pcmPlayerRef.current?.getRemainingPlayTime() ?? 0;
             const cooldownMs = Math.max(150, Math.ceil(remainingSec * 1000) + 250);
+            greetingRef.current = false;
 
-            setTimeout(() => {
+            resumeTimerRef.current = setTimeout(() => {
+              resumeTimerRef.current = null;
               setIsTtsSpeaking(false);
               // Multi-turn automatic resume: Return to listening with mic active
               vadStateRef.current = "listening";
@@ -518,25 +566,22 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
               turnRef.current.silenceMs = 0;
               setSilenceProgress(0);
 
+              // Nothing was answered if Zara was only greeting the candidate
+              const turn = lastTurnDataRef.current;
+              if (!turn) return;
+              lastTurnDataRef.current = null;
               // Count the turn and notify outside a state updater: React may run
               // updaters twice, which would report every turn twice.
               turnCountRef.current += 1;
-              const nextTurn = turnCountRef.current;
-              setTurnCount(nextTurn);
-              const turnPayload: TurnData = {
-                turnNumber: nextTurn,
-                nextQuestion: lastTurnDataRef.current?.nextQuestion,
-                questionNum: lastTurnDataRef.current?.questionNum,
-                totalQuestions: lastTurnDataRef.current?.totalQuestions,
-                score: lastTurnDataRef.current?.score,
-                isComplete: lastTurnDataRef.current?.isComplete,
-              };
-              lastTurnDataRef.current = null;
-              optionsRef.current.onTurnComplete?.(turnPayload);
+              setTurnCount(turnCountRef.current);
+              optionsRef.current.onTurnComplete?.({ ...turn, turnNumber: turnCountRef.current });
             }, cooldownMs);
 
             optionsRef.current.onTtsEnd?.(data);
           } else if (data.type === "turn_complete") {
+            // The answer is saved: nothing to send again
+            heldAnswerRef.current = null;
+            if (typeof data.questionNum === "number") questionNumRef.current = data.questionNum;
             lastTurnDataRef.current = {
               turnNumber: data.questionNum || 1,
               nextQuestion: data.nextQuestion,
@@ -546,6 +591,7 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
               isComplete: data.isComplete,
             };
           } else if (data.type === "empty_speech") {
+            heldAnswerRef.current = null;
             setIsTranscribing(false);
             setIsAiResponding(false);
             setIsTtsSpeaking(false);
@@ -556,7 +602,8 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
             setSilenceProgress(0);
           } else if (data.type === "error") {
             console.error("[useRealtimeVoice] Server error:", data.message);
-            setError(data.message || "An error occurred during processing");
+            heldAnswerRef.current = null;
+            setError(data.message || "Something went wrong with that answer. Please say it again.");
             setIsTranscribing(false);
             setIsAiResponding(false);
             setIsTtsSpeaking(false);
@@ -571,28 +618,132 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
         }
       };
 
-      ws.onclose = () => {
+      ws.onclose = (event) => {
+        clearTimeout(timeout);
         wsConnectingPromiseRef.current = null;
         setWsStatus("disconnected");
         setIsAiResponding(false);
         setIsTtsSpeaking(false);
+        reject(new Error(NOT_REACHABLE)); // no effect once the connection has opened
+        if (!sessionRef.current) return;
+        if (event.code === SUPERSEDED) {
+          cleanupMicrophone();
+          setError("This interview was opened in another tab. Carry on there, or reload this page to continue here.");
+        } else {
+          onDropRef.current();
+        }
       };
 
-      ws.onerror = (err) => {
-        wsConnectingPromiseRef.current = null;
-        console.error("[useRealtimeVoice] Error:", err);
-        setError("WebSocket connection failed. Ensure ws-server is running on port 8080.");
-        setWsStatus("disconnected");
-        setIsTranscribing(false);
-        setIsAiResponding(false);
-        setIsTtsSpeaking(false);
-        reject(err);
+      // A close event always follows and says what to do next
+      ws.onerror = () => {
+        console.warn("[useRealtimeVoice] Connection to the interview server failed.");
       };
     });
 
     wsConnectingPromiseRef.current = connPromise;
     return connPromise;
-  }, [wsUrl]);
+  }, [wsUrl, cleanupMicrophone]);
+
+  /** Puts a new connection where the old one left off. */
+  const resumeOnServer = useCallback((ws: WebSocket) => {
+    const session = sessionRef.current;
+    if (!session) return;
+    const send = (message: object) => ws.send(JSON.stringify(message));
+    const answer = heldAnswerRef.current;
+
+    send({
+      type: "init_session",
+      sessionId: session.sessionId,
+      token: session.token,
+      role: session.role,
+      difficulty: session.difficulty,
+      // Asked again only if the candidate hadn't heard all of it
+      ...(greetingRef.current ? { firstQuestion: session.firstQuestion, resumed: true } : {}),
+    });
+    send({ type: "start_recording", mimeType: "audio/wav", sampleRate: sampleRateRef.current });
+    if (!answer) return;
+    send({ type: "speech_started" });
+    for (const chunk of answer.audio) ws.send(chunk);
+    // The question number lets the server recognise an answer it had already received
+    if (answer.ended) send({ type: "speech_ended", questionNum: questionNumRef.current });
+  }, []);
+
+  const reconnect = useCallback(async () => {
+    reconnectTimerRef.current = null;
+    if (!sessionRef.current) return;
+    try {
+      const ws = await connectWebSocket();
+      if (resumedSocketRef.current === ws) return; // two attempts shared this connection
+      resumedSocketRef.current = ws;
+      reconnectAttemptRef.current = 0;
+      setConnection("ok");
+      setError(null);
+      resumeOnServer(ws);
+    } catch {
+      /* onclose schedules the next attempt */
+    }
+  }, [connectWebSocket, resumeOnServer]);
+
+  /** Carries on by itself after the connection drops: the microphone stays on and the answer is kept. */
+  const handleDrop = useCallback(() => {
+    if (!sessionRef.current || reconnectTimerRef.current) return;
+    setWsStatus("disconnected");
+    setIsAiResponding(false);
+    setIsTranscribing(false);
+    if (heldAnswerRef.current?.ended || greetingRef.current) {
+      // Zara will say this again from the start
+      if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+      resumeTimerRef.current = null;
+      if (aiRevealTimerRef.current) clearInterval(aiRevealTimerRef.current);
+      aiRevealTimerRef.current = null;
+      pcmPlayerRef.current?.stop();
+      setIsTtsSpeaking(false);
+      vadStateRef.current = "processing";
+      setVadState("processing");
+    }
+    const delay = RECONNECT_DELAYS_MS[reconnectAttemptRef.current];
+    if (delay === undefined) {
+      setConnection("lost");
+      setError("We couldn't reconnect. Your finished answers are saved: reload the page to carry on from this question.");
+      return;
+    }
+    reconnectAttemptRef.current += 1;
+    setConnection("reconnecting");
+    setError(heldAnswerRef.current ? "Connection lost. Reconnecting… Your answer is kept and will be sent." : "Connection lost. Reconnecting…");
+    reconnectTimerRef.current = setTimeout(() => void reconnect(), delay);
+  }, [reconnect]);
+
+  useEffect(() => {
+    onDropRef.current = handleDrop;
+  }, [handleDrop]);
+
+  /** Tries again now, e.g. after the automatic attempts stopped. */
+  const retryConnection = useCallback(() => {
+    if (!sessionRef.current || wsRef.current?.readyState === WebSocket.OPEN) return;
+    if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
+    reconnectAttemptRef.current = 0;
+    setConnection("reconnecting");
+    void reconnect();
+  }, [reconnect]);
+
+  // The browser notices a lost network before the socket does
+  useEffect(() => {
+    const onOffline = () => {
+      const ws = wsRef.current;
+      if (!sessionRef.current || !ws) return;
+      ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;
+      ws.close();
+      wsRef.current = null;
+      wsConnectingPromiseRef.current = null;
+      handleDrop();
+    };
+    window.addEventListener("offline", onOffline);
+    window.addEventListener("online", retryConnection);
+    return () => {
+      window.removeEventListener("offline", onOffline);
+      window.removeEventListener("online", retryConnection);
+    };
+  }, [handleDrop, retryConnection]);
 
   const startInterview = useCallback(async (configOrEvent?: StartInterviewConfig | unknown) => {
     if (isStartingInterviewRef.current) {
@@ -636,6 +787,8 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
 
     try {
       // 1. Connect Single WebSocket
+      sessionRef.current = null;
+      heldAnswerRef.current = null;
       const ws = await connectWebSocket();
 
       // If authoritative session config is provided, initialize session on ws-server
@@ -652,8 +805,13 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
           }));
         }
 
+        sessionRef.current = config;
+        questionNumRef.current = config.questionNum ?? 0;
+        reconnectAttemptRef.current = 0;
+
         // If Question 1 is being spoken, set state to ai_speaking to prevent mic feedback
         if (config.firstQuestion) {
+          greetingRef.current = true;
           vadStateRef.current = "ai_speaking";
           setVadState("ai_speaking");
           setIsTtsSpeaking(true);
@@ -676,8 +834,9 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
 
       // 4. Tell the server the recording format
       setMimeTypeUsed("audio/wav");
-      if (ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({
+      const socket = wsRef.current; // may have reconnected while the browser asked for the microphone
+      if (socket?.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({
           type: "start_recording",
           mimeType: "audio/wav",
           sampleRate: vadSampleRate,
@@ -711,8 +870,7 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
       // Audio is streamed to the server while the candidate is still talking, so the
       // upload is already done when the turn ends and the server can pre-warm TTS early.
       const sendFrames = (frames: Float32Array[]) => {
-        const socket = wsRef.current;
-        if (!frames.length || !socket || socket.readyState !== WebSocket.OPEN) return;
+        if (!frames.length) return;
         const total = frames.reduce((length, currentFrame) => length + currentFrame.length, 0);
         const audio = new Float32Array(total);
         let offset = 0;
@@ -721,7 +879,9 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
           offset += currentFrame.length;
         }
         const pcm = float32ToInt16Pcm(audio);
-        socket.send(pcm);
+        heldAnswerRef.current?.audio.push(pcm);
+        const socket = wsRef.current;
+        if (socket?.readyState === WebSocket.OPEN) socket.send(pcm);
         turnRef.current.sentFrames += 1;
         turnRef.current.sentBytes += pcm.byteLength;
       };
@@ -735,10 +895,10 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
         setSilenceProgress(0);
 
         const socket = wsRef.current;
-        if (!enoughSpeech || !socket || socket.readyState !== WebSocket.OPEN) {
-          if (socket && socket.readyState === WebSocket.OPEN) {
-            socket.send(JSON.stringify({ type: "speech_cancelled" }));
-          }
+        const connected = socket?.readyState === WebSocket.OPEN;
+        if (!enoughSpeech) {
+          heldAnswerRef.current = null;
+          if (connected) socket.send(JSON.stringify({ type: "speech_cancelled" }));
           vadStateRef.current = "listening";
           setVadState("listening");
           return;
@@ -751,7 +911,9 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
 
         setChunksSent((prev) => prev + sentFrames);
         setBytesSent((prev) => prev + sentBytes);
-        socket.send(JSON.stringify({ type: "speech_ended" }));
+        // Without a connection the answer waits here and is sent after reconnecting
+        if (heldAnswerRef.current) heldAnswerRef.current.ended = true;
+        if (connected) socket.send(JSON.stringify({ type: "speech_ended", questionNum: questionNumRef.current }));
       };
 
       const vad = await MicVAD.new({
@@ -810,6 +972,7 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
               turn.startCount = 0;
 
               // Open the server-side turn (resets its buffer and pre-warms TTS), then stream pre-roll
+              heldAnswerRef.current = { audio: [], ended: false };
               const socket = wsRef.current;
               if (socket && socket.readyState === WebSocket.OPEN) {
                 socket.send(JSON.stringify({ type: "speech_started" }));
@@ -889,16 +1052,13 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
     } catch (err: unknown) {
       console.error("[useRealtimeVoice] Failed to start interview:", err);
       cleanupMicrophone();
-      const errorObj = err as { name?: string; message?: string };
-      if (errorObj?.name === "NotAllowedError" || errorObj?.name === "PermissionDeniedError") {
-        setError("Microphone permission denied. Please allow microphone access to proceed.");
+      const name = (err as { name?: string })?.name;
+      if (name === "NotAllowedError" || name === "PermissionDeniedError") {
+        setError("Your browser is blocking the microphone. Allow it from the address bar, then reload the page.");
+      } else if (name === "NotFoundError" || name === "NotReadableError") {
+        setError("We couldn't use your microphone. Check that it's connected and not in use by another app, then reload the page.");
       } else {
-        // A failed WebSocket rejects with a bare Event (no message): say what actually went wrong.
-        setError(
-          err instanceof Event
-            ? "Couldn't reach the interview server. Make sure ws-server is running, then reload the page."
-            : errorObj?.message || "Failed to start interview recording.",
-        )
+        setError(NOT_REACHABLE);
       }
     } finally {
       isStartingInterviewRef.current = false;
@@ -965,6 +1125,8 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
     endInterview,
     clearTranscript,
     clearAll,
+    connection,
+    retryConnection,
     isMuted,
     toggleMute,
     wsUrl,

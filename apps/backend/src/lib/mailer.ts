@@ -36,5 +36,5 @@ export async function sendMail({ to, subject, text, html }: { to: string; subjec
 export function frontendUrl(): string {
     const configured = process.env.FRONTEND_URL?.trim() || process.env.CORS_ORIGIN?.split(",")[0]?.trim();
     if (configured && configured !== "*") return configured.replace(/\/$/, "");
-    return process.env.NODE_ENV === "production" ? "https://devprep-frontend.vercel.app" : "http://localhost:3000";
+    return process.env.NODE_ENV === "production" ? "https://dev-prep-frontend.vercel.app" : "http://localhost:3000";
 }

@@ -1,32 +1,24 @@
 import { NextFunction, Request, Response } from "express";
-import jwt from "jsonwebtoken";
 import { config } from "dotenv";
+import { verifyToken } from "./lib/auth-token";
 config();
 
-
-export function MiddleWhere(req: Request, res: Response, next: NextFunction) {
-
+/** Requires a valid sign-in token in the `token` header and sets res.locals.userId. */
+export async function MiddleWhere(req: Request, res: Response, next: NextFunction) {
     const token = req.headers.token;
 
-    if (!token || typeof token !== 'string') {
-        return res.status(411).json({
-            message: "Invalid Token"
-        });
+    if (!token || typeof token !== "string") {
+        return res.status(411).json({ message: "Invalid Token" });
     }
 
     try {
-        const decoded = jwt.verify(token, process.env.JWT_TOKEN as string);
-
-        if (!decoded || typeof decoded !== 'object' || !('userId' in decoded)) {
-            return res.status(404).json({
-                message: "Invalid Token",
-            });
-        }
-        res.locals.userId = decoded.userId;
-        next();
-    } catch {
-        return res.status(403).json({
-            message: "Invalid or Expired Token",
-        });
+        const userId = await verifyToken(token);
+        if (!userId) return res.status(403).json({ message: "Invalid or Expired Token" });
+        res.locals.userId = userId;
+    } catch (err: any) {
+        // The database is unreachable: not a reason to sign anyone out
+        console.error("[MiddleWhere]", err?.message ?? err);
+        return res.status(503).json({ success: false, message: "Something went wrong on our side. Please try again." });
     }
+    next();
 }

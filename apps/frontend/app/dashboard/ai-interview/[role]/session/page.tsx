@@ -86,7 +86,8 @@ export default function InterviewSessionPage() {
 
   const handleTurnComplete = useCallback(
     (turnData: TurnData) => {
-      if (turnData?.nextQuestion) {
+      setError(null);
+      if (turnData.nextQuestion) {
         setData((prev) => {
           if (!prev) return prev;
           return {
@@ -97,16 +98,16 @@ export default function InterviewSessionPage() {
       }
       // Side effects stay out of the state updater (React may run updaters twice).
       const q = currentQRef.current;
-      const nextQ = q + 1;
+      const nextQ = turnData.questionNum ?? q + 1; // the server knows the position
       currentQRef.current = nextQ;
       setCurrentQ(nextQ);
       setAnswered((prev) => new Set([...prev, q]));
-      if (turnData?.isComplete || nextQ >= totalQuestions) {
+      if (turnData.isComplete) {
         endRealtimeInterviewRef.current();
         setPhase("done");
       }
     },
-    [totalQuestions],
+    [],
   );
 
   const handleError = useCallback((err: string) => {
@@ -306,6 +307,7 @@ export default function InterviewSessionPage() {
         difficulty: data?.level ?? "medium",
         firstQuestion: data?.firstQuestion,
         resumed: resumedAt !== null,
+        questionNum: currentQRef.current,
       });
     } catch (err: unknown) {
       console.error("[InterviewSession] Failed to start voice session:", err);

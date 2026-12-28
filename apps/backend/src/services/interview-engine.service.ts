@@ -22,6 +22,12 @@ export interface ProcessTurnInput {
     currentQuestionText?: string;
     /** How long the candidate spoke, for speaking-pace stats. */
     speakingMs?: number;
+    /**
+     * Order of the question this answers (0 = intro). When the interview is already past it,
+     * the answer was sent twice (the connection dropped before Zara's reply arrived), and the
+     * saved reply is given again instead of scoring it as an answer to the next question.
+     */
+    questionNum?: number;
     onSpokenChunk: (chunk: string) => void;
     /** Fired as soon as the spoken block is complete, before metrics parsing and DB writes. */
     onSpokenEnd?: () => void;
@@ -136,6 +142,48 @@ async function loadSession(sessionId: number): Promise<CachedSession | null> {
     return entry;
 }
 
+// Turns of one interview run one at a time, so a resent answer waits for the original.
+const runningTurns = new Map<number, Promise<unknown>>();
+
+export async function processInterviewTurn(input: ProcessTurnInput): Promise<TurnResult> {
+    const previous = runningTurns.get(input.sessionId) ?? Promise.resolve();
+    const turn = previous.catch(() => {}).then(async () => (await savedReply(input)) ?? runTurn(input));
+    runningTurns.set(input.sessionId, turn);
+    try {
+        return await turn;
+    } finally {
+        if (runningTurns.get(input.sessionId) === turn) runningTurns.delete(input.sessionId);
+    }
+}
+
+/** Gives Zara's saved reply again when this question was already answered; null when it wasn't. */
+async function savedReply({ sessionId, questionNum, onSpokenChunk, onSpokenEnd }: ProcessTurnInput): Promise<TurnResult | null> {
+    if (questionNum === undefined) return null;
+    const session = await loadSession(sessionId);
+    if (!session) return null;
+    const isComplete = session.status === "completed";
+    if (!isComplete && session.currentQues <= questionNum) return null;
+
+    const answered = await prisma.interviewQuestion.findUnique({
+        where: { sessionId_order: { sessionId, order: questionNum } },
+        select: { feedback: true, score: true },
+    });
+    const next = isComplete ? null : (session.questions.find((q) => q.order === session.currentQues)?.question ?? null);
+    // The saved reply ends with the question that follows it, so it only fits one question back
+    const oneBack = isComplete || session.currentQues === questionNum + 1;
+    const message = (oneBack && answered?.feedback) || next || "This interview has finished. Your report is ready.";
+    onSpokenChunk(message);
+    onSpokenEnd?.();
+    return {
+        isComplete,
+        score: answered?.score ?? 0,
+        nextQuestion: next,
+        interviewerMessage: message,
+        questionNum: session.currentQues,
+        totalQuestions: TOTAL_QUESTIONS,
+    };
+}
+
 /**
  * Authoritative Interview Engine.
  * Single source of truth for:
@@ -144,7 +192,7 @@ async function loadSession(sessionId: number): Promise<CachedSession | null> {
  * - Next question generation & spoken delivery
  * - Database persistence & consistency
  */
-export async function processInterviewTurn(input: ProcessTurnInput): Promise<TurnResult> {
+async function runTurn(input: ProcessTurnInput): Promise<TurnResult> {
     const { sessionId, candidateAnswer, currentQuestionText, speakingMs, onSpokenChunk } = input;
 
     const { onSpokenEnd } = input;
