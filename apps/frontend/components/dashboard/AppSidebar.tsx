@@ -9,7 +9,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CircleHelp, Flame, LogIn, LogOut, Plus, Settings, type LucideIcon } from "lucide-react";
+import { CircleHelp, Flame, LogIn, LogOut, Plus, Settings, UserRound, type LucideIcon } from "lucide-react";
 import { LogoTile } from "@/components/brand/Logo";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { buttonVariants } from "@/components/ui/button";
@@ -23,6 +23,7 @@ import { NAV_GROUPS, NAV_ITEMS, activeItem, roleColor } from "./nav";
 
 const HOW = "/dashboard/ai-interview/how-it-works";
 const SETTINGS = "/dashboard/settings";
+const PROFILE = "/dashboard/profile";
 const signInHref = (pathname: string) => `/auth/signin?next=${encodeURIComponent(pathname)}`;
 
 // ------------------------------------------------------------------ rail
@@ -59,7 +60,7 @@ export function AppRail({ account, menuOpen, onSignOut }: { account: Account | n
         {account?.signedIn ? (
           <DropdownMenu>
             <DropdownMenuTrigger aria-label="Account menu" className="mt-1 cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <Avatar className="size-8 border border-border-strong">
+              <Avatar className={cn("size-8 border border-border-strong", active?.href === PROFILE && "ring-2 ring-foreground/70 ring-offset-2 ring-offset-sidebar")}>
                 <AvatarFallback>{account.initials}</AvatarFallback>
               </Avatar>
             </DropdownMenuTrigger>
@@ -69,6 +70,11 @@ export function AppRail({ account, menuOpen, onSignOut }: { account: Account | n
                 <p className="m-0 text-[11px] font-normal text-muted-foreground">Free · Early access</p>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link href={PROFILE}>
+                  <UserRound /> Your profile
+                </Link>
+              </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link href={SETTINGS}>
                   <Settings /> Settings
@@ -157,6 +163,11 @@ export function AppSidebar({ account, insights, onSignOut, onNavigate }: { accou
         {onNavigate && account && (
           // On a phone the column of icons isn't there, so its buttons are here
           <div className="flex flex-col gap-0.5 border-t pt-3 md:hidden">
+            {account.signedIn && (
+              <Link href={PROFILE} onClick={onNavigate} className={cn(ROW, active?.href === PROFILE && ROW_ON)}>
+                <UserRound /> Your profile
+              </Link>
+            )}
             <Link href={HOW} onClick={onNavigate} className={ROW}>
               <CircleHelp /> How it works
             </Link>
@@ -187,7 +198,7 @@ export function AppSidebar({ account, insights, onSignOut, onNavigate }: { accou
               <span key={i} className={cn("h-1 flex-1 rounded-full", i < Math.min(streak, 7) ? "bg-warning" : "bg-border-strong")} />
             ))}
           </div>
-          <p className="m-0 mt-2.5 text-[11px] leading-[1.45] text-muted-foreground">{streak > 0 ? "Practise today to keep it going." : "One interview or coding problem a day builds it."}</p>
+          <p className="m-0 mt-2.5 text-[11px] leading-[1.45] text-muted-foreground">{streak > 0 ? "Practise today to keep it going." : "One interview a day builds it."}</p>
         </div>
       )}
     </div>

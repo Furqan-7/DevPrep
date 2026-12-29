@@ -2,17 +2,15 @@
 
 /**
  * GitHub-style contribution grid: one column per week (Sunday first), the last 53 weeks,
- * shaded by how many practice actions happened that day.
+ * shaded by how many interviews were done that day.
  */
 
 import { useMemo } from "react";
+import { DAY_SHADES, dayShade } from "@/components/app/kit";
 import { cn } from "@/lib/utils";
 
 const WEEKS = 53;
 const DAY_MS = 86_400_000;
-const LEVELS = ["bg-muted", "bg-brand/30", "bg-brand/55", "bg-brand/80", "bg-brand"];
-
-const level = (n: number) => (n === 0 ? 0 : n === 1 ? 1 : n <= 3 ? 2 : n <= 5 ? 3 : 4);
 
 /** YYYY-MM-DD of a local date, matching the keys the API returns for the viewer's time zone. */
 const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -49,14 +47,14 @@ export function ActivityHeatmap({ activity }: { activity: { date: string; count:
               {m.label}
             </span>
           ))}
-          <div className="grid gap-[3px]" style={{ gridTemplateColumns: `repeat(${WEEKS}, minmax(0, 1fr))` }} role="img" aria-label={`${total} practice actions in the last year`}>
+          <div className="grid gap-[3px]" style={{ gridTemplateColumns: `repeat(${WEEKS}, minmax(0, 1fr))` }} role="img" aria-label={`${total} ${total === 1 ? "interview" : "interviews"} in the last year`}>
             {weeks.map((days, w) => (
               <div key={w} className="grid gap-[3px]">
                 {days.map(({ date, count, future }) => (
                   <span
                     key={key(date)}
-                    title={future ? undefined : `${count} ${count === 1 ? "action" : "actions"} on ${date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`}
-                    className={cn("aspect-square w-full rounded-[3px]", future ? "bg-transparent" : LEVELS[level(count)])}
+                    title={future ? undefined : `${count} ${count === 1 ? "interview" : "interviews"} on ${date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`}
+                    className={cn("aspect-square w-full rounded-[3px]", future ? "bg-transparent" : dayShade(count))}
                   />
                 ))}
               </div>
@@ -66,7 +64,7 @@ export function ActivityHeatmap({ activity }: { activity: { date: string; count:
       </div>
       <div className="mt-3 flex items-center justify-end gap-1.5 text-[11px] text-muted-foreground">
         Less
-        {LEVELS.map((c) => (
+        {DAY_SHADES.map((c) => (
           <span key={c} className={cn("size-[11px] rounded-[3px]", c)} />
         ))}
         More

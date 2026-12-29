@@ -240,7 +240,7 @@ function Activity({ insights }: { insights: Insights }) {
           </div>
         ))}
       </div>
-      <Card title="Activity" hint="Interviews and code submissions per day, for the past year." aside={<Chip>Last 12 months</Chip>}>
+      <Card title="Activity" hint="Interviews per day, for the past year." aside={<Chip>Last 12 months</Chip>}>
         <div className="px-5 pb-5">
           <ActivityHeatmap activity={insights.activity} />
         </div>

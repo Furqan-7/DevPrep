@@ -19,6 +19,13 @@ export interface UserSettings extends VoiceSettings {
   linkedinUrl: string | null;
   githubUrl: string | null;
   portfolioUrl: string | null;
+  /** The username in the profile's address, /u/<handle>. */
+  handle: string | null;
+  location: string | null;
+  /** Skills added by hand. */
+  skills: string[];
+  /** Anyone with the address can open the profile. */
+  publicProfile: boolean;
   /** Level picked by default for interviews; null follows `level`. */
   interviewLevel: Level | null;
   practiceReminders: boolean;

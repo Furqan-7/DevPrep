@@ -7,7 +7,7 @@
 
 import Link from "next/link";
 import { motion } from "motion/react";
-import { ArrowRight, FileChartColumn, FileText, Mic, Sparkles } from "lucide-react";
+import { ArrowRight, ChevronRight, FileChartColumn, FileText, Mic, Sparkles } from "lucide-react";
 import { StatusPill } from "@/components/app/blocks";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -35,14 +35,19 @@ export function ProfilePanel({ account, insights }: { account: Account | null; i
         {/* banner */}
         <div className="fx-stripes h-[76px] border-b border-border bg-muted" />
         <div className="px-4 pb-4">
-          <Avatar className="-mt-9 size-[68px] rounded-full ring-4 ring-card">
-            <AvatarFallback className="rounded-full bg-accent text-[20px] font-medium text-foreground">{account?.initials ?? "·"}</AvatarFallback>
-          </Avatar>
-          <div className="mt-3 flex items-center gap-2">
-            <h2 className="m-0 truncate text-[18px] font-medium tracking-[-0.04em] text-foreground">{account?.name || "Your profile"}</h2>
-            <StatusPill tone="ok">Active</StatusPill>
-          </div>
-          <p className="m-0 mt-0.5 text-[12px] text-muted-foreground">Free · Early access</p>
+          <Link href="/dashboard/profile" className="group -mx-1.5 -mt-9 block rounded-lg px-1.5 pb-1 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <Avatar className="size-[68px] rounded-full ring-4 ring-card">
+              <AvatarFallback className="rounded-full bg-accent text-[20px] font-medium text-foreground">{account?.initials ?? "·"}</AvatarFallback>
+            </Avatar>
+            <div className="mt-3 flex items-center gap-2">
+              <h2 className="m-0 truncate text-[18px] font-medium tracking-[-0.04em] text-foreground">{account?.name || "Your profile"}</h2>
+              <StatusPill tone="ok">Active</StatusPill>
+              <span className="ml-auto flex shrink-0 items-center text-[12px] text-muted-foreground transition-colors group-hover:text-foreground">
+                View profile <ChevronRight className="size-3.5" />
+              </span>
+            </div>
+            <p className="m-0 mt-0.5 text-[12px] text-muted-foreground">Free · Early access</p>
+          </Link>
 
           <div className="mt-4 grid grid-cols-3 gap-2">
             {[
