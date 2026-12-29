@@ -64,6 +64,7 @@ https://github.com/user-attachments/assets/e849b172-3296-481f-a1bc-5e0ba44fd50e
 
 **See your progress**
 - An **overview** with interviews reviewed, coding problems solved and your current streak
+- A **profile** with your username, skills scored from your answers, badges, streaks and a graph of the days you interviewed. It's private until you turn on sharing, which gives it a public link (`/u/<username>`)
 - A score trend, an activity heatmap for the past year, and **readiness by role**, weighted toward your last three reports
 - **Focus areas:** your weakest answer skill across recent interviews, with advice on how to improve it
 
@@ -124,7 +125,7 @@ flowchart TB
 DevPrep/
 ├── apps/
 │   ├── frontend/                # Next.js app
-│   │   ├── app/                 # landing page, /dashboard, interview room, shared reports (/r/[token])
+│   │   ├── app/                 # landing page, /dashboard, interview room, shared reports (/r/[token]), public profiles (/u/[username])
 │   │   ├── components/          # overview, interviews, report, coding, resume, applications
 │   │   ├── hooks/               # useRealtimeVoice: VAD, WebSocket and audio playback
 │   │   ├── lib/                 # API clients, the coding test runner
@@ -205,6 +206,7 @@ Routes marked 🔒 need the JWT from sign-in in a `token` header.
 | GET | `/api/auth/google`, `/api/auth/google/callback`, `/api/auth/providers` | Google sign-in, and whether it is set up (not used by the app yet) |
 | POST | `/api/auth/confirm-email` | Confirm an email address with the link's token |
 | GET / PATCH | `/api/account/settings` 🔒 | Profile details, interview and email preferences |
+| GET | `/api/account/profile` 🔒 | Your profile: details, skills, scores, badges and the days you practised |
 | POST | `/api/account/email`, `/api/account/email/verify` 🔒 | Change your email, or get a new confirmation link |
 | GET | `/api/account/export`, `/api/account/usage` 🔒 | Download everything in the account; the plan and this hour's limits |
 | GET / DELETE | `/api/account/shared-links` 🔒 | List shared reports, or turn all links off |
@@ -224,6 +226,7 @@ Routes marked 🔒 need the JWT from sign-in in a `token` header.
 | POST | `/api/interview/questions/:id/attempts` 🔒 | Retry one answer and get it scored (up to five times) |
 | POST / DELETE | `/api/interview/sessions/:id/share` 🔒 | Create or remove the report's share link |
 | GET | `/api/public/reports/:token` | A shared report, without the answers |
+| GET | `/api/public/profiles/:username` | A profile its owner made public, without private details |
 | GET / PUT / DELETE | `/api/resume` 🔒 | Read, upload (PDF, up to 5 MB) or delete your resume |
 | POST | `/api/resume/match` 🔒 | Check the resume against a job description |
 | POST | `/api/resume/cover-letter` 🔒 | Draft a cover letter for a job description |
