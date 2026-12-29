@@ -44,6 +44,10 @@ model UserSettings {
   linkedinUrl   String?
   githubUrl     String?
   portfolioUrl  String?
+  handle        String?   @unique // the username in the profile's address, /u/<handle>
+  location      String?
+  skills        String[]  @default([]) // added by hand; the others come from answers
+  publicProfile Boolean   @default(false) // anyone with the address can open the profile
 
   // Interviews
   interviewLevel String? // level picked by default; null follows `level`

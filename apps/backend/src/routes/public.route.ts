@@ -1,8 +1,9 @@
 import crypto from "crypto";
 import { Router } from "express";
+import { getPublicProfile } from "../controllers/profile.controller";
 import { getSharedReport } from "../controllers/report.controller";
 import { z } from "zod";
-import { clientErrorLimit, pageViewLimit } from "../lib/rate-limit";
+import { clientErrorLimit, pageViewLimit, publicProfileLimit } from "../lib/rate-limit";
 import { runDueEmails, unsubscribe } from "../services/notification.service";
 import { countPageView } from "../services/usage.service";
 
@@ -10,6 +11,7 @@ import { countPageView } from "../services/usage.service";
 const router: Router = Router();
 
 router.get("/reports/:token", getSharedReport);
+router.get("/profiles/:username", publicProfileLimit, getPublicProfile);
 
 const page = (message: string) =>
     `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>DevPrep</title><body style="font:16px/1.5 system-ui;max-width:32rem;margin:20vh auto;padding:0 1.5rem"><p>${message}</p>`;

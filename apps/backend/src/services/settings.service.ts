@@ -1,5 +1,6 @@
 import { prisma, type UserSettings } from "@repo/database";
 import { z } from "zod";
+import { skillKey } from "../data/skills";
 
 /** The user's profile details and preferences. A row is created when the first one is saved. */
 
@@ -26,6 +27,35 @@ const isTimeZone = (tz: string) => {
     }
 };
 
+export const HANDLE_MIN = 3;
+export const HANDLE_MAX = 30;
+export const SKILLS_MAX = 20;
+/** Lower case letters and digits, with single hyphens or underscores between them. */
+export const HANDLE_PATTERN = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/;
+// Names that would look like they speak for DevPrep
+const RESERVED_HANDLES = new Set(["admin", "administrator", "devprep", "help", "moderator", "official", "staff", "support", "team", "zara"]);
+export const isReservedHandle = (handle: string) => RESERVED_HANDLES.has(handle);
+
+const oneLine = (s: string) => s.trim().replace(/\s+/g, " ");
+const handle = z
+    .string()
+    .transform((v) => v.trim().replace(/^@/, "").toLowerCase())
+    .pipe(
+        z
+            .string()
+            .min(HANDLE_MIN, `Use at least ${HANDLE_MIN} characters for your username.`)
+            .max(HANDLE_MAX, `Use at most ${HANDLE_MAX} characters for your username.`)
+            .regex(HANDLE_PATTERN, "Use letters, numbers, hyphens and underscores in your username.")
+            .refine((v) => !isReservedHandle(v), "That username is taken."),
+    );
+const skills = z
+    .array(z.string().transform(oneLine).pipe(z.string().max(30, "Use at most 30 characters for a skill.")))
+    .transform((list) => {
+        const seen = new Set<string>();
+        return list.filter((s) => skillKey(s) && !seen.has(skillKey(s)) && seen.add(skillKey(s)));
+    })
+    .refine((list) => list.length <= SKILLS_MAX, `Add at most ${SKILLS_MAX} skills.`);
+
 export const settingsSchema = z
     .object({
         targetRole: z.string().regex(/^[a-z0-9-]{2,60}$/).nullable(),
@@ -40,6 +70,15 @@ export const settingsSchema = z
         linkedinUrl: link,
         githubUrl: link,
         portfolioUrl: link,
+        handle,
+        location: z
+            .string()
+            .transform(oneLine)
+            .pipe(z.string().max(60, "Use at most 60 characters for your location."))
+            .nullable()
+            .transform((v) => v || null),
+        skills,
+        publicProfile: z.boolean(),
         interviewLevel: z.enum(LEVELS).nullable(),
         voice: z.enum(VOICES),
         voiceSpeed: z
@@ -66,6 +105,10 @@ const DEFAULTS: Omit<UserSettings, "userId" | "createdAt" | "updatedAt"> = {
     linkedinUrl: null,
     githubUrl: null,
     portfolioUrl: null,
+    handle: null,
+    location: null,
+    skills: [],
+    publicProfile: false,
     interviewLevel: null,
     voice: "hannah",
     voiceSpeed: 1,

@@ -1,4 +1,4 @@
-import { prisma } from "@repo/database";
+import { Prisma, prisma } from "@repo/database";
 import type { Request, Response } from "express";
 import { z } from "zod";
 import { forgetSignIns, issueToken } from "../lib/auth-token";
@@ -36,8 +36,18 @@ export const updateSettings = guarded("updateSettings", "Couldn't save your sett
     const body = parseBody(settingsSchema, req, res);
     if (!body) return;
     const { setupDone, ...changes } = body;
-    const saved = await saveSettings(userId, { ...changes, ...(setupDone ? { setupDoneAt: new Date() } : {}) });
-    res.json({ success: true, settings: publicSettings(saved) });
+    if (changes.publicProfile && !changes.handle && !(await loadSettings(userId))?.handle) {
+        return res.status(400).json({ success: false, message: "Choose a username first." });
+    }
+    try {
+        const saved = await saveSettings(userId, { ...changes, ...(setupDone ? { setupDoneAt: new Date() } : {}) });
+        return res.json({ success: true, settings: publicSettings(saved) });
+    } catch (err) {
+        // The username is the only value here that two people can't share
+        const taken = changes.handle && err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002";
+        if (!taken) throw err;
+        return res.status(409).json({ success: false, message: "That username is taken." });
+    }
 });
 
 /** GET /api/account/export: everything in the account, as a JSON file. */

@@ -104,5 +104,8 @@ export const transcriptionLimit = rateLimit({ windowMs: HOUR, max: 60, message: 
 export const pageViewLimit = rateLimit({ windowMs: MINUTE, max: 60, message: "Too many requests." });
 export const clientErrorLimit = rateLimit({ windowMs: HOUR, max: 30, message: "Too many requests." });
 
+/** Public profiles, opened without signing in. */
+export const publicProfileLimit = rateLimit({ windowMs: MINUTE, max: 60, message: "Too many requests. Please wait a minute and try again." });
+
 /** Exports read everything in the account. */
 export const exportLimit = rateLimit({ windowMs: HOUR, max: 5, message: "You've downloaded your data several times this hour. Please try again later." });

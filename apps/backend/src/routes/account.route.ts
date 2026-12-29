@@ -3,6 +3,7 @@ import { MiddleWhere } from "../Middlewhere";
 import { changePassword, deleteAccount, getAccount, updateAccount } from "../controllers/account.controller";
 import { requestEmailChange, resendConfirmation } from "../controllers/email.controller";
 import { connectGoogle, disconnectGoogle } from "../controllers/google.controller";
+import { getProfile } from "../controllers/profile.controller";
 import {
     contactSupport,
     deleteInterviewHistory,
@@ -21,6 +22,7 @@ const router: Router = Router();
 router.use(MiddleWhere);
 router.get("/", getAccount);
 router.patch("/", updateAccount);
+router.get("/profile", getProfile);
 router.get("/settings", getSettings);
 router.patch("/settings", updateSettings);
 router.get("/usage", getUsage);
