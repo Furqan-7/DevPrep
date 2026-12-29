@@ -73,7 +73,7 @@ export function ScoreChip({ value, outOf = 10, suffix = true, className = "" }: 
  * Frame for the report pages. Inside the app the dashboard shell draws the canvas; the
  * public shared report is standalone, so it brings its own dark background and header.
  */
-export function PageShell({ children, standalone = false }: { children: ReactNode; standalone?: boolean }) {
+export function PageShell({ children, standalone = false, label = "Shared interview report" }: { children: ReactNode; standalone?: boolean; label?: string }) {
   const inner = <main className="mx-auto max-w-[1080px] px-4 pb-20 pt-6 sm:px-6 lg:px-8">{children}</main>;
   if (!standalone) return <div data-theme="dark">{inner}</div>;
   return (
@@ -82,7 +82,7 @@ export function PageShell({ children, standalone = false }: { children: ReactNod
         <Link href="/" className="flex items-center gap-2.5 text-[14px] font-medium tracking-[-0.01em] text-foreground">
           <LogoTile /> DevPrep
         </Link>
-        <span className="rounded-full border border-border bg-muted/40 px-2.5 py-1 text-[12px] text-muted-foreground">Shared interview report</span>
+        <span className="rounded-full border border-border bg-muted/40 px-2.5 py-1 text-[12px] text-muted-foreground">{label}</span>
       </header>
       {inner}
     </div>

@@ -82,11 +82,9 @@ async function sendReminder(row: Row, now: Date): Promise<boolean> {
     if (!reminderDue(row, now) || !(await claim(row, "lastReminderAt", now))) return false;
     const today = dayKey(now, row.timeZone);
     const since = new Date(now.getTime() - DAY_MS);
-    const [sessions, submissions] = await Promise.all([
-        prisma.interviewSession.findMany({ where: answeredSince(row.userId, since), select: { createdAt: true } }),
-        prisma.codingSubmission.findMany({ where: { userId: row.userId, createdAt: { gte: since } }, select: { createdAt: true } }),
-    ]);
-    if ([...sessions, ...submissions].some((r) => dayKey(r.createdAt, row.timeZone) === today)) return false;
+    // The streak counts interviews, so only an interview makes the reminder unnecessary
+    const sessions = await prisma.interviewSession.findMany({ where: answeredSince(row.userId, since), select: { createdAt: true } });
+    if (sessions.some((r) => dayKey(r.createdAt, row.timeZone) === today)) return false;
 
     const days = row.interviewDate ? Math.round((row.interviewDate.getTime() - Date.parse(today)) / DAY_MS) : null;
     const countdown = days === null || days < 0 ? null : days === 0 ? "Your interview is today. Good luck!" : `Your interview is in ${days} ${days === 1 ? "day" : "days"}.`;
@@ -94,7 +92,7 @@ async function sendReminder(row: Row, now: Date): Promise<boolean> {
         row,
         "practiceReminders",
         days !== null && days > 0 ? `${days} ${days === 1 ? "day" : "days"} to go: time to practise` : "Time for today's practice",
-        [...(countdown ? [countdown] : []), "You haven't practised today yet. One interview or one coding problem keeps your streak going."],
+        [...(countdown ? [countdown] : []), "You haven't done an interview today yet. One keeps your streak going."],
         { label: "Start practising", path: "/dashboard" },
     );
     return true;

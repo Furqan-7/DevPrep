@@ -89,5 +89,9 @@ export function Ring({ value, size = 36, stroke = 3, color = "var(--foreground)"
   );
 }
 
+/** Shades for a day on a practice graph, from none to four interviews or more. */
+export const DAY_SHADES = ["bg-muted", "bg-brand/30", "bg-brand/55", "bg-brand/80", "bg-brand"];
+export const dayShade = (interviews: number) => DAY_SHADES[Math.min(interviews, DAY_SHADES.length - 1)];
+
 /** Colour for a score out of 100. The limits are DevPrep's own; only the colours are new. */
 export const scoreColor = (score: number) => (score >= 80 ? "var(--success)" : score >= 60 ? "var(--info)" : score >= 40 ? "var(--warning)" : "var(--destructive)");

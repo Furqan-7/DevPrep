@@ -26,7 +26,7 @@ const ROUTES = {
     github: "https://github.com/Furqan-7",
 };
 
-const LAST_UPDATED = "December 23, 2026";
+const LAST_UPDATED = "December 29, 2026";
 const CONTACT_EMAIL = "bodarnifurqan07@gmail.com";
 const SITE_URL = "https://dev-prep-frontend.vercel.app";
 
@@ -317,7 +317,7 @@ export default function PrivacyPage() {
                             <Body>
                                 <P>We collect the following categories of information:</P>
                                 <SubHeading>Account &amp; Profile Information</SubHeading>
-                                <BulletList items={["Your name and email address", "Your password, stored only as a one-way hash (bcrypt) that we cannot read back", "Your Google account ID, if you sign in with Google", "Profile details and preferences you save in Settings, such as your target role and interview date"]} />
+                                <BulletList items={["Your name and email address", "Your password, stored only as a one-way hash (bcrypt) that we cannot read back", "Your Google account ID, if you sign in with Google", "Profile details and preferences you save, such as your username, location, links, skills, target role and interview date"]} />
                                 <SubHeading>Voice &amp; Audio Data</SubHeading>
                                 <BulletList items={[<>Audio captured through your microphone during mock interview sessions, which is sent to <strong>Groq&apos;s Whisper API</strong> for real-time speech-to-text transcription</>, "Audio is processed in transit and is not retained by DevPrep beyond what is necessary to produce the transcription (see Section 5 for retention details)"]} />
                                 <SubHeading>Interview Content</SubHeading>
@@ -375,6 +375,7 @@ export default function PrivacyPage() {
                                     ))}
                                 </div>
                                 <P className="mt-5">We do not sell, rent, or share your personal data with advertisers, data brokers, or any other third parties not listed above.</P>
+                                <P className="mt-3">Some things you can choose to share yourself. Your profile is private until you turn on sharing. While sharing is on, anyone with its link can see your name, username, role, level, location, links, scores, badges, streaks, the days you practised, and skills you do well in or added yourself. A shared report shows its scores and feedback. Neither shows your email address or your answers, and you can turn both off at any time.</P>
                             </Body>
                         </section>
                         <Divider />

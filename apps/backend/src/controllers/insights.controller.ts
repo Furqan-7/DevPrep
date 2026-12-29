@@ -5,9 +5,10 @@ import type { Rubric } from "../services/evaluation.service";
 import { CODING_PROBLEMS } from "../data/coding-problems";
 import { WARM_UP_LENGTH } from "../services/interview-engine.service";
 import { buildPracticePlan } from "../services/practice-plan.service";
+import { YEAR_DAYS, countDays, loadPracticeTimes, since, streaksOf } from "../services/streak.service";
 
 /**
- * Overview of the user's practice: headline numbers, score trend, daily activity for the
+ * Overview of the user's practice: headline numbers, score trend, interviews per day for the
  * heatmap and streaks, rubric averages (where answers are weakest) and readiness per role.
  * Days are counted in the time zone given as ?tz= (an IANA name), defaulting to UTC.
  */
@@ -15,40 +16,13 @@ import { buildPracticePlan } from "../services/practice-plan.service";
 const TREND_LENGTH = 12;
 const RUBRIC_SAMPLE = 60; // most recent evaluated answers
 const READINESS_WEIGHTS = [3, 2, 1]; // newest report counts most
-const ACTIVITY_DAYS = 371; // 53 weeks, one full heatmap
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** Current and longest run of consecutive active days. A run stays current until a full day is missed. */
-export function streaks(days: Set<string>, today: string, yesterday: string) {
-    const sorted = [...days].sort();
-    let longest = 0;
-    let run = 0;
-    let prev: number | null = null;
-    for (const d of sorted) {
-        const t = Date.parse(d);
-        run = prev !== null && t - prev === DAY_MS ? run + 1 : 1;
-        longest = Math.max(longest, run);
-        prev = t;
-    }
-    let current = 0;
-    if (days.has(today) || days.has(yesterday)) {
-        let t = Date.parse(days.has(today) ? today : yesterday);
-        while (days.has(new Date(t).toISOString().slice(0, 10))) {
-            current++;
-            t -= DAY_MS;
-        }
-    }
-    return { current, longest };
-}
 
 export const getInsights = async (req: Request, res: Response) => {
     const userId = userIdOf(res);
     const tz = typeof req.query.tz === "string" ? req.query.tz : "UTC";
-    const since = new Date(Date.now() - ACTIVITY_DAYS * DAY_MS);
 
     try {
-        const [reports, evaluated, sessions, submissions] = await Promise.all([
+        const [reports, evaluated, times, submissions] = await Promise.all([
             prisma.interviewReport.findMany({
                 // Warm-ups are too short to say how ready someone is
                 where: { session: { userId, length: { gt: WARM_UP_LENGTH } } },
@@ -61,22 +35,14 @@ export const getInsights = async (req: Request, res: Response) => {
                 take: RUBRIC_SAMPLE,
                 select: { evaluation: true },
             }),
-            // currentQues moves past 0 with the first answer: opening an interview isn't practice yet
-            prisma.interviewSession.findMany({ where: { userId, currentQues: { gt: 0 }, createdAt: { gte: since } }, select: { createdAt: true } }),
+            loadPracticeTimes(userId),
             prisma.codingSubmission.findMany({ where: { userId }, select: { problem: true, passed: true, total: true, createdAt: true } }),
         ]);
 
-        // daily activity: interviews with an answer and code submitted
-        const counts = new Map<string, number>();
-        const bump = (d: Date) => {
-            if (d < since) return;
-            const k = dayKey(d, tz);
-            counts.set(k, (counts.get(k) ?? 0) + 1);
-        };
-        sessions.forEach((s) => bump(s.createdAt));
-        submissions.forEach((s) => bump(s.createdAt));
+        // interviews per day, and the streaks they make
         const now = new Date();
-        const streak = streaks(new Set(counts.keys()), dayKey(now, tz), dayKey(new Date(now.getTime() - DAY_MS), tz));
+        const days = countDays(times, tz);
+        const streak = streaksOf(days, dayKey(now, tz));
 
         // rubric averages across recent answers
         const rubrics = evaluated.map((q) => (q.evaluation as { rubric?: Rubric } | null)?.rubric).filter((r): r is Rubric => !!r);
@@ -118,7 +84,7 @@ export const getInsights = async (req: Request, res: Response) => {
                     longestStreak: streak.longest,
                 },
                 trend: reports.slice(-TREND_LENGTH).map((r) => ({ sessionId: r.sessionId, role: r.session.role, date: r.createdAt, score: r.overallScore })),
-                activity: [...counts.entries()].map(([date, count]) => ({ date, count })).sort((a, b) => a.date.localeCompare(b.date)),
+                activity: since(days, dayKey(now, tz), YEAR_DAYS),
                 rubric,
                 readiness,
                 nextSteps: { sessionId: latest?.sessionId ?? null, items: Array.isArray(nextSteps) ? nextSteps.slice(0, 3) : [] },

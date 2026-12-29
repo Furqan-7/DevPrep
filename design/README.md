@@ -73,8 +73,9 @@ All paths are inside `apps/frontend`.
 | --- | --- |
 | Sign in, sign up, forgot and reset password | `app/auth/*/page.tsx`, `components/auth/*` |
 | The frame: menu, top bar, search | `components/dashboard/DashboardShell.tsx`, `AppSidebar.tsx` |
-| Every page inside | `app/dashboard/**`, `components/{overview,interviews,report,coding,applications,resume,settings,admin}/*` |
+| Every page inside | `app/dashboard/**`, `components/{overview,interviews,report,coding,applications,resume,settings,admin,profile}/*` |
 | The shared report page | `app/r/[token]`, `components/report/SharedReportView.tsx` |
+| The public profile page | `app/u/[username]`, `components/profile/PublicProfileView.tsx` |
 | Shared components | `components/ui/*`, `components/app/*` |
 
 **Never touch these**
