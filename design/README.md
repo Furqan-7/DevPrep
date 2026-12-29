@@ -4,8 +4,6 @@ This guide gives DevPrep the same look as Miso: the same fonts, buttons, sizes, 
 
 **It changes only the sign-in and sign-up pages and everything inside the app. The landing page stays exactly as it is.**
 
-> **Since then:** the landing page uses the same font and the same `Button`. Its layout, colours and animations are still its own.
-
 The first part explains the look and how to build each component. The second part ([Source files](#14-source-files)) holds the finished code of every component, so nothing has to be guessed.
 
 ## Contents
@@ -73,9 +71,8 @@ All paths are inside `apps/frontend`.
 | --- | --- |
 | Sign in, sign up, forgot and reset password | `app/auth/*/page.tsx`, `components/auth/*` |
 | The frame: menu, top bar, search | `components/dashboard/DashboardShell.tsx`, `AppSidebar.tsx` |
-| Every page inside | `app/dashboard/**`, `components/{overview,interviews,report,coding,applications,resume,settings,admin,profile}/*` |
+| Every page inside | `app/dashboard/**`, `components/{overview,interviews,report,coding,applications,resume,settings,admin}/*` |
 | The shared report page | `app/r/[token]`, `components/report/SharedReportView.tsx` |
-| The public profile page | `app/u/[username]`, `components/profile/PublicProfileView.tsx` |
 | Shared components | `components/ui/*`, `components/app/*` |
 
 **Never touch these**
@@ -117,7 +114,7 @@ All paths are inside `apps/frontend`.
 | **Inter** (variable, 100 to 900) | All text in the app and the sign-in pages | `font-sans` |
 | System monospace | Code, and the tiny captions on the sign-in pages | `font-mono` |
 
-DevPrep already loads Inter in `lib/fonts.ts`, so there is nothing to add. Don't use Outfit, JetBrains Mono or the Instrument Serif italic, in the app or on the landing page.
+DevPrep already loads Inter in `lib/fonts.ts`, so there is nothing to add. Don't use Outfit or the Instrument Serif italic inside the app. Those belong to the landing page.
 
 | Text | Size / line | Weight | Letter spacing | Classes |
 | --- | --- | --- | --- | --- |
