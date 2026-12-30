@@ -129,19 +129,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 <PanelLeft />
               </Button>
 
-              <nav aria-label="Breadcrumb" className="hidden min-w-0 shrink-0 items-center gap-1.5 text-[13px] sm:flex">
-                <Link href="/dashboard" className="text-muted-foreground transition-colors hover:text-foreground">
-                  DevPrep
-                </Link>
-                {current && (
-                  <>
-                    <span aria-hidden className="text-subtle-foreground">
-                      /
-                    </span>
-                    <span className="truncate font-medium text-foreground">{current.label}</span>
-                  </>
-                )}
-              </nav>
+              {/* The logo and name are in the menu, so here only the page */}
+              {current && <p className="m-0 hidden shrink-0 text-[13px] font-medium text-foreground sm:block">{current.label}</p>}
 
               <button
                 type="button"

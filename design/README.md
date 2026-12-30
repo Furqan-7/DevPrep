@@ -565,7 +565,7 @@ A toast is for something that worked. An error that needs reading belongs in an 
 ```
 #090909, 6px around the frame from 768px up
 ┌──────────────────┬────────────────────────────────────────────┐
-│ 240              │ Top bar, 48px: menu button, DevPrep / Page, │
+│ 240              │ Top bar, 48px: menu button, page name,     │
 │ ▣ DevPrep        │ search (at most 380px), Start interview     │
 │ PRACTICE         ├────────────────────────────────────────────┤
 │  Overview        │                                            │
