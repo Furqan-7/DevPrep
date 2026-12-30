@@ -1,14 +1,15 @@
 "use client";
 
-import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
-import { roleTitle } from "@/lib/interview/report";
 import type { Insights } from "@/lib/insights";
+import { roleTitle } from "@/lib/interview/report";
 
-const config = { score: { label: "Score", color: "var(--chart-1)" } } satisfies ChartConfig;
+const config = { score: { label: "Score", color: "var(--secondary-foreground)" } } satisfies ChartConfig;
+const tick = { fill: "var(--muted-foreground)", fontSize: 11 };
 
-/** Overall report scores over the last interviews, oldest to newest. */
-export function ScoreTrend({ trend }: { trend: Insights["trend"] }) {
+/** Overall report scores over the last interviews, oldest to newest. Fills the card it's in. */
+export function ScoreTrend({ trend }: { trend: Pick<Insights["trend"][number], "role" | "date" | "score">[] }) {
   const data = trend.map((t, i) => ({
     i,
     score: t.score,
@@ -16,28 +17,16 @@ export function ScoreTrend({ trend }: { trend: Insights["trend"] }) {
     label: new Date(t.date).toLocaleDateString(undefined, { day: "numeric", month: "short" }),
   }));
   return (
-    <ChartContainer config={config} className="aspect-auto h-[230px] w-full">
-      <AreaChart data={data} margin={{ top: 10, right: 8, bottom: 0, left: -22 }}>
-        <defs>
-          <linearGradient id="trend-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.35} />
-            <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0} />
-          </linearGradient>
-        </defs>
-        <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeDasharray="3 4" />
-        <XAxis dataKey="i" tickLine={false} axisLine={false} tickMargin={10} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} tickFormatter={(i: number) => data[i]?.label ?? ""} />
-        <YAxis domain={[0, 100]} ticks={[0, 50, 100]} tickLine={false} axisLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} />
-        <ChartTooltip cursor={{ stroke: "var(--border-strong)" }} content={<ChartTooltipContent labelFormatter={(_, p) => (p[0] ? `${p[0].payload.role} · ${p[0].payload.label}` : "")} />} />
-        <Area
-          dataKey="score"
-          type="monotone"
-          stroke="var(--color-score)"
-          strokeWidth={2}
-          fill="url(#trend-fill)"
-          dot={{ r: 2.5, fill: "var(--card)", stroke: "var(--color-score)", strokeWidth: 2 }}
-          activeDot={{ r: 4, fill: "#fff", stroke: "var(--color-score)" }}
-        />
-      </AreaChart>
-    </ChartContainer>
+    <div className="relative h-full min-h-[224px]">
+      <ChartContainer config={config} className="absolute inset-x-2 bottom-3 top-0 aspect-auto">
+        <LineChart data={data} margin={{ top: 12, right: 18, bottom: 0, left: -18 }}>
+          <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
+          <XAxis dataKey="i" tickLine={false} axisLine={false} tickMargin={10} padding={{ left: 12, right: 12 }} tick={tick} tickFormatter={(i: number) => data[i]?.label ?? ""} />
+          <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tickLine={false} axisLine={false} tick={tick} />
+          <ChartTooltip cursor={{ stroke: "var(--border-strong)" }} content={<ChartTooltipContent labelFormatter={(_, p) => (p[0] ? `${p[0].payload.role}, ${p[0].payload.label}` : "")} />} />
+          <Line dataKey="score" type="linear" stroke="var(--color-score)" strokeWidth={1.5} dot={{ r: 3, fill: "var(--color-score)", strokeWidth: 0 }} activeDot={{ r: 4, fill: "var(--foreground)", strokeWidth: 0 }} />
+        </LineChart>
+      </ChartContainer>
+    </div>
   );
 }

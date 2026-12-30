@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Frame for every page inside the app: one rounded panel on a near-black edge, with the icon column, the
- * menu, a 48px top bar (where you are, search, one button) and the page, which scrolls on its own. The
+ * Frame for every page inside the app: one rounded panel on a near-black edge, with the menu, a
+ * 48px top bar (where you are, search, one button) and the page, which scrolls on its own. The
  * live interview room is full screen, so it gets no frame at all.
  */
 
@@ -17,7 +17,8 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAccount } from "@/hooks/useAccount";
 import { getInsights, type Insights } from "@/lib/insights";
-import { AppRail, AppSidebar } from "./AppSidebar";
+import { cn } from "@/lib/utils";
+import { AppSidebar } from "./AppSidebar";
 import { CommandMenu } from "./CommandMenu";
 import { activeItem } from "./nav";
 
@@ -29,6 +30,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { account, signOut } = useAccount();
   const [insights, setInsights] = useState<Insights | null>(null);
+  const [insightsFailed, setInsightsFailed] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
@@ -61,7 +63,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     let alive = true;
     getInsights()
       .then((i) => alive && setInsights(i))
-      .catch(() => {});
+      .catch(() => alive && setInsightsFailed(true));
     return () => {
       alive = false;
     };
@@ -92,28 +94,33 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   if (pathname.endsWith("/session")) return <>{children}</>;
 
   const current = activeItem(pathname);
-  // Where this button would lead to where they are, the page has its own
-  const startButton = !pathname.startsWith("/dashboard/ai-interview");
+  const onOverview = pathname === "/dashboard" && account?.signedIn !== false;
+  // Not where it would lead to the page they're on, nor before the first report: the overview then has its own
+  const startButton = !pathname.startsWith("/dashboard/ai-interview") && !(onOverview && insights?.trend.length === 0);
+  const menu = { account, insights, onSignOut: signOut };
 
   return (
     <TooltipProvider delayDuration={150}>
       <div data-theme="dark" data-app className="ui-type flex h-dvh overflow-hidden bg-[#090909] font-sans text-[13px] text-foreground md:p-1.5">
         <div className="flex min-w-0 flex-1 overflow-hidden bg-sidebar md:rounded-2xl md:border">
-          <AppRail account={account} menuOpen={!collapsed} onSignOut={signOut} />
+          {/* Under 1024px there is only room for the icons */}
+          <aside aria-label="Menu" className={cn("hidden w-[52px] shrink-0 border-r md:block", !collapsed && "lg:hidden")}>
+            <AppSidebar {...menu} narrow />
+          </aside>
           {!collapsed && (
-            <aside aria-label="Menu" className="hidden w-[232px] shrink-0 border-x lg:block">
-              <AppSidebar account={account} insights={insights} onSignOut={signOut} />
+            <aside aria-label="Menu" className="hidden w-60 shrink-0 border-r lg:block">
+              <AppSidebar {...menu} />
             </aside>
           )}
 
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetContent side="left" showCloseButton={false} className="w-[264px] gap-0 p-0">
               <SheetTitle className="sr-only">Navigation</SheetTitle>
-              <AppSidebar account={account} insights={insights} onSignOut={signOut} onNavigate={() => setMobileOpen(false)} />
+              <AppSidebar {...menu} onNavigate={() => setMobileOpen(false)} />
             </SheetContent>
           </Sheet>
 
-          <div className={`flex min-w-0 flex-1 flex-col bg-background ${collapsed ? "md:border-l" : "md:border-l lg:border-l-0"}`}>
+          <div className="flex min-w-0 flex-1 flex-col bg-background">
             <header className="flex h-12 shrink-0 items-center gap-3 border-b px-3 md:px-4">
               <Button variant="ghost" size="icon-sm" className="lg:hidden" aria-label="Open navigation" onClick={() => setMobileOpen(true)}>
                 <Menu />
@@ -122,19 +129,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 <PanelLeft />
               </Button>
 
-              <nav aria-label="Breadcrumb" className="hidden min-w-0 shrink-0 items-center gap-1.5 text-[13px] sm:flex">
-                <Link href="/dashboard" className="text-muted-foreground transition-colors hover:text-foreground">
-                  DevPrep
-                </Link>
-                {current && (
-                  <>
-                    <span aria-hidden className="text-subtle-foreground">
-                      /
-                    </span>
-                    <span className="truncate font-medium text-foreground">{current.label}</span>
-                  </>
-                )}
-              </nav>
+              {/* The logo and name are in the menu, so here only the page */}
+              {current && <p className="m-0 hidden shrink-0 text-[13px] font-medium text-foreground sm:block">{current.label}</p>}
 
               <button
                 type="button"
@@ -148,7 +144,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
               {startButton && (
                 // White on the overview only: every other page has a main button of its own, and signed out it's "Sign in"
-                <Link href="/dashboard/ai-interview" aria-label="Start interview" className={buttonVariants({ variant: pathname === "/dashboard" && account?.signedIn !== false ? "default" : "outline" })}>
+                <Link href="/dashboard/ai-interview" aria-label="Start interview" className={cn(buttonVariants({ variant: onOverview ? "default" : "outline" }), onOverview && !insights && !insightsFailed && "invisible")}>
                   <Mic /> <span className="hidden sm:inline">Start interview</span>
                 </Link>
               )}
