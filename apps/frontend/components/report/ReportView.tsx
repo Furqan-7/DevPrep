@@ -17,6 +17,7 @@ import {
   formatDate,
   getSession,
   levelLabel,
+  practiseHref,
   questionLabel,
   roleTitle,
   ReportApiError,
@@ -91,7 +92,7 @@ export function ReportView({ sessionId }: { sessionId: number }) {
         actions={
           ready ? (
             <>
-              <Link href={`/dashboard/ai-interview/${ready.role}`} className={secondaryBtn}>
+              <Link href={practiseHref(ready)} className={secondaryBtn}>
                 <RotateCcw /> Practise again
               </Link>
               <ShareReport sessionId={ready.id} initialToken={ready.shareToken} />
@@ -209,7 +210,7 @@ function Report({ session, reduce, onAttempt }: { session: SessionDetail; reduce
     requestAnimationFrame(() => document.getElementById(`q-${id}`)?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }));
   };
 
-  const meta = [roleTitle(session.role), levelLabel(session.difficulty), formatDate(session.createdAt), `${answered} ${answered === 1 ? "answer" : "answers"}`, tailoredTo ? `Tailored to your ${tailoredTo}` : null].filter(Boolean);
+  const meta = [roleTitle(session.role), session.company ? `${session.company} style` : null, levelLabel(session.difficulty), formatDate(session.createdAt), `${answered} ${answered === 1 ? "answer" : "answers"}`, tailoredTo ? `Tailored to your ${tailoredTo}` : null].filter(Boolean);
 
   return (
     <div className="grid gap-4">
@@ -384,7 +385,7 @@ function Report({ session, reduce, onAttempt }: { session: SessionDetail; reduce
             <div className="text-[12px] text-muted-foreground">Same role, fresh questions. Your next report shows the trend.</div>
           </div>
         </div>
-        <Link href={`/dashboard/ai-interview/${session.role}`} className={secondaryBtn}>
+        <Link href={practiseHref(session)} className={secondaryBtn}>
           <RotateCcw /> Practise {roleTitle(session.role)} again
         </Link>
       </div>

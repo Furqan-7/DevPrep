@@ -19,7 +19,7 @@ const REST = Array.from({ length: BARS }, (_, i) => {
   return Number(Math.max(QUIET, Math.min(1, phrase * voice)).toFixed(3));
 });
 
-export function VoiceBanner() {
+export function VoiceBanner({ pick }: { pick: "role" | "company" }) {
   const [state, setState] = useState<"idle" | "asking" | "on" | "blocked">("idle");
   const bars = useRef<(HTMLSpanElement | null)[]>([]);
   const cleanup = useRef<(() => void) | null>(null);
@@ -85,7 +85,7 @@ export function VoiceBanner() {
             ? "Say something. If the lines move, you’re ready."
             : state === "blocked"
               ? "Your browser blocked the microphone. Allow it in the address bar, then test again."
-              : "Pick a role below. Zara asks, you talk, and every answer gets a score."}
+              : `Pick a ${pick} below. Zara asks, you talk, and every answer gets a score.`}
         </p>
         <div className="mt-5 flex flex-wrap gap-2">
           {state === "on" ? (

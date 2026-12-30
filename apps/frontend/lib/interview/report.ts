@@ -106,6 +106,7 @@ export interface SessionSummary {
   createdAt: string;
   answered: number;
   totalQuestions: number;
+  company?: string | null;
   overallScore: number | null;
 }
 
@@ -176,6 +177,13 @@ const TITLES = new Map(ROLES.map((r) => [roleSlug(r.title), r.title as string]))
 export function roleTitle(slug: string): string {
   return TITLES.get(slug) ?? slug.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 }
+
+/** "System Design", or "System Design, Amazon style" for a company interview. */
+export const interviewTitle = (s: { role: string; company?: string | null }) => (s.company ? `${roleTitle(s.role)}, ${s.company} style` : roleTitle(s.role));
+
+/** Where to start the same kind of interview again. */
+export const practiseHref = (s: { role: string; company?: string | null }) =>
+  s.company ? `/dashboard/ai-interview?${new URLSearchParams({ by: "company", company: s.company })}` : `/dashboard/ai-interview/${s.role}`;
 
 export const questionLabel = (order: number) => (order === 0 ? "Intro" : `Q${order}`);
 
