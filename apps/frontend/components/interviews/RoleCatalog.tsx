@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * Role picker: a banner with a microphone test, then one plain list of roles with category tabs
- * and search ("/" to focus, Esc to clear). Signed-in users also see their last score per role.
+ * Interviews page: a banner with a microphone test, then one plain list, by role (with category
+ * tabs) or by company, and search ("/" to focus, Esc to clear). Signed-in users also see their
+ * last scores. The address remembers the view and the open company (?by=company&company=Amazon).
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -13,8 +14,11 @@ import { PageTabs } from "@/components/app/blocks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/kbd";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { COMPANIES } from "@/data/companies";
 import { ROLES, ROLE_CATEGORIES, roleSlug } from "@/data/roles";
 import { listSessions, type SessionSummary } from "@/lib/interview/report";
+import { CompanyList } from "./CompanyList";
 import { VoiceBanner } from "./VoiceBanner";
 
 type Role = (typeof ROLES)[number];
@@ -28,8 +32,11 @@ const ENTRIES: Entry[] = ROLE_CATEGORIES.flatMap((c) => ROLES.filter((r) => r.ca
 
 const TABS = ["All", ...ROLE_CATEGORIES] as const;
 type Tab = (typeof TABS)[number];
+type View = "role" | "company";
 
-/** Latest score per role slug. */
+const scoreKey = (role: string, company?: string | null) => (company ? `${company}|${role}` : role);
+
+/** Latest score per role, and per role at each company. */
 function useLastScores() {
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
   useEffect(() => {
@@ -45,16 +52,36 @@ function useLastScores() {
   return useMemo(() => {
     const last = new Map<string, number>();
     // newest first, so the first score seen for a role is its latest
-    for (const s of sessions) if (s.overallScore !== null && !last.has(s.role)) last.set(s.role, s.overallScore);
+    for (const s of sessions) {
+      if (s.overallScore === null) continue;
+      for (const key of new Set([scoreKey(s.role), scoreKey(s.role, s.company)])) if (!last.has(key)) last.set(key, s.overallScore);
+    }
     return last;
   }, [sessions]);
 }
 
 export function RoleCatalog() {
   const lastScores = useLastScores();
+  const [view, setView] = useState<View>("role");
+  const [company, setCompany] = useState("");
   const [tab, setTab] = useState<Tab>("All");
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("by") !== "company") return;
+    setView("company");
+    setCompany(COMPANIES.find((c) => c.name === params.get("company"))?.name ?? "");
+  }, []);
+
+  const show = (nextView: View, nextCompany = "") => {
+    if (nextView !== view) setQuery("");
+    setView(nextView);
+    setCompany(nextCompany);
+    const params = new URLSearchParams(nextView === "company" ? { by: "company", ...(nextCompany ? { company: nextCompany } : {}) } : {});
+    window.history.replaceState(null, "", params.size ? `?${params}` : window.location.pathname);
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -76,23 +103,28 @@ export function RoleCatalog() {
   return (
     // the layout follows the width of the page, which depends on whether the menu is open
     <AppPage className="@container">
-      <VoiceBanner />
+      <VoiceBanner pick={view} />
 
-      <div className="flex flex-col-reverse gap-3 @4xl:flex-row @4xl:items-center @4xl:justify-between">
-        <PageTabs
-          tabs={TABS.map((t) => ({ id: t, label: t, count: t === "All" ? ROLES.length : ROLES.filter((r) => r.category === t).length }))}
-          value={tab}
-          onChange={(t) => setTab(t as Tab)}
-        />
-        <div className="relative @4xl:w-[260px]">
+      <div className="flex flex-col gap-3 @lg:flex-row @lg:items-center @lg:justify-between">
+        <Tabs value={view} onValueChange={(v) => show(v as View)}>
+          <TabsList aria-label="Show interviews" className="@max-lg:w-full">
+            <TabsTrigger value="role" className="@max-lg:flex-1 @max-lg:py-1.5">
+              By role
+            </TabsTrigger>
+            <TabsTrigger value="company" className="@max-lg:flex-1 @max-lg:py-1.5">
+              By company
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <div className="relative @lg:w-[260px]">
           <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             ref={searchRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => e.key === "Escape" && setQuery("")}
-            placeholder="Search by role or skill"
-            aria-label="Search roles or skills"
+            placeholder={view === "role" ? "Search by role or skill" : "Search companies"}
+            aria-label={view === "role" ? "Search roles or skills" : "Search companies"}
             className="pl-9 pr-10"
           />
           {query ? (
@@ -104,32 +136,51 @@ export function RoleCatalog() {
           )}
         </div>
       </div>
-      <p className="sr-only" aria-live="polite">
-        {matches.length} {matches.length === 1 ? "role" : "roles"}
-      </p>
+      {view === "company" ? (
+        <CompanyList
+          query={query}
+          onClearQuery={() => setQuery("")}
+          open={company}
+          onOpen={(name) => show("company", name)}
+          lastScore={(role, name) => lastScores.get(scoreKey(role, name))}
+        />
+      ) : (
+        <>
+          <div className="mt-3">
+            <PageTabs
+              tabs={TABS.map((t) => ({ id: t, label: t, count: t === "All" ? ROLES.length : ROLES.filter((r) => r.category === t).length }))}
+              value={tab}
+              onChange={(t) => setTab(t as Tab)}
+            />
+          </div>
+          <p className="sr-only" aria-live="polite">
+            {matches.length} {matches.length === 1 ? "role" : "roles"}
+          </p>
 
-      <div className="mt-4 overflow-hidden rounded-xl border bg-card">
-        {matches.length === 0 ? (
-          <EmptyState icon={Search} title={q ? `No roles match “${query.trim()}”` : "No roles here yet"} body="Try a skill instead, like React, SQL or Kubernetes.">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setQuery("");
-                setTab("All");
-              }}
-            >
-              Show all roles
-            </Button>
-          </EmptyState>
-        ) : (
-          <ul className="m-0 list-none divide-y divide-border p-0">
-            {matches.map((e) => (
-              <RoleRow key={e.slug} entry={e} lastScore={lastScores.get(e.slug)} />
-            ))}
-          </ul>
-        )}
-      </div>
+          <div className="mt-4 overflow-hidden rounded-xl border bg-card">
+            {matches.length === 0 ? (
+              <EmptyState icon={Search} title={q ? `No roles match “${query.trim()}”` : "No roles here yet"} body="Try a skill instead, like React, SQL or Kubernetes.">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setQuery("");
+                    setTab("All");
+                  }}
+                >
+                  Show all roles
+                </Button>
+              </EmptyState>
+            ) : (
+              <ul className="m-0 list-none divide-y divide-border p-0">
+                {matches.map((e) => (
+                  <RoleRow key={e.slug} entry={e} lastScore={lastScores.get(e.slug)} />
+                ))}
+              </ul>
+            )}
+          </div>
+        </>
+      )}
     </AppPage>
   );
 }

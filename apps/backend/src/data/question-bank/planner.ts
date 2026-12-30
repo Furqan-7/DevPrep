@@ -1,5 +1,6 @@
 import { questionsFor } from "./index";
 import { BLUEPRINTS, DIFFICULTY_MIX, type BlueprintSlot } from "./blueprints";
+import { isAskedAt } from "../companies";
 import type { BankQuestion, Difficulty, Level } from "./types";
 
 export interface PlanInput {
@@ -9,6 +10,8 @@ export interface PlanInput {
     seenIds: ReadonlySet<string>;
     /** The interview uses a resume or target job: the model writes the last two technical questions. */
     tailoring: boolean;
+    /** Company the interview is for: its questions come first, and the model writes some in its style. */
+    company?: string | undefined;
     /** Defaults to Math.random; tests pass a seeded generator. */
     random?: () => number;
 }
@@ -24,20 +27,32 @@ interface Candidates {
 
 const DIFFICULTIES: Difficulty[] = ["easy", "medium", "hard"];
 const TAILORED_SLOTS = 2;
+/** The most questions the model writes in a company interview. */
+const COMPANY_SLOTS = 5;
 
 /**
  * Picks an interview's questions from the bank, following the role's blueprint and the level's
  * difficulty mix. Questions in `seenIds` are used only once a slot has no unseen ones left.
+ * With a company, each slot starts with questions reported from that company, the model writes
+ * up to half of the interview in its style, and the usual questions fill what is left.
  * Returns null for roles without a blueprint.
  */
-export function planInterview({ role, level, seenIds, tailoring, random = Math.random }: PlanInput): InterviewPlan | null {
+export function planInterview({ role, level, seenIds, tailoring, company, random = Math.random }: PlanInput): InterviewPlan | null {
     const blueprint = BLUEPRINTS[role];
     if (!blueprint) return null;
     const slots = blueprint.filter((slot) => !slot.levels || slot.levels.includes(level));
-    const reserved = reserveTailored(slots, tailoring ? TAILORED_SLOTS : 0);
+    const target = scaleMix(DIFFICULTY_MIX[level], slots.reduce((sum, slot) => sum + slot.count, 0));
+
+    const reported = company ? pickReported(slots, { level, seenIds, company, target, random }) : slots.map(() => []);
+    const reserved = company
+        ? reserveForCompany(slots, reported.map((picks) => picks.length))
+        : reserveTailored(slots, tailoring ? TAILORED_SLOTS : 0);
+    // Written questions may take the place of a reported one, so keep only what still fits
+    const kept = reported.map((picks, i) => picks.slice(0, slots[i]!.count - reserved[i]!));
+    const used = new Set(kept.flat().map((q) => q.id));
 
     const planned = slots.map((slot, i) => {
-        const pool = questionsFor(slot.topic, level).filter((q) => !slot.subtopic || q.subtopic === slot.subtopic);
+        const pool = slotPool(slot, level).filter((q) => !used.has(q.id));
         const byDifficulty = DIFFICULTIES.map((d): Candidates => {
             const ofDifficulty = pool.filter((q) => q.difficulty === d);
             return {
@@ -45,19 +60,96 @@ export function planInterview({ role, level, seenIds, tailoring, random = Math.r
                 seen: shuffle(ofDifficulty.filter((q) => seenIds.has(q.id)), random),
             };
         });
-        return { byDifficulty, count: Math.min(slot.count - reserved[i]!, pool.length), tailored: reserved[i]! };
+        return { byDifficulty, count: Math.min(slot.count - reserved[i]! - kept[i]!.length, pool.length) };
     });
 
     const total = planned.reduce((sum, slot) => sum + slot.count, 0);
     const mix = chooseMix(
         planned.map((slot) => shuffle(splits(slot.byDifficulty, slot.count), random)),
-        scaleMix(DIFFICULTY_MIX[level], total),
+        company ? scaleMix(roomLeft(target, kept.flat()), total) : scaleMix(DIFFICULTY_MIX[level], total),
     );
 
     return planned.flatMap((slot, i) => {
         const picked = slot.byDifficulty.flatMap((c, d) => [...c.unseen, ...c.seen].slice(0, mix[i]![d]));
-        return [...shuffle(picked, random), ...Array<null>(slot.tailored).fill(null)];
+        const questions = shuffle([...kept[i]!, ...picked], random);
+        // The model writes the reserved questions, and any the bank has run out of
+        const withWritten = [...questions, ...Array<null>(slots[i]!.count - questions.length).fill(null)];
+        return company ? shuffle(withWritten, random) : withWritten;
     });
+}
+
+function slotPool(slot: BlueprintSlot, level: Level): readonly BankQuestion[] {
+    return questionsFor(slot.topic, level).filter((q) => !slot.subtopic || q.subtopic === slot.subtopic);
+}
+
+interface ReportedInput extends Pick<PlanInput, "level" | "seenIds"> {
+    company: string;
+    target: number[];
+    random: () => number;
+}
+
+/**
+ * New questions reported from the company, for each slot: from the slot's own subsection first,
+ * then from the rest of its topic. Prefers difficulties the interview still needs.
+ */
+function pickReported(slots: BlueprintSlot[], { level, seenIds, company, target, random }: ReportedInput): BankQuestion[][] {
+    const picks = slots.map((): BankQuestion[] => []);
+    const used = new Set<string>();
+    const fill = (poolOf: (slot: BlueprintSlot) => readonly BankQuestion[]) => {
+        slots.forEach((slot, i) => {
+            const pool = shuffle(poolOf(slot).filter((q) => isAskedAt(q.companies, company) && !seenIds.has(q.id)), random);
+            while (picks[i]!.length < slot.count) {
+                const open = pool.filter((q) => !used.has(q.id));
+                const room = roomLeft(target, picks.flat());
+                const next = open.find((q) => room[DIFFICULTIES.indexOf(q.difficulty)]! > 0) ?? open[0];
+                if (!next) break;
+                used.add(next.id);
+                picks[i]!.push(next);
+            }
+        });
+    };
+    fill((slot) => slotPool(slot, level));
+    fill((slot) => questionsFor(slot.topic, level));
+    return picks;
+}
+
+/** What is left of a difficulty mix once `picked` is in the interview. */
+function roomLeft(target: number[], picked: BankQuestion[]): number[] {
+    return target.map((n, d) => Math.max(0, n - picked.filter((q) => q.difficulty === DIFFICULTIES[d]).length));
+}
+
+/**
+ * How many of each slot's questions the model writes in a company interview, given how many
+ * reported ones each slot has. It fills the gaps, spread over the interview so its topics
+ * differ, and starts with a behavioural one for the company's values. Never less than two.
+ */
+function reserveForCompany(slots: BlueprintSlot[], reported: number[]): number[] {
+    const gaps = slots.map((slot, i) => slot.count - reported[i]!);
+    const reserved = slots.map(() => 0);
+    const write = (i: number) => {
+        reserved[i]!++;
+        gaps[i]!--;
+    };
+    const values = slots.findIndex((slot, i) => isBehavioural(slot) && gaps[i]! > 0);
+    if (values !== -1) write(values);
+    const open = gaps.flatMap((n, i) => Array<number>(n).fill(i));
+    const more = Math.min(open.length, COMPANY_SLOTS - (values === -1 ? 0 : 1));
+    for (let k = 0; k < more; k++) write(open[Math.floor((k * open.length) / more)]!);
+
+    const missing = TAILORED_SLOTS - reserved.reduce((a, b) => a + b, 0);
+    if (missing <= 0) return reserved;
+    const rest = slots.map((slot, i) => ({ ...slot, count: slot.count - reserved[i]! }));
+    return reserveTailored(rest, missing).map((n, i) => n + reserved[i]!);
+}
+
+/**
+ * The topic of a full plan's question, as "Backend (Caching & queues)", so the model can write
+ * one that belongs there. Null for shortened plans and roles without a blueprint.
+ */
+export function plannedTopic(role: string, level: Level, planLength: number, index: number): string | null {
+    const slots = (BLUEPRINTS[role] ?? []).filter((slot) => !slot.levels || slot.levels.includes(level));
+    const topics = slots.flatMap((slot) => Array<string>(slot.count).fill(slot.subtopic ? `${slot.topic} (${slot.subtopic})` : slot.topic));
+    return topics.length === planLength ? topics[index] ?? null : null;
 }
 
 /**
@@ -136,10 +228,11 @@ function chooseMix(options: number[][][], target: number[]): number[][] {
     return best;
 }
 
-/** The level's mix scaled to `total` questions, as [easy, medium, hard], by largest remainder. */
-function scaleMix(mix: Record<Difficulty, number>, total: number): number[] {
-    const sum = mix.easy + mix.medium + mix.hard;
-    const exact = DIFFICULTIES.map((d) => (mix[d] * total) / sum);
+/** A mix scaled to `total` questions, as [easy, medium, hard], by largest remainder. */
+function scaleMix(mix: Record<Difficulty, number> | number[], total: number): number[] {
+    const parts = Array.isArray(mix) ? mix : DIFFICULTIES.map((d) => mix[d]);
+    const sum = parts.reduce((a, b) => a + b, 0) || 1;
+    const exact = parts.map((n) => (n * total) / sum);
     const scaled = exact.map(Math.floor);
     const missing = total - scaled.reduce((a, b) => a + b, 0);
     const byRemainder = [0, 1, 2].sort((a, b) => exact[b]! - scaled[b]! - (exact[a]! - scaled[a]!));

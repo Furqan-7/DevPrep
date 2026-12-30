@@ -11,7 +11,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { ArrowUpRight, Clock3, FileChartColumn, Headphones, ListChecks, Mic, MessagesSquare } from "lucide-react";
-import api from "@/lib/api";
 import { AppPage } from "@/components/app/AppPage";
 import { Button } from "@/components/ui/button";
 import { Chip, Ring, scoreColor } from "@/components/app/kit";
@@ -19,19 +18,12 @@ import { ROLES, ROLE_CATEGORIES, roleSlug } from "@/data/roles";
 import { ROLE_STUDY_QUESTIONS } from "@/data/roleQuestions";
 import { getResume } from "@/lib/career";
 import { formatDate, levelLabel, listSessions, type SessionSummary } from "@/lib/interview/report";
+import { LEVELS, useLevel } from "@/lib/interview/level";
+import { StartError, startInterview } from "@/lib/interview/start";
 import { ease, useMotionMode } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { categoryMeta } from "./categories";
 import { MIN_JOB_CHARS, TailorOptions } from "./TailorOptions";
-
-// Sent as the session's "difficulty"; the backend passes it to Zara's prompt as-is.
-const LEVELS = [
-  { value: "fresher", label: "Fresher", hint: "Fundamentals and how you think. Good for placements and first jobs." },
-  { value: "mid-level", label: "Mid-level", hint: "Real-world trade-offs and things you've built." },
-  { value: "senior", label: "Senior", hint: "Architecture, scale and leading decisions." },
-] as const;
-type Level = (typeof LEVELS)[number]["value"];
-const LEVEL_KEY = "devprep-level";
 
 const ORDERED = ROLE_CATEGORIES.flatMap((c) => ROLES.filter((r) => r.category === c));
 
@@ -50,7 +42,7 @@ export function RoleBrief({ slug }: { slug: string }) {
   const questions = ROLE_STUDY_QUESTIONS[slug] ?? [];
   const here = `/dashboard/ai-interview/${slug}`;
 
-  const [level, setLevel] = useState<Level>("fresher");
+  const [level, chooseLevel] = useLevel();
   const [history, setHistory] = useState<SessionSummary[]>([]);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState("");
@@ -59,12 +51,6 @@ export function RoleBrief({ slug }: { slug: string }) {
   const [job, setJob] = useState<string | null>(null);
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(LEVEL_KEY);
-      if (LEVELS.some((l) => l.value === saved)) setLevel(saved as Level);
-    } catch {
-      /* storage unavailable: keep the default */
-    }
     if (!localStorage.getItem("token")) {
       setResumeName(null);
       return;
@@ -81,15 +67,6 @@ export function RoleBrief({ slug }: { slug: string }) {
     };
   }, [slug]);
 
-  const chooseLevel = (l: Level) => {
-    setLevel(l);
-    try {
-      localStorage.setItem(LEVEL_KEY, l);
-    } catch {
-      /* not essential */
-    }
-  };
-
   const toSignIn = () => router.push(`/auth/signin?next=${encodeURIComponent(here)}`);
 
   const start = async () => {
@@ -102,46 +79,10 @@ export function RoleBrief({ slug }: { slug: string }) {
     setStarting(true);
     setError("");
     try {
-      const { data } = await api.post<{
-        success: boolean;
-        sessionId: number;
-        question: string;
-        totalQuestions: number;
-        candidateName?: string | null;
-        message?: string;
-      }>("/api/interview/generate", {
-        role: slug,
-        difficulty: level,
-        ...(useResume ? { useResume: true } : {}),
-        ...(jobDescription ? { jobDescription } : {}),
-      });
-      if (!data.success) throw new Error(data.message ?? "start failed");
-      // read by the session page (app/dashboard/ai-interview/[role]/session)
-      sessionStorage.setItem(
-        `interview_session_${slug}`,
-        JSON.stringify({
-          sessionId: data.sessionId,
-          firstQuestion: data.question,
-          totalQuestions: data.totalQuestions,
-          candidateName: data.candidateName ?? null,
-          title: role.title,
-          duration: role.duration,
-          skills: [...role.skills],
-          level,
-        }),
-      );
-      router.push(`${here}/session?session=${data.sessionId}`);
+      router.push(await startInterview({ role: slug, level, useResume, jobDescription }));
     } catch (err) {
-      const e = err as { response?: { status?: number; data?: { message?: string } } };
-      const status = e.response?.status;
-      // MiddleWhere answers 411 (no token), 403 (expired) or 404 "Invalid Token"
-      if (status === 411 || status === 403 || e.response?.data?.message === "Invalid Token") return toSignIn();
-      if (status === 409 && e.response?.data?.message) {
-        setError(e.response.data.message);
-        setStarting(false);
-        return;
-      }
-      setError(e.response ? "Couldn't start the interview. Please try again." : "Can't reach the server. Check your connection and try again.");
+      if (err instanceof StartError && err.signIn) return toSignIn();
+      setError(err instanceof Error ? err.message : "Couldn't start the interview. Please try again.");
       setStarting(false);
     }
   };

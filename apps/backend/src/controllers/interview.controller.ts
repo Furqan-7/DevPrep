@@ -2,16 +2,13 @@ import { prisma } from "@repo/database";
 import { countUsage } from "../services/usage.service";
 import { InterviewQuestions, InterviewSessionSchema } from "../types";
 import { prewarmSession, processInterviewTurn } from "../services/interview-engine.service";
-import type { Level } from "../data/question-bank";
+import { BANK_LEVELS } from "../data/question-bank";
 import { planInterview, shortenPlan } from "../data/question-bank/planner";
 import type { Request, Response } from "express";
 import { ownsSession } from "../lib/session-access";
 import dotenv from "dotenv";
 import path from "path";
 dotenv.config({ path: path.resolve(__dirname, "../../../packages/database/.env") });
-
-// The levels the role page sends as "difficulty", as the question bank names them
-const BANK_LEVELS: Record<string, Level> = { fresher: "fresher", "mid-level": "mid", senior: "senior" };
 
 // Stored as question 1 when there is no planned question; the intro turn replaces it
 const FIRST_QUESTION_FALLBACK = "Can you walk me through your technical background and a recent project you built?";
@@ -59,7 +56,8 @@ export const startInterview = async (req: Request, res: Response) => {
                 role,
                 level,
                 seenIds: new Set(askedBefore.map((q) => q.bankId!)),
-                tailoring: Boolean(useResume || jobDescription || company),
+                tailoring: Boolean(useResume || jobDescription),
+                company,
             })
             : null;
         const plan = fullPlan && shortenPlan(fullPlan, length);

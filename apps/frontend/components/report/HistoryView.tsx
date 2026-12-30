@@ -21,7 +21,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } f
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Toaster } from "@/components/ui/sonner";
-import { canResume, formatDate, levelLabel, listSessions, resumeHref, roleTitle, ReportApiError, type SessionSummary } from "@/lib/interview/report";
+import { canResume, formatDate, interviewTitle, levelLabel, listSessions, resumeHref, roleTitle, ReportApiError, type SessionSummary } from "@/lib/interview/report";
 import { SessionActions } from "./SessionActions";
 import { cn } from "@/lib/utils";
 import { ScoreChip, StateMessage, card, secondaryBtn, reveal, useReducedMotionFlag } from "./ui";
@@ -188,7 +188,7 @@ export function HistoryView() {
 }
 
 function Row({ s, onDeleted }: { s: SessionSummary; onDeleted: (id: number) => void }) {
-  const title = roleTitle(s.role);
+  const title = interviewTitle(s);
   const pct = s.totalQuestions ? Math.min(100, (s.answered / s.totalQuestions) * 100) : 0;
   const resumable = canResume(s);
   // unfinished interviews continue where they stopped; the rest open their report

@@ -7,7 +7,7 @@ import { Camera, CameraOff, Check, ChevronDown, CircleAlert, Clock3, Mic, MicOff
 import type { RoleData } from "../../data";
 import { useRealtimeVoice, type TurnData } from "@/hooks/useRealtimeVoice";
 import Link from "next/link";
-import { getSession, levelLabel, resumeHref, roleTitle } from "@/lib/interview/report";
+import { getSession, interviewTitle, levelLabel, practiseHref, resumeHref } from "@/lib/interview/report";
 import { ApiError, signInHref } from "@/lib/api";
 import { DEFAULT_VOICE_SETTINGS, getSettings, type VoiceSettings } from "@/lib/settings";
 import { ROLES, roleSlug } from "@/data/roles";
@@ -26,6 +26,7 @@ type SessionData = RoleData & {
   candidateName?: string | null;
   /** Level chosen on the role page; sent to the voice pipeline as "difficulty". */
   level?: string;
+  company?: string | null;
 };
 
 type Phase = "setup" | "active" | "done";
@@ -50,6 +51,8 @@ export default function InterviewSessionPage() {
   const slug = rawRole ?? "";
 
   const [data, setData] = useState<SessionData | null>(null);
+  // where this kind of interview starts: its role page, or the company in the list
+  const rolePage = practiseHref({ role: slug, company: data?.company });
   const [phase, setPhase] = useState<Phase>("setup");
   const [currentQ, setCurrentQ] = useState(0);
   const currentQRef = useRef(0);
@@ -236,7 +239,7 @@ export default function InterviewSessionPage() {
         const total = detail.totalQuestions;
         setTotalQuestions(total);
         setData({
-          title: role?.title ?? roleTitle(slug),
+          title: interviewTitle(detail),
           duration: role?.duration ?? 20,
           skills: role ? [...role.skills] : [],
           questions,
@@ -244,6 +247,7 @@ export default function InterviewSessionPage() {
           totalQuestions: total,
           candidateName: base?.candidateName ?? null,
           level: detail.difficulty,
+          company: detail.company,
           sessionId,
         });
         if (at > 0) {
@@ -479,11 +483,10 @@ export default function InterviewSessionPage() {
     }
     // Ending early still gets a report for the questions answered so far.
     if (answered.size > 0) setPhase("done");
-    else router.push(`/dashboard/ai-interview/${slug}`);
+    else router.push(rolePage);
   };
 
   const levelText = data?.level ? levelLabel(data.level) : null;
-  const rolePage = `/dashboard/ai-interview/${slug}`;
 
   if (loadError) {
     return (
@@ -562,7 +565,7 @@ export default function InterviewSessionPage() {
         <header className="mx-auto flex max-w-[1444px] items-center justify-between px-5 pt-7 sm:px-8">
           <Logo />
           <Link href={rolePage} className="text-[13.5px] text-muted-foreground transition-colors hover:text-foreground">
-            ← Back to role
+            {data.company ? "Back to companies" : "Back to role"}
           </Link>
         </header>
         <main className="mx-auto grid max-w-[1444px] gap-10 px-5 pb-[200px] pt-10 sm:px-8 lg:grid-cols-2 lg:gap-16 lg:pt-14">

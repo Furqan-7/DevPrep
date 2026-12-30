@@ -35,6 +35,9 @@ export const QUESTION_BANK: readonly BankQuestion[] = [
     ...behavioural,
 ];
 
+/** The levels the app sends as "difficulty", as the bank names them. */
+export const BANK_LEVELS: Readonly<Record<string, Level>> = { fresher: "fresher", "mid-level": "mid", senior: "senior" };
+
 export const questionById: ReadonlyMap<string, BankQuestion> = new Map(QUESTION_BANK.map((q) => [q.id, q]));
 
 const byTopicLevel = new Map<string, BankQuestion[]>();

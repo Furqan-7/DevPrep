@@ -1,8 +1,9 @@
 import { prisma } from "@repo/database";
 import { countUsage } from "./usage.service";
 import { streamGeminiContent, warmGeminiConnection } from "../lib/gemini";
-import { questionById } from "../data/question-bank";
-import { isPlannedQuestion, planProgress } from "../data/question-bank/planner";
+import { companyBrief } from "../data/companies";
+import { BANK_LEVELS, questionById } from "../data/question-bank";
+import { isPlannedQuestion, planProgress, plannedTopic } from "../data/question-bank/planner";
 
 /** Length of a warm-up: too short to say how ready someone is, so it is left out of averages. */
 export const WARM_UP_LENGTH = 2;
@@ -270,10 +271,16 @@ async function runTurn(input: ProcessTurnInput): Promise<TurnResult> {
         session.jobDescription
             ? `Target job description:\n"""${session.jobDescription}"""\nSteer the questions toward the skills and responsibilities this job asks for.`
             : null,
-        session.company
-            ? `The candidate is preparing for an interview at "${session.company}". Ask the kind of question that company is known for, set in its products or scale. Never claim it is a real question from that company, and don't invent facts about it.`
-            : null,
+        session.company ? companyBrief(session.company) : null,
     ].filter(Boolean).join("\n\n");
+
+    // Which part of the interview a company question belongs to, so it keeps its mix of topics
+    const level = BANK_LEVELS[session.difficulty];
+    const topic = session.company && session.plan && level && !planned
+        ? plannedTopic(session.role, level, session.plan.length, session.planCursor)
+        : null;
+    const onTopic = topic ? ` Its topic: ${topic}.` : "";
+    const kind = topic?.startsWith("Behavioural") ? "interview question" : "technical interview question";
 
     const askPlanned = planned
         ? `- Then ask this question naturally, without numbering it: "${planned.question}" You may rephrase it lightly to connect with what the candidate said, but keep its meaning. Put the exact question you asked in NextQuestion.`
@@ -323,7 +330,7 @@ ${
 }
 ${
   askPlanned ||
-  `- Immediately follow with the first technical interview question for the "${session.role}" role. Ask naturally without numbering it.`
+  `- Immediately follow with the first ${kind} for the "${session.role}" role. Ask naturally without numbering it.${onTopic}`
 }
 - Total spoken response: 2 to 3 sentences maximum.
 - IsComplete: false`
@@ -344,7 +351,7 @@ ${askPlanned}${
     : ""
 }`
       : `- In 1 to 2 sentences, naturally acknowledge and assess their answer.
-- Seamlessly transition and ask the NEXT relevant technical interview question for the ${session.role} role.`
+- Seamlessly transition and ask the NEXT relevant ${kind} for the ${session.role} role.${onTopic}`
 }
 ${
   candidateName

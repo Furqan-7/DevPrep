@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Card, scoreColor } from "@/components/app/kit";
 import { SessionActions } from "@/components/report/SessionActions";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { canResume, formatDate, levelLabel, resumeHref, roleTitle, type SessionSummary } from "@/lib/interview/report";
+import { canResume, formatDate, levelLabel, interviewTitle, resumeHref, type SessionSummary } from "@/lib/interview/report";
 import { cn } from "@/lib/utils";
 
 type Filter = "all" | "scored" | "open";
@@ -70,10 +70,10 @@ function Row({ s, onDeleted }: { s: SessionSummary; onDeleted: (id: number) => v
           {href ? (
             // the whole row is the link
             <Link href={href} className="outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">
-              {roleTitle(s.role)}
+              {interviewTitle(s)}
             </Link>
           ) : (
-            roleTitle(s.role)
+            interviewTitle(s)
           )}
         </span>
         <span className="mt-0.5 block truncate text-[12px] @2xl:hidden">

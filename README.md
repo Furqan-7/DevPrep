@@ -47,6 +47,7 @@ https://github.com/user-attachments/assets/e849b172-3296-481f-a1bc-5e0ba44fd50e
 - **Hands-free turn taking:** voice activity detection in the browser (Silero VAD) notices when you stop talking, so there's no push-to-talk button
 - **Low-latency replies:** transcription starts while you pause, so the text is ready the moment the turn ends; the API loads the session and opens its Gemini connection at the same time; and Zara's reply goes to text-to-speech a sentence or clause at a time as it's written, so she starts speaking before the whole reply is ready
 - **Tailored interviews:** questions about the projects on your resume, a target job description, or both
+- **Company interviews:** 16 companies to practise for, from Amazon and Google to Flipkart and PhonePe. Questions candidates reported from that company come first, then Zara writes others in its style. They are practice questions, not the company's own
 - A live transcript of the conversation and an optional camera preview, like a real video call
 
 **Feedback that tells you what to fix**
@@ -129,7 +130,7 @@ DevPrep/
 │   │   ├── components/          # overview, interviews, report, coding, resume, applications
 │   │   ├── hooks/               # useRealtimeVoice: VAD, WebSocket and audio playback
 │   │   ├── lib/                 # API clients, the coding test runner
-│   │   └── data/                # interview roles and study questions
+│   │   └── data/                # interview roles, companies and study questions
 │   ├── backend/                 # Express API
 │   │   └── src/
 │   │       ├── routes/          # auth, interview, resume, applications, coding, insights, admin, public
@@ -216,7 +217,7 @@ Routes marked 🔒 need the JWT from sign-in in a `token` header.
 | POST | `/api/public/jobs/emails` | Send due reminders and weekly emails (needs `CRON_SECRET`) |
 | POST | `/api/public/page-views`, `/api/public/client-errors` | Daily page counts without ids, and errors from the browser |
 | POST | `/api/interview/transcription-access` 🔒 | Checked by the website before it transcribes a recording |
-| POST | `/api/interview/generate` 🔒 | Start an interview for a role and level, optionally tailored to your resume or a job description |
+| POST | `/api/interview/generate` 🔒 | Start an interview for a role and level, optionally for a company, or tailored to your resume or a job description |
 | POST | `/api/interview/turn-stream` | One interview turn: saves the answer and streams Zara's reply (called by the voice server) |
 | POST | `/api/interview/prewarm` | Loads a session into memory and warms the Gemini connection before a turn (called by the voice server) |
 | POST | `/api/interview/answer` 🔒 | Submit an answer without the voice pipeline |

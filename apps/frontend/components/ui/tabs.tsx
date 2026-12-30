@@ -24,10 +24,15 @@ function TabsList({ className, variant = "default", ...props }: React.ComponentP
   return <TabsPrimitive.List data-slot="tabs-list" data-variant={variant} className={cn(tabsListVariants({ variant }), className)} {...props} />;
 }
 
-function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
+function TabsTrigger({ className, onMouseDown, ...props }: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
   return (
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
+      onMouseDown={(e) => {
+        onMouseDown?.(e);
+        // Radix focuses the tab by script, which browsers show as keyboard focus; a click needs no ring
+        if (e.button === 0) e.currentTarget.focus({ focusVisible: false } as FocusOptions);
+      }}
       className={cn(
         "inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap text-muted-foreground outline-none transition-colors hover:text-secondary-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 data-[state=active]:text-foreground [&_svg]:size-3.5 [&_svg]:shrink-0",
         "group-data-[variant=default]/tabs-list:rounded-md group-data-[variant=default]/tabs-list:px-2.5 group-data-[variant=default]/tabs-list:py-1 group-data-[variant=default]/tabs-list:text-xs group-data-[variant=default]/tabs-list:data-[state=active]:bg-accent",
