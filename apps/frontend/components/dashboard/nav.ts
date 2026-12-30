@@ -1,5 +1,5 @@
 import { ROLES, roleSlug } from "@/data/roles";
-import { Code, FileChartColumn, FileText, LayoutGrid, Mic, Settings, SquareKanban, UserRound, type LucideIcon } from "lucide-react";
+import { FileChartColumn, FileText, Laptop, LayoutGrid, Mic, Settings, SquareKanban, UserRound, type LucideIcon } from "lucide-react";
 
 export interface NavItem {
   label: string;
@@ -14,7 +14,7 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { label: "Overview", href: "/dashboard", icon: LayoutGrid },
       { label: "Interviews", href: "/dashboard/ai-interview", icon: Mic },
       { label: "Reports", href: "/dashboard/reports", icon: FileChartColumn },
-      { label: "Coding", href: "/dashboard/coding", icon: Code },
+      { label: "Coding", href: "/dashboard/coding", icon: Laptop },
     ],
   },
   {
