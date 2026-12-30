@@ -494,11 +494,6 @@
 @keyframes dp-rep-breathe { 50% { transform: scale(1.08); box-shadow: 0 0 90px rgba(140, 150, 255, .6) } }
 
 
-/* diagonal stripes used as the empty track of bars */
-.fx-stripes {
-  background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 7px);
-}
-
 @keyframes fx-spin-slow {
   to {
     transform: rotate(360deg);

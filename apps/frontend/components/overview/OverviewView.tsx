@@ -1,51 +1,50 @@
 "use client";
 
 /**
- * Overview: headline numbers, readiness per role, score trend, answer skills and recent
- * interviews, with the profile column on the right. Tabs switch to the full interview
- * list and the year of activity.
+ * Overview: headline numbers, readiness per role, score trend, answer skills, and on the right the profile
+ * and what to practise next, with recent interviews below. Tabs switch to the full interview list and the
+ * year of activity. Before the first report there is nothing to count, so FirstSteps stands here instead.
  */
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Clock, Code, FileText, Flame, Mic, RefreshCw, Sparkles } from "lucide-react";
-import { motion } from "motion/react";
-import { EmptyState, panel } from "@/components/app/AppPage";
+import { Flame, Mic, RefreshCw } from "lucide-react";
+import { AppPage, EmptyState, panel } from "@/components/app/AppPage";
+import { Card, Chip } from "@/components/app/kit";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Toaster } from "@/components/ui/sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useAccount } from "@/hooks/useAccount";
+import { useAccount, type Account } from "@/hooks/useAccount";
 import { ApiError, signInHref } from "@/lib/api";
 import { getInsights, type Insights } from "@/lib/insights";
 import { listSessions, type SessionSummary } from "@/lib/interview/report";
-import { cn } from "@/lib/utils";
 import { ActivityHeatmap } from "./ActivityHeatmap";
-import { Card, Chip, ease } from "@/components/app/kit";
-import { ProfilePanel } from "./ProfilePanel";
-import { ReadinessStrip } from "./Readiness";
+import { FirstSteps } from "./FirstSteps";
+import { Numbers } from "./Numbers";
+import { Readiness } from "./Readiness";
 import { RecentInterviews } from "./RecentInterviews";
 import { ScoreTrend } from "./ScoreTrend";
+import { PractiseNext, ProfileCard } from "./SideCards";
 import { SkillBars } from "./SkillBars";
-import { StatCards } from "./StatCards";
 
 const greeting = (hour: number) => (hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening");
+const COLUMNS = "grid gap-4 @4xl:grid-cols-[minmax(0,1fr)_300px]";
 
 export function OverviewView() {
   const router = useRouter();
   const { account } = useAccount();
-  const [data, setData] = useState<{ insights: Insights; sessions: SessionSummary[]; at: number } | null>(null);
+  const [data, setData] = useState<{ insights: Insights; sessions: SessionSummary[] } | null>(null);
   const [error, setError] = useState("");
-  const [refreshing, setRefreshing] = useState(false);
-  const [hello, setHello] = useState("Overview");
+  const [retrying, setRetrying] = useState(false);
 
   const load = useCallback(
     async (fresh: boolean) => {
       try {
-        // both requests go out together; the sidebar shares the insights one
+        // both requests go out together; the menu shares the insights one
         const [insights, sessions] = await Promise.all([getInsights({ fresh }), listSessions()]);
-        setData({ insights, sessions, at: Date.now() });
+        setData({ insights, sessions });
         setError("");
       } catch (err) {
         if (err instanceof ApiError && err.kind === "auth") router.replace(signInHref("/dashboard"));
@@ -56,17 +55,8 @@ export function OverviewView() {
   );
 
   useEffect(() => {
-    if (!account?.signedIn) return;
-    const first = account.name.split(/\s+/)[0];
-    setHello(`${greeting(new Date().getHours())}${first ? `, ${first}` : ""}`);
-    void load(false);
+    if (account?.signedIn) void load(false);
   }, [account, load]);
-
-  const refresh = async () => {
-    setRefreshing(true);
-    await load(true);
-    setRefreshing(false);
-  };
 
   // drop the row right away, then refresh the numbers it counted towards
   const onDeleted = (id: number) => {
@@ -75,15 +65,14 @@ export function OverviewView() {
   };
 
   const retry = async () => {
-    setRefreshing(true);
-    setError("");
+    setRetrying(true);
     await load(true);
-    setRefreshing(false);
+    setRetrying(false);
   };
 
   if (account && !account.signedIn) {
     return (
-      <main className="mx-auto max-w-[1400px] px-4 py-10 sm:px-6 lg:px-8">
+      <AppPage>
         <div className={panel}>
           <EmptyState title="Sign in to see your progress" body="Your interviews, practice and streaks show up here once you're signed in.">
             <Button asChild>
@@ -91,131 +80,93 @@ export function OverviewView() {
             </Button>
           </EmptyState>
         </div>
-      </main>
+      </AppPage>
     );
   }
 
+  const name = account?.name.split(/\s+/)[0];
+  const hello = (words: string) => `${words}${name ? `, ${name}` : ""}`;
+  const isNew = data?.insights.trend.length === 0;
+  // someone who never practised is welcomed; everyone else is greeted
+  const title = !account ? "Overview" : hello(isNew && !data.sessions.length ? "Welcome" : greeting(new Date().getHours()));
+
   return (
-    <main className="mx-auto max-w-[1400px] px-4 pb-16 pt-6 sm:px-6 lg:px-8">
+    // the cards follow the width of the page, which depends on whether the menu is open
+    <AppPage className="max-w-[1240px]">
       <Toaster position="bottom-center" />
-      <Tabs defaultValue="summary" className="gap-0">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="m-0 break-words text-[22px] font-medium leading-[1.2] tracking-[-0.04em] text-foreground">{hello}</h1>
-            <p className="m-0 mt-1 text-[13px] text-muted-foreground">Where you stand across interviews and practice, and what to work on next.</p>
-          </div>
-          <div className="flex items-center gap-2">
-            {data ? (
-              <Chip>
-                <Clock className="size-3.5" /> Updated {new Date(data.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}
-              </Chip>
-            ) : null}
-            <Button variant="outline" size="icon-sm" className="size-7" aria-label="Refresh" onClick={refresh} disabled={!data || refreshing}>
-              <RefreshCw className={cn("size-3.5", refreshing && "animate-spin")} />
-            </Button>
-          </div>
-        </div>
+      <header>
+        <h1 className="m-0 break-words text-[22px] font-medium leading-7 tracking-[-0.04em]">{title}</h1>
+        <p className="m-0 mt-1 text-[13px] leading-5 text-muted-foreground">{isNew ? "Your scores and progress show up here after your first full interview." : "Where you stand, and what to work on next."}</p>
+      </header>
 
-        <TabsList variant="line" className="mt-4 h-auto w-full justify-start gap-4 p-0">
-          {[
-            ["summary", "Summary"],
-            ["interviews", "Interviews"],
-            ["activity", "Activity"],
-          ].map(([v = "", label]) => (
-            <TabsTrigger key={v} value={v} className="flex-none">
-              {label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-
+      <div className="@container">
         {error ? (
-          <div className={cn(panel, "mt-6")}>
+          <div className={`${panel} mt-6`}>
             <EmptyState icon={RefreshCw} title="We couldn't load your dashboard right now" body={`${error} Your progress is safe.`}>
-              <Button variant="outline" onClick={() => void retry()} disabled={refreshing}>
-                <RefreshCw className={cn(refreshing && "animate-spin")} /> Try again
-              </Button>
-              <Button asChild variant="outline">
-                <Link href="/dashboard/ai-interview">
-                  <Mic /> Start an interview
-                </Link>
+              <Button variant="outline" onClick={() => void retry()} loading={retrying}>
+                Try again
               </Button>
             </EmptyState>
           </div>
         ) : !data ? (
-          <div aria-busy="true" className="mt-6 grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-            <div className="grid gap-4">
-              <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
-                {[0, 1, 2, 3].map((i) => (
-                  <Skeleton key={i} className="h-[124px] rounded-xl" />
-                ))}
-              </div>
-              <Skeleton className="h-[120px] rounded-xl" />
-              <Skeleton className="h-[300px] rounded-xl" />
+          <div aria-busy="true" className={`${COLUMNS} mt-6`}>
+            <span className="sr-only">Loading your overview</span>
+            <div className="grid content-start gap-4">
+              <Skeleton className="h-[200px] rounded-xl" />
+              <Skeleton className="h-[320px] rounded-xl" />
             </div>
-            <Skeleton className="h-[520px] rounded-xl" />
+            <Skeleton className="h-[236px] rounded-xl" />
+          </div>
+        ) : isNew ? (
+          <div className="mt-6">
+            <FirstSteps account={account} sessions={data.sessions} codingSolved={data.insights.stats.codingSolved} onDeleted={onDeleted} />
           </div>
         ) : (
-          <>
+          <Tabs defaultValue="summary" className="mt-4 gap-0">
+            <TabsList variant="line">
+              <TabsTrigger value="summary">Summary</TabsTrigger>
+              <TabsTrigger value="interviews">Interviews</TabsTrigger>
+              <TabsTrigger value="activity">Activity</TabsTrigger>
+            </TabsList>
             <TabsContent value="summary" className="mt-6">
               <Summary insights={data.insights} sessions={data.sessions} account={account} onDeleted={onDeleted} />
             </TabsContent>
             <TabsContent value="interviews" className="mt-6">
-              <RecentInterviews sessions={data.sessions} limit={50} onDeleted={onDeleted} />
+              <RecentInterviews all sessions={data.sessions} onDeleted={onDeleted} />
             </TabsContent>
             <TabsContent value="activity" className="mt-6">
               <Activity insights={data.insights} />
             </TabsContent>
-          </>
+          </Tabs>
         )}
-      </Tabs>
-    </main>
+      </div>
+    </AppPage>
   );
 }
 
-function Summary({
-  insights,
-  sessions,
-  account,
-  onDeleted,
-}: {
-  insights: Insights;
-  sessions: SessionSummary[];
-  account: ReturnType<typeof useAccount>["account"];
-  onDeleted: (id: number) => void;
-}) {
+function Summary({ insights, sessions, account, onDeleted }: { insights: Insights; sessions: SessionSummary[]; account: Account | null; onDeleted: (id: number) => void }) {
   const { trend, rubric } = insights;
-  const isNew = sessions.length === 0 && insights.stats.interviews === 0 && insights.stats.codingSolved === 0 && insights.activity.length === 0;
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-      <div className="grid min-w-0 content-start gap-4">
-        {isNew ? <Welcome name={account?.name.split(/\s+/)[0] ?? ""} /> : null}
-        <StatCards insights={insights} />
-        <ReadinessStrip readiness={insights.readiness} delay={0.08} />
-
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-          <Card delay={0.12} title="Score trend" hint="Overall score of each report, oldest to newest." aside={trend.length > 1 ? <Chip>Last {trend.length} reports</Chip> : null}>
-            {trend.length >= 2 ? (
-              <div className="px-2 pb-3">
-                <ScoreTrend trend={trend} />
-              </div>
-            ) : (
-              <EmptyState
-                className="py-12"
-                title={trend.length === 1 ? `First report: ${trend[0]!.score}/100` : "No reports yet"}
-                body={trend.length === 1 ? "Take another interview to see your trend." : "Finish an interview and open its report to start your trend."}
-              />
-            )}
-          </Card>
-
-          <Card delay={0.16} title="Answer skills" hint="Average rubric score, out of 10, across your recent evaluated answers." aside={rubric ? <Chip>{rubric.answers} answers</Chip> : null}>
-            {rubric ? <SkillBars rubric={rubric} /> : <EmptyState className="py-12" title="Nothing scored yet" body="Your four answer skills show here after your first report." />}
-          </Card>
+    <div className="grid gap-4">
+      <div className={COLUMNS}>
+        <div className="grid min-w-0 gap-4 @4xl:grid-rows-[auto_auto_1fr]">
+          <Numbers insights={insights} />
+          <Readiness readiness={insights.readiness} />
+          <div className="grid min-w-0 gap-4 @xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+            <Card title="Score trend" aside={trend.length > 1 ? `Last ${trend.length} reports` : null}>
+              {trend.length > 1 ? <ScoreTrend trend={trend} /> : <EmptyState className="h-full" title={`Your first report: ${trend[0]?.score} out of 100`} body="After your next interview, this shows how your scores move." />}
+            </Card>
+            <Card title="Answer skills" aside="Out of 10">
+              {rubric ? <SkillBars rubric={rubric} /> : <EmptyState title="Nothing scored yet" body="Your four answer skills show here once an answer is scored." />}
+            </Card>
+          </div>
         </div>
-
-        <RecentInterviews sessions={sessions} delay={0.2} onDeleted={onDeleted} />
+        <div className="grid min-w-0 gap-4 @xl:grid-cols-2 @4xl:grid-cols-none @4xl:grid-rows-[auto_1fr]">
+          <ProfileCard account={account} insights={insights} />
+          <PractiseNext insights={insights} />
+        </div>
       </div>
-
-      <ProfilePanel account={account} insights={insights} />
+      <RecentInterviews sessions={sessions} onDeleted={onDeleted} />
     </div>
   );
 }
@@ -253,80 +204,5 @@ function Activity({ insights }: { insights: Insights }) {
         </Button>
       </div>
     </div>
-  );
-}
-
-const FIRST_STEPS = [
-  {
-    icon: Mic,
-    title: "Take a mock interview",
-    body: "Pick a role, answer 10 questions out loud and get a scored report on every answer.",
-    href: "/dashboard/ai-interview",
-    cta: "Choose a role",
-  },
-  {
-    icon: Code,
-    title: "Solve a coding problem",
-    body: "Write JavaScript in the browser, run the tests and get your code reviewed.",
-    href: "/dashboard/coding",
-    cta: "Open problems",
-  },
-  {
-    icon: FileText,
-    title: "Add your resume",
-    body: "Upload it once and interviews can ask about your own projects.",
-    href: "/dashboard/resume",
-    cta: "Upload resume",
-  },
-] as const;
-
-/** First-run card: what DevPrep does and three ways to get started. */
-function Welcome({ name }: { name: string }) {
-  return (
-    <motion.section
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.6, ease }}
-      className="relative overflow-hidden rounded-xl border border-border bg-card p-5 sm:p-6"
-    >
-      <div className="relative flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0 max-w-[560px]">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-1 text-[11px] font-medium text-secondary-foreground">
-            <Sparkles className="size-3.5 text-info" /> Getting started
-          </span>
-          <h2 className="m-0 break-words mt-3 text-[20px] font-medium tracking-[-0.04em] text-foreground">Welcome to DevPrep{name ? `, ${name}` : ""}</h2>
-          <p className="m-0 mt-1.5 text-[13px] leading-[1.55] text-muted-foreground">
-            Your dashboard is empty for now. Do any of these and your scores, streaks and readiness start filling in here.
-          </p>
-        </div>
-        <Button asChild variant="ghost" size="sm">
-          <Link href="/dashboard/ai-interview/how-it-works">
-            How it works <ArrowRight />
-          </Link>
-        </Button>
-      </div>
-      <ol className="relative m-0 mt-5 grid list-none gap-3 p-0 md:grid-cols-3">
-        {FIRST_STEPS.map((step, i) => (
-          <li key={step.href}>
-            <Link
-              href={step.href}
-              className="group flex h-full flex-col rounded-lg border border-border bg-muted/40 p-4 transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              <span className="flex items-center justify-between">
-                <span className="grid size-8 place-items-center rounded-lg border border-border bg-muted text-secondary-foreground">
-                  <step.icon className="size-4" />
-                </span>
-                <span className="text-[11px] tabular text-subtle-foreground">0{i + 1}</span>
-              </span>
-              <span className="mt-3 text-[13px] font-medium tracking-[-0.01em] text-foreground">{step.title}</span>
-              <span className="mt-1 flex-1 text-[12px] leading-[1.5] text-muted-foreground">{step.body}</span>
-              <span className="mt-3 inline-flex items-center gap-1 text-[12px] font-medium text-secondary-foreground group-hover:text-foreground">
-                {step.cta} <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ol>
-    </motion.section>
   );
 }

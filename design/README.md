@@ -183,7 +183,7 @@ Set under `[data-app]` in `app/globals.css`. Use the class, never the value.
 
 A coloured box always has the same recipe: border 25 to 30%, fill 10 to 12%, full colour for the text. For example `border-success/25 bg-success/12 text-success`.
 
-**Charts:** `--chart-1` `#3987e5`, `--chart-2` `#d95926`, `--chart-3` `#199e70`, `--chart-4` `#c98500`, `--chart-5` `#8a8a8a`, grid lines `--chart-grid` `#1f1f23`. Use them in this order. One line of data uses `var(--chart-1)`. Text in a chart uses `var(--muted-foreground)`. For a see-through version write `color-mix(in oklab, var(--chart-1) 20%, transparent)`.
+**Charts:** `--chart-1` `#3987e5`, `--chart-2` `#d95926`, `--chart-3` `#199e70`, `--chart-4` `#c98500`, `--chart-5` `#8a8a8a`, grid lines `--chart-grid` `#1f1f23`. Use them in this order. One line of data uses `var(--chart-1)`; on the overview it is `var(--secondary-foreground)`, without a fill below it. Text in a chart uses `var(--muted-foreground)`. For a see-through version write `color-mix(in oklab, var(--chart-1) 20%, transparent)`.
 
 ---
 
@@ -229,7 +229,7 @@ The rule: the inner corner is always smaller than the outer one. A card is `xl`,
 
 **Shadows:** none on cards. Menus `shadow-xl shadow-black/40`, dialogs `shadow-2xl shadow-black/50`, tooltips `shadow-lg`. Buttons have their own.
 
-**Icons:** `lucide-react`, 16px in buttons (added by itself), 14px in small places (`size-3.5`), 18px in the icon column. Always `text-muted-foreground` unless the icon has a meaning. An icon in front of a page title sits in a 36px tile: `grid size-9 place-items-center rounded-lg border bg-muted text-muted-foreground`.
+**Icons:** `lucide-react`, 16px in buttons (added by itself), 14px in small places (`size-3.5`), 18px in the narrow menu. Always `text-muted-foreground` unless the icon has a meaning. An icon in front of a page title sits in a 36px tile: `grid size-9 place-items-center rounded-lg border bg-muted text-muted-foreground`.
 
 **Motion:** the curve is always `[0.22, 1, 0.36, 1]` (`ease` in `components/app/kit.tsx`). Cards come in over 0.4s, rising 8px, each 0.04 to 0.06s after the one before. Bars and rings fill over 0.9s. Hover changes only colours. For people who switched on reduced motion, cards only fade in (`MotionConfig` in the frame does this).
 
@@ -564,33 +564,35 @@ A toast is for something that worked. An error that needs reading belongs in an 
 
 ```
 #090909, 6px around the frame from 768px up
-┌────┬───────────────┬────────────────────────────────────────────┐
-│ 52 │ 232           │ Top bar, 48px: menu button, DevPrep / Page, │
-│    │ DevPrep       │ search (at most 380px), Start interview     │
-│icon│ New interview ├────────────────────────────────────────────┤
-│col-│ PRACTICE      │                                            │
-│umn │  Overview     │  The page, at most 1152px wide.            │
-│    │  Interviews   │  Only this part scrolls.                   │
-│    │ CAREER        │                                            │
-│ ?  │ RECENT ROLES  │                                            │
-│ ⚙  │ 5-day streak  │                                            │
-└────┴───────────────┴────────────────────────────────────────────┘
+┌──────────────────┬────────────────────────────────────────────┐
+│ 240              │ Top bar, 48px: menu button, DevPrep / Page, │
+│ ▣ DevPrep        │ search (at most 380px), Start interview     │
+│ PRACTICE         ├────────────────────────────────────────────┤
+│  Overview        │                                            │
+│  Interviews      │  The page, at most 1152px wide             │
+│ CAREER           │  (the overview 1240px).                    │
+│ RECENT ROLES     │  Only this part scrolls.                   │
+│                  │                                            │
+│  How it works    │                                            │
+│  Settings        │                                            │
+│ (F) Furqan    …  │                                            │
+└──────────────────┴────────────────────────────────────────────┘
 ```
 
 | Part | How it's built |
 | --- | --- |
 | Frame | `h-dvh overflow-hidden bg-[#090909] md:p-1.5`, inside it `bg-sidebar md:rounded-2xl md:border` |
-| Icon column | 52px, buttons 36 × 36px with 18px icons and a tooltip. Logo on top; help, settings and the account menu at the bottom |
-| Menu | 232px. Rows are 32px high with 10px corners and a 16px icon. The current one has `bg-accent text-foreground` |
+| Menu | One menu, 240px. Rows are 32px high with 10px corners and a 16px icon. The current one has `bg-accent text-foreground`. Help, settings and the account (name, streak, a menu with the profile and signing out) are at the bottom |
+| Narrow menu | The same menu with only its icons: 52px, buttons 36 × 36px with 18px icons and a tooltip. It takes the place of the wide one, they never stand side by side |
 | Group names | 11px capitals, `text-subtle-foreground` |
 | Top bar | 48px with a line below. Search in the middle opens ⌘K |
-| Main button | White on the overview only, because every other page has its own white button. Hidden where it would lead to the page you're on |
+| Main button | White on the overview only, because every other page has its own white button. Hidden where it would lead to the page you're on, and on the overview before the first report, where the page has its own |
 
 | Width | What changes |
 | --- | --- |
-| 1024px and up | Icon column and menu. The button in the top bar hides the menu; then the icon column shows the pages too. The choice is remembered |
-| 768 to 1023px | Only the icon column. The menu opens as a sheet from the left |
-| Under 768px | No icon column, no rim, no round corners. The menu opens as a sheet, 264px wide |
+| 1024px and up | The wide menu. The button in the top bar makes it narrow. The choice is remembered |
+| 768 to 1023px | The narrow menu. The wide one opens as a sheet from the left |
+| Under 768px | No menu at the side, no rim, no round corners. The menu opens as a sheet, 264px wide |
 
 - The page scrolls inside its own box, not the window. A `sticky` part therefore starts at `top-0`, not under the top bar.
 - The live interview (`/session`) has no frame. Its own outermost element carries `data-theme="dark" data-app`.

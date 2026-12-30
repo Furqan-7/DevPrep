@@ -1,109 +1,91 @@
 "use client";
 
 /**
- * The two parts of the menu, on one surface:
- * AppRail, the 52px column of icons on the far left (help, settings, account, and the pages whenever the
- * wide menu isn't there), and AppSidebar, the 232px menu with names. On a phone the sheet shows AppSidebar.
+ * The menu of the app: pages, recent roles, help, settings and the account at the bottom. It has two widths:
+ * 240px with names, and `narrow`, 52px with only the icons and a tooltip each. A phone shows the wide one in a sheet.
  */
 
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CircleHelp, Flame, LogIn, LogOut, Plus, Settings, UserRound, type LucideIcon } from "lucide-react";
+import { CircleHelp, Ellipsis, LogIn, LogOut, Settings, UserRound, type LucideIcon } from "lucide-react";
 import { LogoTile } from "@/components/brand/Logo";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { buttonVariants } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Account } from "@/hooks/useAccount";
 import type { Insights } from "@/lib/insights";
 import { roleTitle } from "@/lib/interview/report";
 import { cn } from "@/lib/utils";
-import { NAV_GROUPS, NAV_ITEMS, activeItem, roleColor } from "./nav";
+import { NAV_GROUPS, activeItem } from "./nav";
 
 const HOW = "/dashboard/ai-interview/how-it-works";
 const SETTINGS = "/dashboard/settings";
 const PROFILE = "/dashboard/profile";
-const signInHref = (pathname: string) => `/auth/signin?next=${encodeURIComponent(pathname)}`;
 
-// ------------------------------------------------------------------ rail
-const RAIL_BUTTON = "flex size-9 cursor-pointer items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
-
-function RailLink({ href, label, icon: Icon, active, className }: { href: string; label: string; icon: LucideIcon; active?: boolean; className?: string }) {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Link href={href} aria-label={label} aria-current={active ? "page" : undefined} className={cn(RAIL_BUTTON, active && "bg-accent text-foreground", className)}>
-          <Icon className="size-[18px]" />
-        </Link>
-      </TooltipTrigger>
-      <TooltipContent side="right">{label}</TooltipContent>
-    </Tooltip>
-  );
-}
-
-export function AppRail({ account, menuOpen, onSignOut }: { account: Account | null; menuOpen: boolean; onSignOut: () => void }) {
-  const pathname = usePathname();
-  const active = activeItem(pathname);
-  return (
-    <nav aria-label="Primary" className="hidden w-[52px] shrink-0 flex-col items-center gap-1 py-3 md:flex">
-      <Link href="/dashboard" aria-label="DevPrep overview" className="mb-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        <LogoTile />
-      </Link>
-      {/* On a wide screen the menu next to it has these */}
-      {NAV_ITEMS.map((item) => (
-        <RailLink key={item.href} {...item} active={active?.href === item.href} className={menuOpen ? "lg:hidden" : undefined} />
-      ))}
-      <div className="mt-auto flex flex-col items-center gap-1">
-        <RailLink href={HOW} label="How it works" icon={CircleHelp} active={pathname === HOW} />
-        <RailLink href={SETTINGS} label="Settings" icon={Settings} active={active?.href === SETTINGS} />
-        {account?.signedIn ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger aria-label="Account menu" className="mt-1 cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <Avatar className={cn("size-8 border border-border-strong", active?.href === PROFILE && "ring-2 ring-foreground/70 ring-offset-2 ring-offset-sidebar")}>
-                <AvatarFallback>{account.initials}</AvatarFallback>
-              </Avatar>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent side="right" align="end" className="w-56">
-              <DropdownMenuLabel className="normal-case tracking-normal">
-                <p className="m-0 truncate text-[13px] font-medium text-foreground">{account.name || "Your account"}</p>
-                <p className="m-0 text-[11px] font-normal text-muted-foreground">Free · Early access</p>
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <Link href={PROFILE}>
-                  <UserRound /> Your profile
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href={SETTINGS}>
-                  <Settings /> Settings
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href={HOW}>
-                  <CircleHelp /> How it works
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={onSignOut}>
-                <LogOut /> Sign out
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : account ? (
-          <RailLink href={signInHref(pathname)} label="Sign in" icon={LogIn} />
-        ) : (
-          <div className="size-9" />
-        )}
-      </div>
-    </nav>
-  );
-}
-
-// ------------------------------------------------------------------ menu
-const ROW = "flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-md px-2 text-left text-[13px] text-sidebar-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-muted-foreground";
+const FOCUS = "outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
+const ROW = cn("flex h-8 w-full shrink-0 items-center gap-2.5 rounded-lg px-2 text-[13px] text-sidebar-foreground [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-muted-foreground", FOCUS);
 const ROW_ON = "bg-accent font-medium text-foreground [&>svg]:text-foreground";
+const ICON = cn("flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground [&>svg]:size-[18px]", FOCUS);
+
+interface MenuProps {
+  account: Account | null;
+  insights: Insights | null;
+  onSignOut: () => void;
+  narrow?: boolean;
+  /** Called when a link is followed, so the phone's sheet can close. */
+  onNavigate?: () => void;
+}
+
+export function AppSidebar({ account, insights, onSignOut, narrow, onNavigate }: MenuProps) {
+  const pathname = usePathname();
+  // "How it works" lives under Interviews but has its own row here
+  const active = pathname === HOW ? null : activeItem(pathname);
+  const recent = insights?.readiness.slice(0, 4) ?? [];
+  const item = (href: string, label: string, Icon: LucideIcon, on: boolean) => <Item key={href} href={href} label={label} icon={Icon} on={on} narrow={narrow} onClick={onNavigate} />;
+
+  return (
+    <div className="flex h-full w-full flex-col">
+      <div className={cn("flex shrink-0 items-center", narrow ? "h-14 justify-center" : "h-12 px-4")}>
+        <Link href="/dashboard" onClick={onNavigate} aria-label={narrow ? "DevPrep overview" : undefined} className="flex items-center gap-2.5 rounded-lg text-[14px] font-semibold tracking-[-0.02em] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <LogoTile className={narrow ? undefined : "size-6 rounded-[7px]"} />
+          {!narrow && "DevPrep"}
+        </Link>
+      </div>
+
+      <div className={cn("flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-2", narrow ? "items-center gap-1" : "gap-5 pt-2")}>
+        <nav aria-label="Main" className={cn("flex flex-col", narrow ? "gap-1" : "gap-5")}>
+          {NAV_GROUPS.map((group) => {
+            const links = group.items.map((i) => item(i.href, i.label, i.icon, active?.href === i.href));
+            return narrow ? links : <Section key={group.label} title={group.label}>{links}</Section>;
+          })}
+        </nav>
+
+        {!narrow && recent.length > 0 && (
+          <Section title="Recent roles">
+            {recent.map((r) => (
+              <Link key={r.role} href={`/dashboard/ai-interview/${r.role}`} onClick={onNavigate} className={ROW}>
+                <span className="truncate">{roleTitle(r.role)}</span>
+                <span className="ml-auto text-[12px] tabular text-muted-foreground">
+                  <span className="sr-only">Readiness </span>
+                  {r.score}
+                </span>
+              </Link>
+            ))}
+          </Section>
+        )}
+
+        <div className={cn("mt-auto flex flex-col", narrow ? "gap-1" : "gap-0.5")}>
+          {item(HOW, "How it works", CircleHelp, pathname === HOW)}
+          {item(SETTINGS, "Settings", Settings, active?.href === SETTINGS)}
+          {account && !account.signedIn && item(`/auth/signin?next=${encodeURIComponent(pathname)}`, "Sign in", LogIn, false)}
+        </div>
+      </div>
+
+      {account?.signedIn && <AccountMenu account={account} streak={insights?.stats.currentStreak ?? 0} on={active?.href === PROFILE} narrow={narrow} onNavigate={onNavigate} onSignOut={onSignOut} />}
+    </div>
+  );
+}
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -114,93 +96,64 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** `onNavigate` is only passed in the phone's sheet: it closes the sheet, and there the account rows are here. */
-export function AppSidebar({ account, insights, onSignOut, onNavigate }: { account: Account | null; insights: Insights | null; onSignOut: () => void; onNavigate?: () => void }) {
-  const pathname = usePathname();
-  const active = activeItem(pathname);
-  const recent = insights?.readiness.slice(0, 4) ?? [];
-  const streak = insights?.stats.currentStreak ?? 0;
-
+function Item({ href, label, icon: Icon, on, narrow, onClick }: { href: string; label: string; icon: LucideIcon; on: boolean; narrow?: boolean; onClick?: () => void }) {
+  const current = on ? ("page" as const) : undefined;
+  if (!narrow) {
+    return (
+      <Link href={href} onClick={onClick} aria-current={current} className={cn(ROW, on && ROW_ON)}>
+        <Icon />
+        <span className="truncate">{label}</span>
+      </Link>
+    );
+  }
   return (
-    <div className="flex h-full w-full flex-col">
-      <div className="flex h-12 shrink-0 items-center justify-between px-4">
-        <p className="m-0 text-[13px] font-semibold text-foreground">DevPrep</p>
-        <span className="text-[11px] text-subtle-foreground">Early access</span>
-      </div>
-
-      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-2 pb-3">
-        <Link href="/dashboard/ai-interview" onClick={onNavigate} className={cn(buttonVariants({ variant: "outline" }), "w-full")}>
-          <Plus /> New interview
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Link href={href} aria-label={label} aria-current={current} className={cn(ICON, on && "bg-accent text-foreground")}>
+          <Icon />
         </Link>
+      </TooltipTrigger>
+      <TooltipContent side="right">{label}</TooltipContent>
+    </Tooltip>
+  );
+}
 
-        <nav aria-label="Main" className="flex flex-col gap-5">
-          {NAV_GROUPS.map((group) => (
-            <Section key={group.label} title={group.label}>
-              {group.items.map((item) => (
-                <Link key={item.href} href={item.href} onClick={onNavigate} aria-current={active?.href === item.href ? "page" : undefined} className={cn(ROW, active?.href === item.href && ROW_ON)}>
-                  <item.icon />
-                  <span className="truncate">{item.label}</span>
-                </Link>
-              ))}
-            </Section>
-          ))}
-        </nav>
-
-        {recent.length > 0 && (
-          <Section title="Recent roles">
-            {recent.map((r) => (
-              <Link key={r.role} href={`/dashboard/ai-interview/${r.role}`} onClick={onNavigate} className={ROW}>
-                <span className="flex size-4 shrink-0 items-center justify-center">
-                  <span className="size-1.5 rounded-full" style={{ background: roleColor(r.role) }} />
-                </span>
-                <span className="truncate">{roleTitle(r.role)}</span>
-                <span className="ml-auto text-[11px] tabular text-muted-foreground">{r.score}</span>
-              </Link>
-            ))}
-          </Section>
-        )}
-
-        {onNavigate && account && (
-          // On a phone the column of icons isn't there, so its buttons are here
-          <div className="flex flex-col gap-0.5 border-t pt-3 md:hidden">
-            {account.signedIn && (
-              <Link href={PROFILE} onClick={onNavigate} className={cn(ROW, active?.href === PROFILE && ROW_ON)}>
-                <UserRound /> Your profile
-              </Link>
-            )}
-            <Link href={HOW} onClick={onNavigate} className={ROW}>
-              <CircleHelp /> How it works
+/** Who is signed in. Opens the profile and signing out. */
+function AccountMenu({ account, streak, on, narrow, onNavigate, onSignOut }: { account: Account; streak: number; on: boolean; narrow?: boolean; onNavigate?: () => void; onSignOut: () => void }) {
+  const picture = (
+    <Avatar className="size-8 border border-border-strong">
+      <AvatarFallback>{account.initials}</AvatarFallback>
+    </Avatar>
+  );
+  return (
+    <div className={cn("shrink-0 border-t p-2", narrow && "flex justify-center")}>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          aria-label="Account menu"
+          className={cn("flex cursor-pointer items-center gap-2.5 text-left data-[state=open]:bg-accent", FOCUS, narrow ? "rounded-full" : "w-full rounded-lg p-2", on && (narrow ? "ring-2 ring-foreground/70" : "bg-accent"))}
+        >
+          {picture}
+          {!narrow && (
+            <>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13px] font-medium leading-[18px] text-foreground">{account.name || "Your account"}</span>
+                <span className="block text-[12px] leading-4 text-muted-foreground">{streak > 0 ? `${streak}-day streak` : "Early access"}</span>
+              </span>
+              <Ellipsis aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+            </>
+          )}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent side={narrow ? "right" : "top"} align={narrow ? "end" : "start"} className="w-[222px]">
+          <DropdownMenuItem asChild>
+            <Link href={PROFILE} onClick={onNavigate}>
+              <UserRound /> Your profile
             </Link>
-            <Link href={SETTINGS} onClick={onNavigate} className={cn(ROW, active?.href === SETTINGS && ROW_ON)}>
-              <Settings /> Settings
-            </Link>
-            {account.signedIn ? (
-              <button type="button" onClick={onSignOut} className={ROW}>
-                <LogOut /> Sign out
-              </button>
-            ) : (
-              <Link href={signInHref(pathname)} className={ROW}>
-                <LogIn /> Sign in
-              </Link>
-            )}
-          </div>
-        )}
-      </div>
-
-      {account?.signedIn && (
-        <div className="m-2 rounded-xl border bg-card p-3">
-          <p className="m-0 flex items-center gap-1.5 text-[12px] font-medium text-foreground">
-            <Flame className={cn("size-3.5", streak > 0 ? "text-warning" : "text-muted-foreground")} />
-            {streak > 0 ? `${streak}-day streak` : "Start a streak"}
-          </p>
-          <div className="mt-2.5 flex gap-1" aria-hidden>
-            {Array.from({ length: 7 }, (_, i) => (
-              <span key={i} className={cn("h-1 flex-1 rounded-full", i < Math.min(streak, 7) ? "bg-warning" : "bg-border-strong")} />
-            ))}
-          </div>
-          <p className="m-0 mt-2.5 text-[11px] leading-[1.45] text-muted-foreground">{streak > 0 ? "Practise today to keep it going." : "One interview a day builds it."}</p>
-        </div>
-      )}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={onSignOut}>
+            <LogOut /> Sign out
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }
