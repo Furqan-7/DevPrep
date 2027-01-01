@@ -2,6 +2,7 @@ import { Prisma, prisma, type UserSettings } from "@repo/database";
 import { questionById } from "../data/question-bank";
 import { skillKey, skillOf } from "../data/skills";
 import { dayKey } from "../lib/request";
+import { CODING_ROLE, problemTitleOf } from "./coding-interview.service";
 import { WARM_UP_LENGTH } from "./interview-engine.service";
 import { HANDLE_MAX, HANDLE_MIN, HANDLE_PATTERN, isReservedHandle, publicSettings } from "./settings.service";
 import { YEAR_DAYS, countDays, loadPracticeTimes, since, streaksOf } from "./streak.service";
@@ -125,15 +126,22 @@ async function buildProfile(userId: number, name: string, row: UserSettings | nu
             where: { userId, currentQues: { gt: 0 } },
             orderBy: { createdAt: "desc" },
             take: LIST_LENGTH,
-            select: { id: true, role: true, difficulty: true, status: true, createdAt: true, report: { select: { overallScore: true } } },
+            select: { id: true, role: true, difficulty: true, status: true, createdAt: true, plan: true, report: { select: { overallScore: true } } },
         }),
     ]);
+
+    const best = [...reports].sort((a, b) => b.overallScore - a.overallScore || b.createdAt.getTime() - a.createdAt.getTime()).slice(0, LIST_LENGTH);
+    const bestCoding = best.filter((r) => r.session.role === CODING_ROLE).map((r) => r.session.id);
+    const plans = bestCoding.length ? await prisma.interviewSession.findMany({ where: { id: { in: bestCoding } }, select: { id: true, plan: true } }) : [];
+    const problems = new Map(plans.map((s) => [s.id, problemTitleOf(s.plan)]));
+    const coding = reports.filter((r) => r.session.role === CODING_ROLE).map((r) => r.overallScore);
 
     const day = (d: Date) => dayKey(d, timeZone);
     const today = day(new Date());
     const days = countDays(times, timeZone);
     const { current, longest, reached } = streaksOf(days, today);
-    const last = reports.slice(-SCORE_SAMPLE);
+    // Coding interviews have their own card
+    const last = reports.filter((r) => r.session.role !== CODING_ROLE).slice(-SCORE_SAMPLE);
     const outOf100 = (key: "technical" | "communication" | "confidence") => average(last.map((r) => r[key] * 10));
 
     return {
@@ -152,15 +160,13 @@ async function buildProfile(userId: number, name: string, row: UserSettings | nu
         scores: last.length
             ? { overall: average(last.map((r) => r.overallScore)), technical: outOf100("technical"), speaking: outOf100("communication"), confidence: outOf100("confidence"), reports: last.length }
             : null,
+        coding: coding.length ? { interviews: coding.length, average: average(coding.slice(-SCORE_SAMPLE)), best: Math.max(...coding) } : null,
         today,
         days: since(days, today, YEAR_DAYS),
         streak: { current, longest },
         ...badgesFor({ interviewDays: times.map(day), reached, currentStreak: current, scores: reports.map((r) => ({ score: r.overallScore, day: day(r.createdAt) })) }),
-        recent: recent.map((s) => ({ id: s.id, role: s.role, level: s.difficulty, status: s.status, score: s.report?.overallScore ?? null, day: day(s.createdAt) })),
-        best: [...reports]
-            .sort((a, b) => b.overallScore - a.overallScore || b.createdAt.getTime() - a.createdAt.getTime())
-            .slice(0, LIST_LENGTH)
-            .map((r) => ({ id: r.session.id, role: r.session.role, level: r.session.difficulty, score: r.overallScore as number | null, day: day(r.session.createdAt) })),
+        recent: recent.map((s) => ({ id: s.id, role: s.role, problem: problemTitleOf(s.plan), level: s.difficulty, status: s.status, score: s.report?.overallScore ?? null, day: day(s.createdAt) })),
+        best: best.map((r) => ({ id: r.session.id, role: r.session.role, problem: problems.get(r.session.id) ?? null, level: r.session.difficulty, score: r.overallScore as number | null, day: day(r.session.createdAt) })),
     };
 }
 export type Profile = Awaited<ReturnType<typeof buildProfile>>;
@@ -193,11 +199,12 @@ export function publicView(p: Profile) {
         portfolioUrl: p.portfolioUrl,
         skills: [...strong, ...others.map((s) => ({ name: s.name, score: null, answers: 0 })).sort((a, b) => a.name.localeCompare(b.name))],
         scores: p.scores,
+        coding: p.coding,
         today: p.today,
         days: p.days,
         streak: p.streak,
         badges: p.badges.filter((b) => b.earnedAt),
-        best: p.best.map(({ role, level, score, day }) => ({ role, level, score, day })),
+        best: p.best.map(({ role, problem, level, score, day }) => ({ role, problem, level, score, day })),
     };
 }
 

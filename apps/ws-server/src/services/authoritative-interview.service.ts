@@ -5,7 +5,11 @@ export interface TurnResult {
     interviewerMessage: string;
     questionNum: number;
     totalQuestions: number;
+    /** Coding interviews: the part it is in now. */
+    step?: number;
 }
+
+export type CodingEvent = "tests" | "done";
 
 export interface AuthoritativeTurnInput {
     sessionId: number;
@@ -17,6 +21,8 @@ export interface AuthoritativeTurnInput {
     questionNum?: number;
     /** The candidate passes on the question. */
     skip?: boolean;
+    /** Coding interviews: they ran the tests or said they're done with a button, instead of speaking. */
+    event?: CodingEvent;
     token?: string;
     onChunk: (spokenChunk: string) => void;
     /** Called once the spoken text is complete (before metrics/DB work finishes). */
@@ -33,7 +39,7 @@ const BACKEND_URL = process.env.BACKEND_URL || "http://localhost:3001";
 export async function streamAuthoritativeInterviewTurn(
     input: AuthoritativeTurnInput
 ): Promise<TurnResult> {
-    const { sessionId, candidateAnswer, currentQuestion, speakingMs, questionNum, skip, token, onChunk, onSpokenEnd } = input;
+    const { sessionId, candidateAnswer, currentQuestion, speakingMs, questionNum, skip, event, token, onChunk, onSpokenEnd } = input;
 
     const endpoint = `${BACKEND_URL}/api/interview/turn-stream`;
     console.log(`[AuthoritativeService] Requesting turn stream from: ${endpoint} for session #${sessionId}`);
@@ -56,6 +62,7 @@ export async function streamAuthoritativeInterviewTurn(
             speakingMs,
             questionNum,
             skip,
+            event,
         }),
     });
 
@@ -82,8 +89,8 @@ export async function streamAuthoritativeInterviewTurn(
             const events = buffer.split("\n\n");
             buffer = events.pop() || "";
 
-            for (const event of events) {
-                const trimmed = event.trim();
+            for (const block of events) {
+                const trimmed = block.trim();
                 if (!trimmed.startsWith("data:")) continue;
 
                 const jsonStr = trimmed.replace(/^data:\s*/, "");
@@ -103,6 +110,7 @@ export async function streamAuthoritativeInterviewTurn(
                             interviewerMessage: data.interviewerMessage || "",
                             questionNum: data.questionNum ?? 1,
                             totalQuestions: data.totalQuestions || 10,
+                            ...(typeof data.step === "number" ? { step: data.step } : {}),
                         };
                     } else if (data.type === "error") {
                         throw new Error(data.error || "Turn processing error from backend");

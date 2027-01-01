@@ -151,7 +151,7 @@ export default function InterviewSessionPage() {
   }, [endRealtimeInterview]);
 
   // aiSpeaking drives the avatar pulsing animation
-  const aiSpeaking = isAiResponding || isTtsSpeaking;
+  const aiSpeaking = vadState !== "processing" && (isAiResponding || isTtsSpeaking);
   const userIsSpeaking = vadState === "speaking" || vadState === "silence_detecting";
 
   const getTimestamp = () => new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date());

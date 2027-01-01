@@ -2,42 +2,28 @@
 
 /**
  * Coding workspace: the problem on the left; the editor, test results and actions on the
- * right. "Run tests" runs the code in the browser; "Submit" runs it again and sends the
+ * right. "Run tests" runs the code in the browser; "Get a review" runs it again and sends the
  * code with its result for an AI review. Drafts are kept per problem in localStorage.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import CodeMirror, { EditorView, Prec } from "@uiw/react-codemirror";
-import { javascript } from "@codemirror/lang-javascript";
-import { ArrowLeft, CircleCheck, CircleX, FileCode2, FlaskConical, Loader2, Play, RotateCcw, Send } from "lucide-react";
+import { CircleCheck, CircleX, Play } from "lucide-react";
 import { toast } from "sonner";
 import { AppPage, EmptyState } from "@/components/app/AppPage";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Toaster } from "@/components/ui/sonner";
 import { ApiError, signInHref } from "@/lib/api";
-import { DIFFICULTY_CHIP, listCodingProblems, listSubmissions, submitSolution, type CodingProblem, type Submission } from "@/lib/practice";
+import { codingInterviewHref, listCodingProblems, listSubmissions, submitSolution, type CodingProblem, type Submission } from "@/lib/practice";
 import { runTests, type RunOutcome } from "@/lib/runTests";
 import { cn } from "@/lib/utils";
+import { CodeEditor } from "./CodeEditor";
 import { ProblemPanel } from "./ProblemPanel";
+import { TestBars } from "./TestBars";
 
 const draftKey = (slug: string) => `devprep-code-${slug}`;
-
-const editorTheme = EditorView.theme(
-  {
-    "&": { backgroundColor: "var(--background)", height: "100%", fontSize: "13px" },
-    ".cm-gutters": { backgroundColor: "var(--background)", borderRight: "1px solid var(--chart-grid)", color: "var(--subtle-foreground)" },
-    ".cm-activeLine, .cm-activeLineGutter": { backgroundColor: "var(--chart-grid)" },
-    ".cm-scroller": { fontFamily: "var(--font-jbmono), ui-monospace, monospace", lineHeight: "1.6" },
-    ".cm-content": { padding: "12px 0" },
-    "&.cm-focused": { outline: "none" },
-  },
-  { dark: true },
-);
-// highest precedence so these colours win over the built-in dark theme
-const extensions = [javascript(), Prec.highest(editorTheme)];
 
 export function CodingWorkspace({ slug }: { slug: string }) {
   const router = useRouter();
@@ -145,53 +131,57 @@ export function CodingWorkspace({ slug }: { slug: string }) {
       <Toaster position="bottom-center" />
       {/* header bar */}
       <div className="flex flex-wrap items-center gap-3">
-        <Link href="/dashboard/coding" aria-label="All problems" className="grid size-8 place-items-center rounded-lg border border-border bg-muted/40 text-muted-foreground transition-colors hover:text-foreground">
-          <ArrowLeft className="size-4" />
-        </Link>
+        <Button asChild variant="outline">
+          <Link href="/dashboard/coding?on=own">All problems</Link>
+        </Button>
         {problem ? (
-          <div className="flex min-w-0 items-center gap-2.5">
-            <h1 className="m-0 truncate text-[15px] font-medium tracking-[-0.01em] text-foreground">{problem.title}</h1>
-            <span className={cn("rounded-md px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset", DIFFICULTY_CHIP[problem.difficulty])}>{problem.difficulty}</span>
-            <span className="hidden text-[12px] text-muted-foreground sm:inline">{problem.topic}</span>
-          </div>
+          <ul aria-label="About this problem" className="m-0 flex list-none gap-1.5 p-0">
+            {[problem.topic, problem.difficulty].map((t) => (
+              <li key={t} className="rounded-md border border-border-strong px-2 py-0.5 text-[12px] leading-[18px] text-secondary-foreground">
+                {t}
+              </li>
+            ))}
+          </ul>
         ) : (
           <Skeleton className="h-6 w-48 rounded-md" />
         )}
-        <div className="ml-auto flex gap-2">
-          <Button variant="outline" size="sm" onClick={onRun} disabled={!!busy || !problem}>
-            {busy === "run" ? <Loader2 className="animate-spin" /> : <Play />} Run tests
+        <div className="ml-auto flex flex-wrap gap-2">
+          <Button asChild variant="ghost">
+            <Link href={codingInterviewHref(slug)}>Do it with Zara</Link>
           </Button>
-          <Button size="sm" onClick={onSubmit} disabled={!!busy || !problem}>
-            {busy === "submit" ? <Loader2 className="animate-spin" /> : <Send />} Submit for review
+          <Button onClick={onSubmit} disabled={!!busy || !problem} loading={busy === "submit"}>
+            Get a review
           </Button>
         </div>
       </div>
 
       {!problem ? (
-        <Skeleton className="mt-3 h-[calc(100dvh-140px)] rounded-xl" />
+        <Skeleton className="mt-3 h-[calc(100dvh-158px)] rounded-xl" />
       ) : (
-        <div className="mt-3 grid gap-3 lg:h-[calc(100dvh-132px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+        <div className="mt-3 grid gap-3 lg:h-[calc(100dvh-158px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
           <section className="flex min-h-[420px] flex-col overflow-hidden rounded-xl border border-border bg-card lg:min-h-0">
             <ProblemPanel problem={problem} submissions={submissions} tab={tab} onTab={setTab} />
           </section>
 
           <section className="flex min-h-[560px] flex-col overflow-hidden rounded-xl border border-border bg-background lg:min-h-0">
-            <div className="flex h-10 items-center justify-between border-b border-border pl-2 pr-2">
-              <span className="flex h-full items-center gap-2 border-b-2 border-foreground px-2.5 text-[12px] font-medium text-foreground">
-                <FileCode2 className="size-3.5 text-info" /> solution.js
+            <div className="flex h-[46px] shrink-0 items-center justify-between border-b border-border bg-card px-3">
+              <span className="px-1 text-[12px] font-medium text-secondary-foreground">JavaScript</span>
+              <span className="flex gap-2">
+                <Button variant="ghost" size="sm" onClick={reset}>
+                  Start over
+                </Button>
+                <Button variant="outline" size="sm" onClick={onRun} disabled={!!busy} loading={busy === "run"}>
+                  {busy === "run" ? null : <Play />} Run tests
+                </Button>
               </span>
-              <Button variant="ghost" size="sm" onClick={reset}>
-                <RotateCcw /> Reset
-              </Button>
             </div>
             <div className="min-h-[260px] flex-1 overflow-hidden">
-              <CodeMirror value={code} onChange={onChange} theme="dark" extensions={extensions} height="100%" className="h-full" aria-label="Code editor" />
+              <CodeEditor value={code} onChange={onChange} />
             </div>
 
             <div className="max-h-[42%] min-h-[128px] overflow-y-auto border-t border-border bg-card">
               <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-border bg-card px-4 py-2.5">
                 <span className="flex items-center gap-2 text-[13px] font-medium" aria-live="polite">
-                  <FlaskConical className="size-3.5 text-muted-foreground" />
                   {!outcome ? (
                     "Tests"
                   ) : "error" in outcome ? (
@@ -202,13 +192,7 @@ export function CodingWorkspace({ slug }: { slug: string }) {
                     </span>
                   )}
                 </span>
-                {outcome && "results" in outcome ? (
-                  <span className="flex gap-1" aria-hidden>
-                    {outcome.results.map((r, i) => (
-                      <span key={i} className={cn("h-1.5 w-4 rounded-full", r.pass ? "bg-success" : "bg-destructive")} />
-                    ))}
-                  </span>
-                ) : null}
+                {outcome && "results" in outcome ? <TestBars results={outcome.results} /> : null}
               </div>
               {outcome && "error" in outcome ? (
                 <pre className="m-3 whitespace-pre-wrap rounded-lg border border-destructive/20 bg-destructive/[0.06] px-3 py-2.5 font-mono text-[12px] text-destructive">{outcome.error}</pre>
@@ -244,7 +228,7 @@ export function CodingWorkspace({ slug }: { slug: string }) {
                   })}
                 </ol>
               ) : (
-                <p className="m-0 px-4 py-3 text-[12px] text-muted-foreground">Run your code against {problem.tests.length} tests. Submitting runs them again and asks for a review.</p>
+                <p className="m-0 px-4 py-3 text-[12px] text-muted-foreground">Run your code against {problem.tests.length} tests. “Get a review” runs them again and checks how good the code is.</p>
               )}
             </div>
           </section>

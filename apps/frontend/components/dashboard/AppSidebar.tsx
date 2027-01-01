@@ -15,7 +15,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Account } from "@/hooks/useAccount";
 import type { Insights } from "@/lib/insights";
-import { roleTitle } from "@/lib/interview/report";
+import { practiseHref, roleTitle } from "@/lib/interview/report";
 import { cn } from "@/lib/utils";
 import { NAV_GROUPS, activeItem } from "./nav";
 
@@ -64,7 +64,7 @@ export function AppSidebar({ account, insights, onSignOut, narrow, onNavigate }:
         {!narrow && recent.length > 0 && (
           <Section title="Recent roles">
             {recent.map((r) => (
-              <Link key={r.role} href={`/dashboard/ai-interview/${r.role}`} onClick={onNavigate} className={ROW}>
+              <Link key={r.role} href={practiseHref(r)} onClick={onNavigate} className={ROW}>
                 <span className="truncate">{roleTitle(r.role)}</span>
                 <span className="ml-auto text-[12px] tabular text-muted-foreground">
                   <span className="sr-only">Readiness </span>

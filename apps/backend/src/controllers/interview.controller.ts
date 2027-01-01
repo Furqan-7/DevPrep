@@ -142,8 +142,9 @@ export const prewarmInterview = async (req: Request, res: Response) => {
 export const streamInterviewTurn = async (req: Request, res: Response) => {
     try {
         const { sessionId, candidateAnswer, currentQuestion, speakingMs, questionNum, skip } = req.body;
+        const event = req.body.event === "tests" || req.body.event === "done" ? req.body.event : undefined;
 
-        if (!sessionId || (!candidateAnswer && skip !== true)) {
+        if (!sessionId || (!candidateAnswer && skip !== true && !event)) {
             return res.status(400).json({
                 success: false,
                 error: "sessionId and candidateAnswer are required",
@@ -172,6 +173,7 @@ export const streamInterviewTurn = async (req: Request, res: Response) => {
             sessionId: sessIdNum,
             candidateAnswer: String(candidateAnswer ?? "").trim(),
             skip: skip === true,
+            event,
             currentQuestionText: currentQuestion ? String(currentQuestion).trim() : undefined,
             speakingMs: Number.isInteger(speakingMs) && speakingMs > 0 ? speakingMs : undefined,
             questionNum: Number.isInteger(questionNum) && questionNum >= 0 ? questionNum : undefined,

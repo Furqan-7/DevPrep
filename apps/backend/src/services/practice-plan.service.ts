@@ -2,6 +2,7 @@ import { prisma, Prisma } from "@repo/database";
 import { CODING_PROBLEMS } from "../data/coding-problems";
 import { dayKey } from "../lib/request";
 import type { Rubric } from "./evaluation.service";
+import { CODING_ROLE } from "./coding-interview.service";
 import { WARM_UP_LENGTH } from "./interview-engine.service";
 
 /**
@@ -82,7 +83,7 @@ function taskFor(kind: TaskKind, input: PlanInput, used: { retry: number; coding
     }
     if (kind === "coding") {
         const problem = input.unsolved[used.coding++]!;
-        return { kind, title: `Solve ${problem.title}`, why: `${problem.difficulty} problem you haven't solved yet.`, href: `/dashboard/coding/${problem.slug}` };
+        return { kind, title: `Coding interview: ${problem.title}`, why: `${problem.difficulty} problem you haven't solved yet.`, href: `/dashboard/coding/session?problem=${problem.slug}` };
     }
     if (kind === "warmup") {
         return {
@@ -105,7 +106,7 @@ export async function buildPracticePlan(userId: number, timeZone: string) {
 
     const [settings, last, answers, submissions, startedToday] = await Promise.all([
         prisma.userSettings.findUnique({ where: { userId }, select: { targetRole: true, interviewDate: true } }),
-        prisma.interviewSession.findFirst({ where: { userId, currentQues: { gt: 0 } }, orderBy: { createdAt: "desc" }, select: { role: true } }),
+        prisma.interviewSession.findFirst({ where: { userId, role: { not: CODING_ROLE }, currentQues: { gt: 0 } }, orderBy: { createdAt: "desc" }, select: { role: true } }),
         prisma.interviewQuestion.findMany({
             where: { session: { userId }, evaluation: { not: Prisma.DbNull } },
             orderBy: { createdAt: "desc" },

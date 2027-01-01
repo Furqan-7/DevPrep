@@ -84,8 +84,11 @@ export const resetEmailLimit = [
 /** Starting interviews (each one plans questions with the model). */
 export const interviewStartLimit = rateLimit({ windowMs: HOUR, max: 15, message: "You've started a lot of interviews this hour. Please try again later." });
 
-/** Live interview turns: one per answer, about 11 per interview. */
-export const interviewTurnLimit = rateLimit({ windowMs: HOUR, max: 150, message: "Too many answers this hour. Please take a break and try again later." });
+/** Live interview turns: about 11 per interview, and many short ones while someone codes out loud. */
+export const interviewTurnLimit = rateLimit({ windowMs: HOUR, max: 300, message: "Too many answers this hour. Please take a break and try again later." });
+
+/** Saving the code during a coding interview: every few seconds while typing. */
+export const codingWorkLimit = rateLimit({ windowMs: HOUR, max: 2000, message: "Your code is being saved too often. Please try again in a few minutes." });
 
 /** Reports, answer retries, resume tools and code reviews. */
 export const aiLimit = rateLimit({ windowMs: HOUR, max: 40, message: "You've reached the hourly limit for AI feedback. Please try again later." });

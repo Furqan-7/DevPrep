@@ -58,10 +58,14 @@ https://github.com/user-attachments/assets/e849b172-3296-481f-a1bc-5e0ba44fd50e
 - **Share** a read-only link to a report (scores and feedback, never your answers), and turn it off any time
 - **Reports** for every interview, filtered by role, with a score trend per role
 
-**Coding round**
+**Coding interviews**
+- **With Zara:** the problem, a code editor and the conversation on one screen. You explain your idea out loud, write the code while you talk, and answer two questions about it
+- Zara **sees your code and your test results:** she asks about a failing test without giving the answer away, and stays quiet while you think
+- **One report** on your plan, your code and how clearly you explained it. Leave halfway and you continue where you stopped, with your code
+- **On your own:** the same problems in a quiet editor, with an AI review when you ask for one
 - 31 problems (arrays, two pointers, sliding window, binary search, graphs, backtracking, dynamic programming and more) at Easy, Medium and Hard
-- A code editor in the browser; your solution runs against the tests in a Web Worker with a time limit, so an infinite loop can't freeze the page
-- **AI code review** on every submission: a score, a verdict, time and space complexity, strengths, improvements and a follow-up question
+- Your JavaScript runs against the tests in the browser, in a Web Worker with a time limit, so an infinite loop can't freeze the page
+- **AI code review:** a score, a verdict, time and space complexity, strengths, improvements and a follow-up question
 
 **See your progress**
 - An **overview** with interviews reviewed, coding problems solved and your current streak
@@ -234,7 +238,10 @@ Routes marked 🔒 need the JWT from sign-in in a `token` header.
 | GET / PATCH / DELETE | `/api/resume/cover-letters` 🔒 | Saved cover letters |
 | GET / POST | `/api/applications` 🔒 | List or add job applications |
 | PATCH / DELETE | `/api/applications/:id` 🔒 | Move, edit or delete an application |
-| GET | `/api/coding/problems` | The coding-round problems and their tests |
+| GET | `/api/coding/problems` | The coding problems and their tests |
+| POST | `/api/coding/interviews` 🔒 | Start a coding interview on a problem, at a level |
+| GET | `/api/coding/interviews/:id` 🔒 | A coding interview: its problem, code and conversation, to continue it |
+| PUT | `/api/coding/interviews/:id/work` 🔒 | Save the code and the last test results, so Zara sees them |
 | GET / POST | `/api/coding/submissions` 🔒 | Your submissions, or submit a solution for an AI code review |
 | GET | `/api/insights` 🔒 | Overview: stats, score trend, activity, streaks, readiness and focus areas |
 | GET | `/api/insights/plan` 🔒 | What to practise each day until your interview |

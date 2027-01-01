@@ -12,7 +12,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ApiError } from "@/lib/api";
 import { getPublicProfile, type PublicProfile } from "@/lib/profile";
-import { BadgesCard, ScoresCard } from "./Cards";
+import { cn } from "@/lib/utils";
+import { BadgesCard, CodingCard, ScoresCard } from "./Cards";
 import { InterviewRows } from "./InterviewRows";
 import { PersonCard, groupSkills } from "./PersonCard";
 import { YearGraph } from "./YearGraph";
@@ -61,8 +62,9 @@ function Shown({ profile: p }: { profile: PublicProfile }) {
       <div className="grid items-start gap-4 @4xl:grid-cols-[248px_minmax(0,1fr)]">
         <PersonCard profile={p} skillGroups={groupSkills(p.skills, "Also works with")} className="@2xl:@max-4xl:grid @2xl:@max-4xl:grid-cols-2 @2xl:@max-4xl:gap-4" />
         <div className="grid min-w-0 gap-4">
-          <div className="grid gap-4 @xl:grid-cols-2">
-            <ScoresCard scores={p.scores} />
+          <div className={cn("grid gap-4 @xl:grid-cols-2", p.coding && "@3xl:grid-cols-3")}>
+            <ScoresCard scores={p.scores} className={p.coding ? "@xl:@max-3xl:col-span-2" : undefined} />
+            {p.coding ? <CodingCard coding={p.coding} /> : null}
             <BadgesCard badges={p.badges} today={p.today} />
           </div>
           <YearGraph profile={p} />

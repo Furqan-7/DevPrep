@@ -135,7 +135,7 @@ function Loaded({ profile: p, onChange, reload }: { profile: Profile; onChange: 
       <div className="@container grid min-w-0 gap-4">
         <div className="grid gap-4 @md:grid-cols-2 @[40rem]:grid-cols-3">
           <ScoresCard scores={p.scores} className="@md:col-span-2 @[40rem]:col-span-1" />
-          <CodingCard />
+          <CodingCard coding={p.coding} />
           <BadgesCard badges={p.badges} today={p.today} next={p.next} own />
         </div>
         <YearGraph profile={p} />

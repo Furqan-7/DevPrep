@@ -39,14 +39,15 @@ const list = (v: unknown, max: number) => (Array.isArray(v) ? v.map((s) => text(
 
 const LANGUAGE_NAMES: Record<Language, string> = { javascript: "JavaScript", typescript: "TypeScript", python: "Python" };
 
-export async function reviewSolution(problem: CodingProblem, language: Language, code: string, passed: number, total: number): Promise<CodeReview> {
+/** `passed` is null when the tests were never run on this code; it can't score above a failing one then. */
+export async function reviewSolution(problem: CodingProblem, language: Language, code: string, passed: number | null, total: number): Promise<CodeReview> {
     const prompt = `You are a senior engineer interviewing a candidate in a live coding round. Review their ${LANGUAGE_NAMES[language]} solution.
 
 Problem: ${problem.title} (${problem.difficulty})
 ${problem.statement.join("\n")}
 Constraints: ${problem.constraints.join("; ")}
 
-Test results: ${passed} of ${total} tests passed.
+Test results: ${passed === null ? "the tests were not run on this code" : `${passed} of ${total} tests passed`}.
 
 Return:
 - score: integer 0-10. 9-10 is optimal, correct and clean; 6-8 correct but with a better approach or notable style issues; 3-5 partly working; 0-2 not a real attempt.
@@ -69,7 +70,7 @@ ${code}
     const verdict = text(raw.verdict, 300);
     if (!verdict) throw new Error("Model returned an unusable review");
     return {
-        score: passed < total ? Math.min(score, FAILING_SCORE_CAP) : score,
+        score: passed === null || passed < total ? Math.min(score, FAILING_SCORE_CAP) : score,
         verdict,
         timeComplexity: text(raw.timeComplexity, 120),
         spaceComplexity: text(raw.spaceComplexity, 120),

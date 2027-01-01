@@ -20,12 +20,15 @@ import {
   practiseHref,
   questionLabel,
   roleTitle,
+  CODING_ROLE,
   ReportApiError,
   type AttemptResult,
   type SessionDetail,
 } from "@/lib/interview/report";
+import { CODE } from "@/lib/practice";
 import { cn } from "@/lib/utils";
 import { DeliveryCard } from "./Delivery";
+import { CodeCard } from "./CodeCard";
 import { QuestionRow } from "./QuestionRow";
 import { ShareReport } from "./ShareReport";
 import { scoreColor } from "@/components/app/kit";
@@ -210,7 +213,8 @@ function Report({ session, reduce, onAttempt }: { session: SessionDetail; reduce
     requestAnimationFrame(() => document.getElementById(`q-${id}`)?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }));
   };
 
-  const meta = [roleTitle(session.role), session.company ? `${session.company} style` : null, levelLabel(session.difficulty), formatDate(session.createdAt), `${answered} ${answered === 1 ? "answer" : "answers"}`, tailoredTo ? `Tailored to your ${tailoredTo}` : null].filter(Boolean);
+  const coding = session.role === CODING_ROLE;
+  const meta = [session.problem ? "Coding interview" : roleTitle(session.role), session.problem, session.company ? `${session.company} style` : null, levelLabel(session.difficulty), formatDate(session.createdAt), `${answered} ${answered === 1 ? "answer" : "answers"}`, tailoredTo ? `Tailored to your ${tailoredTo}` : null].filter(Boolean);
 
   return (
     <div className="grid gap-4">
@@ -315,6 +319,12 @@ function Report({ session, reduce, onAttempt }: { session: SessionDetail; reduce
         </motion.div>
       ) : null}
 
+      {session.coding ? (
+        <motion.div {...reveal(reduce, 0.11)}>
+          <CodeCard coding={session.coding} />
+        </motion.div>
+      ) : null}
+
       {/* ── question by question ── */}
       <motion.section {...reveal(reduce, 0.12)} className={cn(card, "p-5")}>
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -348,7 +358,7 @@ function Report({ session, reduce, onAttempt }: { session: SessionDetail; reduce
                 type="button"
                 role="listitem"
                 onClick={() => jumpTo(q.id)}
-                aria-label={`${questionLabel(q.order)}: ${s !== null ? `${s} out of 10` : "not scored"}`}
+                aria-label={`${questionLabel(q.order, session.role)}: ${s !== null ? `${s} out of 10` : "not scored"}`}
                 className="group flex h-full min-w-0 flex-1 cursor-pointer flex-col items-center justify-end gap-1.5"
               >
                 <span className="relative flex w-full flex-1 items-end overflow-hidden rounded-md bg-muted/40">
@@ -360,7 +370,7 @@ function Report({ session, reduce, onAttempt }: { session: SessionDetail; reduce
                     transition={{ duration: 0.9, delay: 0.2, ease }}
                   />
                 </span>
-                <span className="text-[11px] tabular text-muted-foreground group-hover:text-foreground">{questionLabel(q.order)}</span>
+                <span className="text-[11px] tabular text-muted-foreground group-hover:text-foreground">{questionLabel(q.order, session.role)}</span>
               </button>
             );
           })}
@@ -370,7 +380,7 @@ function Report({ session, reduce, onAttempt }: { session: SessionDetail; reduce
       <div className="grid gap-2">
         {session.questions.map((q, i) => (
           <motion.div key={q.id} id={`q-${q.id}`} className="scroll-mt-[72px]" {...reveal(reduce, 0.14 + Math.min(i, 8) * 0.03)}>
-            <QuestionRow q={q} reduce={reduce} open={openIds.has(q.id)} onToggle={() => toggle(q.id)} onAttempt={onAttempt} />
+            <QuestionRow q={q} label={questionLabel(q.order, session.role)} code={coding && q.order === CODE && !!session.coding} reduce={reduce} open={openIds.has(q.id)} onToggle={() => toggle(q.id)} onAttempt={onAttempt} />
           </motion.div>
         ))}
       </div>
@@ -382,11 +392,11 @@ function Report({ session, reduce, onAttempt }: { session: SessionDetail; reduce
           </span>
           <div>
             <div className="text-[13px] font-medium text-foreground">Ready for another round?</div>
-            <div className="text-[12px] text-muted-foreground">Same role, fresh questions. Your next report shows the trend.</div>
+            <div className="text-[12px] text-muted-foreground">{coding ? "Try another problem. Your next report shows the trend." : "Same role, fresh questions. Your next report shows the trend."}</div>
           </div>
         </div>
         <Link href={practiseHref(session)} className={secondaryBtn}>
-          <RotateCcw /> Practise {roleTitle(session.role)} again
+          <RotateCcw /> {coding ? "Pick a problem" : `Practise ${roleTitle(session.role)} again`}
         </Link>
       </div>
     </div>

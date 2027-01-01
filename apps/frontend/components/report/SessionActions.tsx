@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ApiError } from "@/lib/api";
-import { canResume, deleteSession, interviewTitle, resumeHref, type SessionSummary } from "@/lib/interview/report";
+import { canResume, deleteSession, interviewTitle, practiseHref, resumeHref, type SessionSummary } from "@/lib/interview/report";
 import { cn } from "@/lib/utils";
 
 export function SessionActions({ s, onDeleted, className }: { s: SessionSummary; onDeleted: (id: number) => void; className?: string }) {
@@ -59,8 +59,8 @@ export function SessionActions({ s, onDeleted, className }: { s: SessionSummary;
             </DropdownMenuItem>
           ) : null}
           <DropdownMenuItem asChild>
-            <Link href={`/dashboard/ai-interview/${s.role}`}>
-              <RotateCcw /> Practise this role again
+            <Link href={practiseHref(s)}>
+              <RotateCcw /> Practise again
             </Link>
           </DropdownMenuItem>
           <DropdownMenuSeparator />

@@ -31,6 +31,7 @@ const PAGES: [RegExp, string][] = [
     [/^\/dashboard\/ai-interview\/[^/]+$/, "/dashboard/ai-interview/[role]"],
     [/^\/dashboard\/ai-interview\/[^/]+\/session$/, "/dashboard/ai-interview/[role]/session"],
     [/^\/dashboard\/reports\/[^/]+$/, "/dashboard/reports/[id]"],
+    [/^\/dashboard\/coding\/session$/, "/dashboard/coding/session"],
     [/^\/dashboard\/coding\/[^/]+$/, "/dashboard/coding/[slug]"],
 ];
 

@@ -19,6 +19,8 @@ export interface Badge {
 
 export interface ScoredInterview {
   role: string; // role slug
+  /** Coding interviews: the title of the problem. */
+  problem: string | null;
   level: string;
   score: number | null;
   day: string; // YYYY-MM-DD
@@ -36,6 +38,8 @@ export interface PublicProfile {
   portfolioUrl: string | null;
   skills: Skill[];
   scores: { overall: number; technical: number; speaking: number; confidence: number; reports: number } | null;
+  /** Scored coding interviews, out of 100; null before the first one. */
+  coding: { interviews: number; average: number; best: number } | null;
   /** Today in the time zone the days are counted in. */
   today: string;
   days: { date: string; count: number }[];

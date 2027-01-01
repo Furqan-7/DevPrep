@@ -7,6 +7,8 @@ import { answerDelivery, sessionDelivery } from "../services/delivery.service";
 import { evaluateAttempt, evaluateSession, type AnswerEvaluation } from "../services/evaluation.service";
 import { forgetSession } from "../services/interview-engine.service";
 import { deleteInterviews } from "../services/cleanup.service";
+import { CODE } from "../services/coding-interview.prompts";
+import { CODING_EVALUATION_ROLE, aboutCoding, codingStateOf, hasWritten, problemTitleOf, reviewCodingState } from "../services/coding-interview.service";
 
 /**
  * Post-interview feedback: the session report (per-answer rubric feedback plus an
@@ -54,8 +56,15 @@ async function loadOwnedSession(sessionId: number, userId: number) {
 
 type LoadedSession = NonNullable<Awaited<ReturnType<typeof loadOwnedSession>>>;
 
+/** Questions answered. In a coding interview the code is an answer too, also when nothing was said while writing it. */
+function countAnswered(plan: unknown, questions: { order: number; answer: string | null }[]): number {
+    const coding = codingStateOf(plan);
+    return questions.filter((q) => hasAnswer(q.answer) || (q.order === CODE && coding && hasWritten(coding))).length;
+}
+
 function serialize(session: LoadedSession) {
     const report = session.report;
+    const coding = codingStateOf(session.plan);
     const answered = session.questions.filter((q) => hasAnswer(q.answer));
     return {
         id: session.id,
@@ -66,6 +75,17 @@ function serialize(session: LoadedSession) {
         currentQues: session.currentQues,
         totalQuestions: session.length, // after the intro
         company: session.company,
+        // Coding interviews: the problem's title, and the code with its review
+        problem: problemTitleOf(session.plan),
+        coding:
+            coding && hasWritten(coding)
+                ? {
+                      language: coding.language,
+                      code: coding.code,
+                      run: coding.run && !coding.changedSinceRun ? { passed: coding.run.passed, total: coding.run.total } : null,
+                      review: coding.review ?? null,
+                  }
+                : null,
         createdAt: session.createdAt,
         tailored: { resume: !!session.resume, job: !!session.jobDescription },
         shareToken: session.shareToken,
@@ -94,8 +114,8 @@ function serialize(session: LoadedSession) {
                     answer: hasAnswer(q.answer) ? q.answer : null,
                     skipped: q.skipped,
                     delivery: hasAnswer(q.answer) ? answerDelivery(q.answer, q.speakingMs) : null,
-                    // Only rubric scores are shown; the quick live score is not.
-                    score: evaluation ? evaluation.score : null,
+                    // Only rubric scores are shown; the quick live score is not. The code is scored by its review.
+                    score: evaluation ? evaluation.score : q.order === CODE ? (coding?.review?.score ?? null) : null,
                     evaluation,
                     attempts: q.attempts.map((a) => ({
                         id: a.id,
@@ -120,7 +140,7 @@ export const listSessions = async (_req: Request, res: Response) => {
             take: 50,
             include: {
                 report: { select: { overallScore: true } },
-                questions: { select: { answer: true } },
+                questions: { select: { order: true, answer: true } },
             },
         });
         return res.json({
@@ -131,9 +151,10 @@ export const listSessions = async (_req: Request, res: Response) => {
                 difficulty: s.difficulty,
                 status: s.status,
                 createdAt: s.createdAt,
-                answered: s.questions.filter((q) => hasAnswer(q.answer)).length,
+                answered: countAnswered(s.plan, s.questions),
                 totalQuestions: s.length + 1, // intro + questions
                 company: s.company,
+                problem: problemTitleOf(s.plan),
                 overallScore: s.report?.overallScore ?? null,
             })),
         });
@@ -180,12 +201,20 @@ export const deleteSession = async (req: Request, res: Response) => {
 const inFlight = new Map<number, Promise<void>>();
 
 async function generateReport(session: LoadedSession) {
-    const pairs = session.questions
-        .filter((q) => hasAnswer(q.answer))
-        .map((q) => ({ order: q.order, question: q.question, answer: q.answer as string }));
+    const coding = codingStateOf(session.plan);
+    const answered = session.questions.filter((q) => hasAnswer(q.answer));
+    // What was said while writing code is no answer to a question, unless it's all there is; the code itself gets a review
+    const toQuestions = coding ? answered.filter((q) => q.order !== CODE) : answered;
+    const pairs = (toQuestions.length ? toQuestions : answered).map((q) => ({ order: q.order, question: q.question, answer: q.answer as string }));
 
-    const result = await evaluateSession(session.role, session.difficulty, pairs);
+    const [result, reviewed] = coding
+        ? await Promise.all([
+              evaluateSession(CODING_EVALUATION_ROLE, session.difficulty, pairs, aboutCoding(coding, session.questions.find((q) => q.order === CODE)?.answer)),
+              reviewCodingState(coding),
+          ])
+        : [await evaluateSession(session.role, session.difficulty, pairs), null];
     const scores = [...result.answers.values()].map((e) => e.score);
+    if (reviewed) scores.push(reviewed.review.score);
     const overallScore = Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10);
 
     const updates = session.questions
@@ -213,7 +242,27 @@ async function generateReport(session: LoadedSession) {
             },
         }),
         // Generating a report ends the interview, including one the candidate left early.
-        prisma.interviewSession.update({ where: { id: session.id }, data: { status: "completed" } }),
+        prisma.interviewSession.update({
+            where: { id: session.id },
+            data: { status: "completed", ...(coding && reviewed ? { plan: { ...coding, review: reviewed.review } as object } : {}) },
+        }),
+        // Also among the submissions for that problem, where solved problems are counted
+        ...(coding && reviewed
+            ? [
+                  prisma.codingSubmission.create({
+                      data: {
+                          userId: session.userId,
+                          problem: coding.problem,
+                          language: coding.language,
+                          code: coding.code,
+                          passed: reviewed.passed,
+                          total: reviewed.total,
+                          score: reviewed.review.score,
+                          review: reviewed.review as object,
+                      },
+                  }),
+              ]
+            : []),
     ]);
     forgetSession(session.id);
     countUsage("report_created");
@@ -282,12 +331,14 @@ export const createAttempt = async (req: Request, res: Response) => {
         // Compare against the most recent try, so "fixed" reflects the last feedback read.
         const last = question.attempts.at(-1);
         const previous = (last?.evaluation ?? question.evaluation) as unknown as AnswerEvaluation;
+        const coding = codingStateOf(question.session.plan);
         const evaluation = await evaluateAttempt(
-            question.session.role,
+            coding ? CODING_EVALUATION_ROLE : question.session.role,
             question.session.difficulty,
             question.question,
             parsed.data.answer,
             previous.gaps ?? [],
+            coding ? aboutCoding(coding) : "",
         );
 
         const attempt = await prisma.answerAttempt.create({
@@ -357,6 +408,7 @@ export const getSharedReport = async (req: Request, res: Response) => {
             report: {
                 candidate: user?.username ?? "",
                 role: full.role,
+                problem: full.problem,
                 difficulty: full.difficulty,
                 createdAt: full.createdAt,
                 report: full.report,
