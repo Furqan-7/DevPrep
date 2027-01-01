@@ -165,7 +165,7 @@ Create an env file for each app:
 | File | Variables |
 | --- | --- |
 | `packages/database/.env` | `DATABASE_URL` |
-| `apps/backend/.env` (copy `.env.example`) | `DATABASE_URL`, `JWT_TOKEN`, `GEMINI_API_KEY`, `CORS_ORIGIN`, `ADMIN_EMAILS`; for messages from Settings, `SUPPORT_EMAIL`; for reminder emails, `CRON_SECRET`; for Google sign-in, `GOOGLE_CLIENT_ID`, `GOOGLE_SECRET_KEY` and `GOOGLE_REDIRECT_URI`; optionally `GEMINI_JSON_THINKING_LEVEL` (default `low`) for reports, code reviews and resume tools |
+| `apps/backend/.env` (copy `.env.example`) | `DATABASE_URL`, `JWT_TOKEN`, `GEMINI_API_KEY`, `CORS_ORIGIN`, `ADMIN_EMAILS`; to get "Report a problem" messages by email too, `SUPPORT_EMAIL`; for reminder emails, `CRON_SECRET`; for Google sign-in, `GOOGLE_CLIENT_ID`, `GOOGLE_SECRET_KEY` and `GOOGLE_REDIRECT_URI`; optionally `DAILY_INTERVIEWS_PER_PERSON` (default 5) and `DAILY_INTERVIEWS` (default 200, for everyone together), and `GEMINI_JSON_THINKING_LEVEL` (default `low`) for reports, code reviews and resume tools |
 | `apps/ws-server/.env` | `GROQ_API_KEY`, `DEEPGRAM_API_KEY`, `BACKEND_URL=http://localhost:3001` |
 | `apps/frontend/.env.local` | `NEXT_PUBLIC_API_URL=http://localhost:3001`, `NEXT_PUBLIC_WS_URL=ws://localhost:8080`, `GROQ_API_KEY` (for retrying answers by voice) |
 
@@ -191,10 +191,12 @@ pnpm build
 <details>
 <summary><b>Deploying</b></summary>
 
-- **Frontend (Vercel):** set the project's root directory to `apps/frontend`, and set `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_WS_URL` (a `wss://` address) and `GROQ_API_KEY`.
+- **Frontend (Vercel):** set the project's root directory to `apps/frontend`, and set `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_WS_URL` (a `wss://` address) and `GROQ_API_KEY`. `NEXT_PUBLIC_SITE_URL` is only needed outside Vercel: it is the address used in shared links and for search engines.
 - **API:** any Node.js host (the example env is written for Render). Build with `pnpm install --frozen-lockfile && pnpm --filter http-server... build`, start with `pnpm --filter http-server start`, and set `CORS_ORIGIN` to the frontend's address.
 - **Voice server:** a Node.js host that supports long-lived WebSocket connections. Build with `pnpm --filter ws-server... build`, start with `pnpm --filter ws-server start`, and point `BACKEND_URL` at the API.
 - **Database:** run `prisma migrate deploy` from `packages/database` whenever the schema changes.
+- **Alerts:** `.github/workflows/servers.yml` looks at the website, the API and the voice server every 15 minutes, and the run fails when one of them, or a service they need, stops working. GitHub then emails the person who last changed the schedule. The addresses are in that file.
+- **Database copies:** `.github/workflows/database-copy.yml` copies a Neon database every night, as a branch that deletes itself after five days. It needs two repository secrets: `NEON_API_KEY` (a key for this project only is enough) and `NEON_PROJECT_ID`. To go back to a copy, open that branch on Neon, take away its end date, add a compute, and use its connection string as the API's `DATABASE_URL`.
 
 </details>
 
@@ -208,7 +210,7 @@ Routes marked 🔒 need the JWT from sign-in in a `token` header.
 | Method | Endpoint | Description |
 | --- | --- | --- |
 | POST | `/api/auth/signup`, `/api/auth/signin` | Create an account or sign in with email and password |
-| GET | `/api/auth/google`, `/api/auth/google/callback`, `/api/auth/providers` | Google sign-in, and whether it is set up (not used by the app yet) |
+| GET | `/api/auth/google`, `/api/auth/google/callback`, `/api/auth/providers` | Google sign-in, and whether it is set up (the button only shows when it is) |
 | POST | `/api/auth/confirm-email` | Confirm an email address with the link's token |
 | GET / PATCH | `/api/account/settings` 🔒 | Profile details, interview and email preferences |
 | GET | `/api/account/profile` 🔒 | Your profile: details, skills, scores, badges and the days you practised |

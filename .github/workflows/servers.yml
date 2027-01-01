@@ -1,0 +1,47 @@
+# Looks at the website and both servers every 15 minutes. When something stops working, the run
+# fails and GitHub sends an email: once, and again after every day that it lasts.
+name: Servers
+
+on:
+  schedule:
+    - cron: "4,19,34,49 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: servers
+
+jobs:
+  check:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Website
+            address: https://dev-prep-frontend.vercel.app/
+          - name: Backend
+            address: https://devprep-backend-d8us.onrender.com/health
+          - name: Voice server
+            address: https://devprep-production.up.railway.app/health
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: known.json
+          key: servers-${{ matrix.name }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: servers-${{ matrix.name }}-
+      - name: ${{ matrix.name }}
+        id: check
+        env:
+          NAME: ${{ matrix.name }}
+          ADDRESS: ${{ matrix.address }}
+        run: node .github/check-server.mjs
+      - uses: actions/cache/save@v4
+        if: always() && steps.check.outputs.changed
+        with:
+          path: known.json
+          key: servers-${{ matrix.name }}-${{ github.run_id }}-${{ github.run_attempt }}
