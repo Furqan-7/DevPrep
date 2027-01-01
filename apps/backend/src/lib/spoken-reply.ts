@@ -1,7 +1,10 @@
-import { streamGeminiContent } from "./gemini";
+import { modelsToTry, streamGeminiContent } from "./gemini";
+import { setFailing } from "./health";
 
 /** Characters held back while streaming, so a closing tag that arrives in pieces is never spoken. */
 const TAG_ROOM = 15;
+/** Models asked for one reply. Someone is waiting to hear it, so there's no time for more. */
+const MAX_MODELS = 3;
 
 export interface SpokenReply {
     /** What was said out loud; empty when the model chose to say nothing. */
@@ -33,6 +36,9 @@ export function spokenFilter(onSpokenChunk: (chunk: string) => void, onSpokenEnd
     };
 
     return {
+        /** Whether something was said, and whether that was all of it. */
+        said: () => spoken,
+        ended: () => ended,
         feed(chunk: string) {
             full += chunk;
             if (ended) return;
@@ -75,9 +81,44 @@ export function spokenFilter(onSpokenChunk: (chunk: string) => void, onSpokenEnd
     };
 }
 
-/** Asks the model for Zara's reply and streams the spoken part while it is being written. */
-export async function streamSpokenReply(prompt: string, onSpokenChunk: (chunk: string) => void, onSpokenEnd?: () => void): Promise<SpokenReply> {
-    const filter = spokenFilter(onSpokenChunk, onSpokenEnd);
-    await streamGeminiContent({ prompt, onChunk: filter.feed });
-    return filter.finish();
+/**
+ * Asks for Zara's reply and streams the spoken part while it is being written. A model that
+ * is busy is replaced by the next one, as long as nothing was said yet: people would hear the
+ * start of a reply twice. When none of them can answer, Zara says `fallback`; without one
+ * this throws.
+ */
+export async function streamSpokenReply(
+    prompt: string,
+    onSpokenChunk: (chunk: string) => void,
+    onSpokenEnd?: () => void,
+    fallback?: string | null,
+): Promise<SpokenReply> {
+    let said = "";
+    let reason: unknown;
+    for (const model of modelsToTry().slice(0, MAX_MODELS)) {
+        const filter = spokenFilter(onSpokenChunk, onSpokenEnd);
+        try {
+            const full = await streamGeminiContent({ model, prompt, onChunk: filter.feed });
+            reason = "an empty answer";
+            if (!full.trim()) continue;
+        } catch (err: any) {
+            console.warn(`[Zara] ${model} failed:`, err?.message ?? err);
+            reason = err;
+            said = filter.said();
+            // Only the notes after the spoken part are missing, and those have defaults
+            if (!filter.ended()) {
+                if (said) break;
+                continue;
+            }
+        }
+        setFailing("ai", false);
+        return filter.finish();
+    }
+
+    setFailing("ai", true);
+    if (!fallback) throw reason instanceof Error ? reason : new Error(`The AI couldn't reply: ${reason}`);
+    console.error("[Zara] The AI couldn't reply, so the interview goes on without it:", reason instanceof Error ? reason.message : reason);
+    onSpokenChunk(said ? ` ${fallback}` : fallback);
+    onSpokenEnd?.();
+    return { spoken: said ? `${said.trim()} ${fallback}` : fallback, full: "" };
 }

@@ -32,7 +32,7 @@ export const getAdminStats = async (_req: Request, res: Response) => {
     seriesStart.setUTCHours(0, 0, 0, 0);
 
     try {
-        const [users, interviews, reports, applications, submissions, resumes, recentSessions, activeWeek, activeMonth, roles, scores, latest, usage] = await Promise.all([
+        const [users, interviews, reports, applications, submissions, resumes, recentSessions, activeWeek, activeMonth, roles, scores, latest, usage, messages] = await Promise.all([
             prisma.user.count(),
             prisma.interviewSession.count(),
             prisma.interviewReport.count(),
@@ -51,6 +51,7 @@ export const getAdminStats = async (_req: Request, res: Response) => {
             }),
             // The other numbers are still worth showing without these
             usageTotals(SERIES_DAYS).catch(() => ({ days: SERIES_DAYS, events: [], pages: [] })),
+            prisma.supportMessage.findMany({ orderBy: { createdAt: "desc" }, take: 50, include: { user: { select: { username: true, email: true } } } }),
         ]);
 
         // interviews per UTC day, including days with none
@@ -96,6 +97,7 @@ export const getAdminStats = async (_req: Request, res: Response) => {
                     score: s.report?.overallScore ?? null,
                     createdAt: s.createdAt,
                 })),
+                messages: messages.map(({ id, user, message, page, createdAt }) => ({ id, user: user.username, email: user.email, message, page, createdAt })),
             },
         });
     } catch (err: any) {

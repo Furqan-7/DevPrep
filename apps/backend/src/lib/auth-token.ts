@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import jwt from "jsonwebtoken";
 import { prisma } from "@repo/database";
+import { setFailing } from "./health";
 
 /**
  * Sign-in tokens. Each one carries a fingerprint of the password it was issued under, so
@@ -73,7 +74,11 @@ export async function verifyToken(token: string): Promise<number | null> {
     const [user, epoch] = await Promise.all([
         prisma.user.findUnique({ where: { id: userId }, select: { password: true } }),
         signInEpoch(userId),
-    ]);
+    ]).catch((err) => {
+        setFailing("database", true);
+        throw err;
+    });
+    setFailing("database", false);
     if (!user) return null;
     const value = fingerprint(user.password, epoch);
     if (current.size >= CACHE_MAX) current.clear();

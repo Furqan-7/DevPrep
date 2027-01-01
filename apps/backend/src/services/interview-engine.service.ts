@@ -392,7 +392,14 @@ ${
         onSpokenEnd?.();
         reply = { spoken: instantReply, full: `NextQuestion: ${planned?.question ?? "NONE"}` };
     } else {
-        reply = await streamSpokenReply(prompt, onSpokenChunk, onSpokenEnd);
+        // Without the AI, Zara can still close the interview or ask the question that was planned
+        const withoutAi = isLastQuestion
+            ? "Thank you. That was the last question, so we're done. Your report is ready."
+            : planned
+              ? `Thank you. ${isIntroTurn ? "Let's start." : "Let's go on."} ${planned.question}`
+              : null;
+        reply = await streamSpokenReply(prompt, onSpokenChunk, onSpokenEnd, withoutAi);
+        if (!reply.full && planned) reply.full = `NextQuestion: ${planned.question}`;
     }
     const fullResponse = reply.full;
 

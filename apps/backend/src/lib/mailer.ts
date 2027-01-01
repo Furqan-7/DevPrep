@@ -1,4 +1,5 @@
 import nodemailer, { type Transporter } from "nodemailer";
+import { setFailing } from "./health";
 
 /**
  * Sends email through SMTP when SMTP_HOST is set (SMTP_PORT, SMTP_USER, SMTP_PASS,
@@ -16,7 +17,7 @@ function getTransporter(): Transporter | null {
     transporter = nodemailer.createTransport({
         host,
         port,
-        secure: port === 465,
+        secure: port === 465 || port === 2465,
         auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
     });
     return transporter;
@@ -38,19 +39,28 @@ export const canSendMail = () => getTransporter() !== null;
 export async function sendMail({ to, subject, text, html, replyTo, unsubscribeUrl }: Mail): Promise<void> {
     const t = getTransporter();
     if (!t) {
-        if (process.env.NODE_ENV === "production") console.warn("[mailer] SMTP_HOST is not set; email not sent:", subject);
-        else console.log(`[mailer] (dev, not sent) To: ${to}\nSubject: ${subject}\n\n${text}`);
+        if (process.env.NODE_ENV === "production") {
+            setFailing("email", true);
+            console.warn("[mailer] SMTP_HOST is not set; email not sent:", subject);
+        } else console.log(`[mailer] (dev, not sent) To: ${to}\nSubject: ${subject}\n\n${text}`);
         return;
     }
-    await t.sendMail({
-        from: process.env.MAIL_FROM || process.env.SMTP_USER,
-        to,
-        subject,
-        text,
-        html,
-        replyTo: replyTo ?? (process.env.SUPPORT_EMAIL?.trim() || undefined),
-        headers: unsubscribeUrl ? { "List-Unsubscribe": `<${unsubscribeUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } : undefined,
-    });
+    try {
+        await t.sendMail({
+            from: process.env.MAIL_FROM || process.env.SMTP_USER,
+            to,
+            subject,
+            text,
+            html,
+            replyTo: replyTo ?? (process.env.SUPPORT_EMAIL?.trim() || undefined),
+            headers: unsubscribeUrl ? { "List-Unsubscribe": `<${unsubscribeUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } : undefined,
+        });
+        setFailing("email", false);
+    } catch (err) {
+        // Mail services take any address and report a wrong one later, so this is about our settings or account
+        setFailing("email", true);
+        throw err;
+    }
 }
 
 /** Base URL of the frontend, for links in emails. */
