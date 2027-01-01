@@ -102,7 +102,7 @@ export function FirstSteps({ account, sessions, codingSolved, onDeleted }: { acc
         <Card title="Also good to do">
           <ul className="m-0 grid h-full auto-rows-fr list-none divide-y divide-border border-t p-0">
             <Extra title="Add your resume" body="Questions can then be about your own projects." href="/dashboard/resume" cta="Add" done={hasResume && "Added"} />
-            <Extra title="Try a coding problem" body="Write code in the browser and run the tests." href="/dashboard/coding" cta="Open" done={codingSolved > 0 && `${codingSolved} solved`} />
+            <Extra title="Try a coding interview" body="Talk through a problem with Zara while you write the code." href="/dashboard/coding" cta="Open" done={codingSolved > 0 && `${codingSolved} solved`} />
             <Extra title="Track your applications" body="Keep the jobs you apply to in one place." href="/dashboard/applications" cta="Open" done={false} />
           </ul>
         </Card>

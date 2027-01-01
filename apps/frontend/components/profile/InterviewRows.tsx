@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { scoreColor } from "@/components/app/kit";
 import { roleColor } from "@/components/dashboard/nav";
-import { levelLabel, roleTitle } from "@/lib/interview/report";
+import { interviewTitle, levelLabel } from "@/lib/interview/report";
 import { dayLabel, type ScoredInterview } from "@/lib/profile";
 import { cn } from "@/lib/utils";
 
@@ -20,7 +20,7 @@ export function InterviewRows<T extends ScoredInterview>({ rows, today, hrefOf }
             <span className="flex min-w-0 items-center gap-2.5">
               <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ background: roleColor(r.role) }} />
               <span className="min-w-0">
-                <span className="block truncate font-medium text-foreground">{roleTitle(r.role)}</span>
+                <span className="block truncate font-medium text-foreground">{interviewTitle(r)}</span>
                 <span className="block text-[12px] text-muted-foreground sm:hidden">{levelLabel(r.level)}</span>
               </span>
             </span>

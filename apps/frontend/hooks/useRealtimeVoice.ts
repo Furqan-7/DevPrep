@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import type { MicVAD } from "@ricky0123/vad-web";
+import { deviceHelp } from "@/lib/browser";
 
 const WS_URL = process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:8080";
 
@@ -8,8 +9,12 @@ const RECONNECT_DELAYS_MS = [300, 1000, 2000, 4000, 8000, 8000, 10_000, 10_000, 
 const CONNECT_TIMEOUT_MS = 10_000;
 /** ws-server closes with this code when the interview was opened somewhere else. */
 const SUPERSEDED = 4001;
+/** ...and with this one when the interview isn't theirs, or they are no longer signed in. */
+const REFUSED = 4003;
 
 const NOT_REACHABLE = "We couldn't reach Zara. Check your connection, then reload the page to try again.";
+const NOT_OPENED = "This interview couldn't be opened. Please start it again.";
+const NO_VOICE = "Zara's voice isn't working right now. Read her messages here and answer out loud as usual.";
 
 export interface TtsMetrics {
   timeToFirstAudioMs?: number;
@@ -40,6 +45,8 @@ export interface TurnData {
   totalQuestions?: number;
   score?: number;
   isComplete?: boolean;
+  /** Coding interviews: the part it is in now (0 plan, 1 code, then the review). */
+  step?: number;
 }
 
 export interface StartInterviewConfig {
@@ -66,7 +73,7 @@ export type ConnectionState = "ok" | "reconnecting" | "lost";
 /** The candidate's current answer, kept until Zara has replied so it can be sent again. */
 interface HeldAnswer {
   /** Set instead of audio when the question was answered by typing, or skipped. */
-  message?: { type: "typed_answer"; text: string } | { type: "skip_question" };
+  message?: { type: "typed_answer"; text: string } | { type: "skip_question" } | { type: "coding_event"; event: "tests" | "done" };
   audio: ArrayBuffer[];
   /** The candidate has finished speaking. */
   ended: boolean;
@@ -74,7 +81,13 @@ interface HeldAnswer {
 
 export interface UseRealtimeVoiceOptions {
   wsUrl?: string;
+  /** Pause that ends an answer. It can change while the interview runs. */
   silenceThresholdMs?: number;
+  /**
+   * Coding interviews: what the candidate says while Zara is working out whether to reply is
+   * kept, and counts as the start of their next answer if she stays quiet.
+   */
+  keepListening?: boolean;
   minSpeechDurationMs?: number;
   /**
    * Pause length after which the server starts transcribing speculatively, so the text is
@@ -95,6 +108,10 @@ export interface UseRealtimeVoiceOptions {
   onProcessingStarted?: () => void;
   onTurnComplete?: (data: TurnData) => void;
 }
+
+const DEFAULT_SILENCE_MS = 900;
+/** Most audio kept while waiting for Zara, with keepListening. */
+const MAX_KEPT_MS = 10_000;
 
 /**
  * High-performance browser Web Audio API stream player for raw PCM 16-bit audio chunks.
@@ -246,7 +263,6 @@ function float32ToInt16Pcm(float32: Float32Array): ArrayBuffer {
 export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
   const {
     wsUrl = WS_URL,
-    silenceThresholdMs = 900,
     minSpeechDurationMs = 300,
     speculateAfterMs = 450,
     preRollMs = 300,
@@ -287,6 +303,7 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
   const questionNumRef = useRef(0);
   const heldAnswerRef = useRef<HeldAnswer | null>(null);
   const greetingRef = useRef(false); // Zara is still asking the opening question
+  const noVoiceRef = useRef(false); // what Zara said last came without sound
   const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reconnectAttemptRef = useRef(0);
@@ -325,6 +342,9 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
   const revealedAiWordsRef = useRef(0);
   const aiRevealTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastTurnDataRef = useRef<TurnData | null>(null);
+  // Frames heard while waiting for Zara (keepListening), and the handler that replays them
+  const keptFramesRef = useRef<{ isSpeech: number; frame: Float32Array }[]>([]);
+  const onFrameRef = useRef<(isSpeech: number, frame: Float32Array) => void>(() => {});
 
   const isInterviewActive = vadState !== "idle";
   const isRecording = vadState === "speaking" || vadState === "silence_detecting";
@@ -363,6 +383,8 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
       vadRef.current = null;
     }
     candidateSpeakingRef.current = false;
+    keptFramesRef.current = [];
+    onFrameRef.current = () => {};
     turnRef.current.preRoll = [];
     turnRef.current.preRollMs = 0;
     turnRef.current.tail = [];
@@ -409,6 +431,28 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
       }
     };
   }, [cleanupMicrophone]);
+
+  /** The microphone counts again. `lastTurnDataRef` holds the turn that just ended, if there was one. */
+  const backToListening = useCallback(() => {
+    setIsTranscribing(false);
+    setIsAiResponding(false);
+    setIsTtsSpeaking(false);
+    vadStateRef.current = "listening";
+    setVadState("listening");
+    candidateSpeakingRef.current = false;
+    turnRef.current.silenceMs = 0;
+    setSilenceProgress(0);
+
+    // Nothing was answered if Zara was only greeting the candidate
+    const turn = lastTurnDataRef.current;
+    if (!turn) return;
+    lastTurnDataRef.current = null;
+    // Count the turn and notify outside a state updater: React may run
+    // updaters twice, which would report every turn twice.
+    turnCountRef.current += 1;
+    setTurnCount(turnCountRef.current);
+    optionsRef.current.onTurnComplete?.({ ...turn, turnNumber: turnCountRef.current });
+  }, []);
 
   const connectWebSocket = useCallback((): Promise<WebSocket> => {
     // 1. If existing WebSocket is already OPEN, reuse it
@@ -507,6 +551,8 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
           } else if (data.type === "tts_start") {
             vadStateRef.current = "ai_speaking";
             setVadState("ai_speaking");
+            keptFramesRef.current = [];
+            setIsTranscribing(false);
             setIsTtsSpeaking(true);
             setTtsAudioBytes(0);
             setError(null);
@@ -560,32 +606,20 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
             const remainingSec = pcmPlayerRef.current?.getRemainingPlayTime() ?? 0;
             const cooldownMs = Math.max(150, Math.ceil(remainingSec * 1000) + 250);
             greetingRef.current = false;
+            noVoiceRef.current = data.silent === true;
+            if (noVoiceRef.current) setError(NO_VOICE);
 
             resumeTimerRef.current = setTimeout(() => {
               resumeTimerRef.current = null;
-              setIsTtsSpeaking(false);
-              // Multi-turn automatic resume: Return to listening with mic active
-              vadStateRef.current = "listening";
-              setVadState("listening");
-              candidateSpeakingRef.current = false;
-              turnRef.current.silenceMs = 0;
-              setSilenceProgress(0);
-
-              // Nothing was answered if Zara was only greeting the candidate
-              const turn = lastTurnDataRef.current;
-              if (!turn) return;
-              lastTurnDataRef.current = null;
-              // Count the turn and notify outside a state updater: React may run
-              // updaters twice, which would report every turn twice.
-              turnCountRef.current += 1;
-              setTurnCount(turnCountRef.current);
-              optionsRef.current.onTurnComplete?.({ ...turn, turnNumber: turnCountRef.current });
+              // Multi-turn automatic resume: return to listening with the microphone active
+              backToListening();
             }, cooldownMs);
 
             optionsRef.current.onTtsEnd?.(data);
           } else if (data.type === "turn_complete") {
             // The answer is saved: nothing to send again
             heldAnswerRef.current = null;
+            setError(noVoiceRef.current ? NO_VOICE : null);
             if (typeof data.questionNum === "number") questionNumRef.current = data.questionNum;
             lastTurnDataRef.current = {
               turnNumber: data.questionNum || 1,
@@ -594,7 +628,15 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
               totalQuestions: data.totalQuestions,
               score: data.score,
               isComplete: data.isComplete,
+              step: data.step,
             };
+            if (data.quiet) {
+              // Zara had nothing to say: carry on with what was said in the meantime
+              const kept = keptFramesRef.current;
+              keptFramesRef.current = [];
+              backToListening();
+              for (const { isSpeech, frame } of kept) onFrameRef.current(isSpeech, frame);
+            }
           } else if (data.type === "empty_speech") {
             heldAnswerRef.current = null;
             setIsTranscribing(false);
@@ -607,6 +649,13 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
             setSilenceProgress(0);
           } else if (data.type === "error") {
             console.error("[useRealtimeVoice] Server error:", data.message);
+            if (data.refused) {
+              // Trying again on its own wouldn't help
+              cleanupMicrophone();
+              setError(data.message || NOT_OPENED);
+              ws.close();
+              return;
+            }
             heldAnswerRef.current = null;
             setError(data.message || "Something went wrong with that answer. Please say it again.");
             setIsTranscribing(false);
@@ -634,6 +683,9 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
         if (event.code === SUPERSEDED) {
           cleanupMicrophone();
           setError("This interview was opened in another tab. Carry on there, or reload this page to continue here.");
+        } else if (event.code === REFUSED) {
+          cleanupMicrophone();
+          setError(NOT_OPENED);
         } else {
           onDropRef.current();
         }
@@ -647,7 +699,7 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
 
     wsConnectingPromiseRef.current = connPromise;
     return connPromise;
-  }, [wsUrl, cleanupMicrophone]);
+  }, [wsUrl, cleanupMicrophone, backToListening]);
 
   /** Puts a new connection where the old one left off. */
   const resumeOnServer = useCallback((ws: WebSocket) => {
@@ -836,6 +888,11 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
           autoGainControl: true,
         },
       });
+      if (config?.sessionId && !sessionRef.current) {
+        // The interview was refused while the browser asked for the microphone
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
       micStreamRef.current = stream;
 
       // 3. Silero emits 16 kHz mono audio
@@ -926,6 +983,127 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
         if (connected) socket.send(JSON.stringify({ type: "speech_ended", questionNum: questionNumRef.current }));
       };
 
+      const onFrame = (isSpeechProbability: number, frame: Float32Array) => {
+        const silenceThresholdMs = optionsRef.current.silenceThresholdMs ?? DEFAULT_SILENCE_MS;
+        let sum = 0;
+        for (let i = 0; i < frame.length; i++) {
+          const value = frame[i] ?? 0;
+          sum += value * value;
+        }
+        const rms = Math.sqrt(sum / frame.length);
+        setSpeechEnergy(Math.min(1, rms * 15));
+
+        const state = vadStateRef.current;
+        if (state === "processing" || state === "ai_speaking") {
+          const turn = turnRef.current;
+          if (candidateSpeakingRef.current || turn.tail.length || turn.preRoll.length) {
+            resetTurn();
+          }
+          if (state === "processing" && optionsRef.current.keepListening) {
+            const kept = keptFramesRef.current;
+            kept.push({ isSpeech: isSpeechProbability, frame: new Float32Array(frame) });
+            if (kept.length * (frame.length / vadSampleRate) * 1000 > MAX_KEPT_MS) kept.shift();
+          }
+          return;
+        }
+
+        const turn = turnRef.current;
+        const frameMs = (frame.length / vadSampleRate) * 1000;
+        const threshold = candidateSpeakingRef.current ? speechThreshold : startThreshold;
+        const isSpeech = isSpeechProbability >= threshold && rms >= MIN_RMS;
+        const copy = new Float32Array(frame);
+
+        if (!candidateSpeakingRef.current) {
+          turn.preRoll.push(copy);
+          turn.preRollMs += frameMs;
+          while (turn.preRoll.length > 1 && turn.preRollMs - frameMs >= preRollMs) {
+            turn.preRoll.shift();
+            turn.preRollMs -= frameMs;
+          }
+
+          turn.startCount = isSpeech ? turn.startCount + 1 : 0;
+          if (turn.startCount >= START_FRAMES) {
+            candidateSpeakingRef.current = true;
+            const preRoll = turn.preRoll;
+            turn.preRoll = [];
+            turn.preRollMs = 0;
+            turn.tail = [];
+            turn.speechMs = turn.startCount * frameMs;
+            turn.silenceMs = 0;
+            turn.turnMs = preRoll.length * frameMs;
+            turn.startCount = 0;
+
+            // Open the server-side turn (resets its buffer and pre-warms TTS), then stream pre-roll
+            heldAnswerRef.current = { audio: [], ended: false };
+            const socket = wsRef.current;
+            if (socket && socket.readyState === WebSocket.OPEN) {
+              socket.send(JSON.stringify({ type: "speech_started" }));
+            }
+            sendFrames(preRoll);
+
+            vadStateRef.current = "speaking";
+            setVadState("speaking");
+            setSilenceProgress(0);
+            setTranscript(null);
+            transcriptRef.current = null;
+            setAiResponse("");
+            aiResponseRef.current = "";
+            optionsRef.current.onSpeechStarted?.();
+          }
+          return;
+        }
+
+        turn.turnMs += frameMs;
+
+        if (isSpeech) {
+          // Candidate resumed: release any held-back pause frames, then this frame
+          sendFrames(turn.tail.length ? [...turn.tail, copy] : [copy]);
+          turn.tail = [];
+          turn.speechMs += frameMs;
+          turn.silenceMs = 0;
+          turn.pausedSent = false;
+          if (vadStateRef.current === "silence_detecting") {
+            vadStateRef.current = "speaking";
+            setVadState("speaking");
+          }
+          setSilenceProgress(0);
+        } else {
+          turn.silenceMs += frameMs;
+          // Keep a short natural tail; hold the rest back so a final pause is never transcribed
+          if (turn.silenceMs <= TAIL_KEEP_MS) {
+            sendFrames([copy]);
+          } else {
+            turn.tail.push(copy);
+          }
+          if (vadStateRef.current === "speaking") {
+            vadStateRef.current = "silence_detecting";
+            setVadState("silence_detecting");
+          }
+          setSilenceProgress(Math.min(1, turn.silenceMs / silenceThresholdMs));
+
+          // Every frame the server will transcribe has been sent by now (the rest of the
+          // pause is held back), so it can start transcribing while we wait to be sure
+          // the candidate is done. If they carry on, the server drops that attempt.
+          if (
+            !turn.pausedSent &&
+            turn.silenceMs >= speculateAfterMs &&
+            turn.silenceMs < silenceThresholdMs &&
+            turn.speechMs >= minSpeechDurationMs
+          ) {
+            turn.pausedSent = true;
+            const socket = wsRef.current;
+            if (socket && socket.readyState === WebSocket.OPEN) {
+              socket.send(JSON.stringify({ type: "speech_paused" }));
+            }
+          }
+        }
+
+        if (turn.silenceMs >= silenceThresholdMs || turn.turnMs >= MAX_TURN_MS) {
+          finishTurn();
+        }
+      };
+      onFrameRef.current = onFrame;
+
       const vad = await MicVAD.new({
         model: "v5",
         baseAssetPath: "/vad/",
@@ -937,119 +1115,7 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
         resumeStream: async () => stream,
         positiveSpeechThreshold: speechThreshold,
         submitUserSpeechOnPause: false,
-        onFrameProcessed: (probs, frame) => {
-          let sum = 0;
-          for (let i = 0; i < frame.length; i++) {
-            const value = frame[i] ?? 0;
-            sum += value * value;
-          }
-          const rms = Math.sqrt(sum / frame.length);
-          setSpeechEnergy(Math.min(1, rms * 15));
-
-          const state = vadStateRef.current;
-          if (state === "processing" || state === "ai_speaking") {
-            const turn = turnRef.current;
-            if (candidateSpeakingRef.current || turn.tail.length || turn.preRoll.length) {
-              resetTurn();
-            }
-            return;
-          }
-
-          const turn = turnRef.current;
-          const frameMs = (frame.length / vadSampleRate) * 1000;
-          const threshold = candidateSpeakingRef.current ? speechThreshold : startThreshold;
-          const isSpeech = probs.isSpeech >= threshold && rms >= MIN_RMS;
-          const copy = new Float32Array(frame);
-
-          if (!candidateSpeakingRef.current) {
-            turn.preRoll.push(copy);
-            turn.preRollMs += frameMs;
-            while (turn.preRoll.length > 1 && turn.preRollMs - frameMs >= preRollMs) {
-              turn.preRoll.shift();
-              turn.preRollMs -= frameMs;
-            }
-
-            turn.startCount = isSpeech ? turn.startCount + 1 : 0;
-            if (turn.startCount >= START_FRAMES) {
-              candidateSpeakingRef.current = true;
-              const preRoll = turn.preRoll;
-              turn.preRoll = [];
-              turn.preRollMs = 0;
-              turn.tail = [];
-              turn.speechMs = turn.startCount * frameMs;
-              turn.silenceMs = 0;
-              turn.turnMs = preRoll.length * frameMs;
-              turn.startCount = 0;
-
-              // Open the server-side turn (resets its buffer and pre-warms TTS), then stream pre-roll
-              heldAnswerRef.current = { audio: [], ended: false };
-              const socket = wsRef.current;
-              if (socket && socket.readyState === WebSocket.OPEN) {
-                socket.send(JSON.stringify({ type: "speech_started" }));
-              }
-              sendFrames(preRoll);
-
-              vadStateRef.current = "speaking";
-              setVadState("speaking");
-              setSilenceProgress(0);
-              setTranscript(null);
-              transcriptRef.current = null;
-              setAiResponse("");
-              aiResponseRef.current = "";
-              optionsRef.current.onSpeechStarted?.();
-            }
-            return;
-          }
-
-          turn.turnMs += frameMs;
-
-          if (isSpeech) {
-            // Candidate resumed: release any held-back pause frames, then this frame
-            sendFrames(turn.tail.length ? [...turn.tail, copy] : [copy]);
-            turn.tail = [];
-            turn.speechMs += frameMs;
-            turn.silenceMs = 0;
-            turn.pausedSent = false;
-            if (vadStateRef.current === "silence_detecting") {
-              vadStateRef.current = "speaking";
-              setVadState("speaking");
-            }
-            setSilenceProgress(0);
-          } else {
-            turn.silenceMs += frameMs;
-            // Keep a short natural tail; hold the rest back so a final pause is never transcribed
-            if (turn.silenceMs <= TAIL_KEEP_MS) {
-              sendFrames([copy]);
-            } else {
-              turn.tail.push(copy);
-            }
-            if (vadStateRef.current === "speaking") {
-              vadStateRef.current = "silence_detecting";
-              setVadState("silence_detecting");
-            }
-            setSilenceProgress(Math.min(1, turn.silenceMs / silenceThresholdMs));
-
-            // Every frame the server will transcribe has been sent by now (the rest of the
-            // pause is held back), so it can start transcribing while we wait to be sure
-            // the candidate is done. If they carry on, the server drops that attempt.
-            if (
-              !turn.pausedSent &&
-              turn.silenceMs >= speculateAfterMs &&
-              turn.silenceMs < silenceThresholdMs &&
-              turn.speechMs >= minSpeechDurationMs
-            ) {
-              turn.pausedSent = true;
-              const socket = wsRef.current;
-              if (socket && socket.readyState === WebSocket.OPEN) {
-                socket.send(JSON.stringify({ type: "speech_paused" }));
-              }
-            }
-          }
-
-          if (turn.silenceMs >= silenceThresholdMs || turn.turnMs >= MAX_TURN_MS) {
-            finishTurn();
-          }
-        },
+        onFrameProcessed: (probs, frame) => onFrame(probs.isSpeech, frame),
       });
 
       vadRef.current = vad;
@@ -1063,27 +1129,21 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
       console.error("[useRealtimeVoice] Failed to start interview:", err);
       cleanupMicrophone();
       const name = (err as { name?: string })?.name;
-      if (name === "NotAllowedError" || name === "PermissionDeniedError") {
-        setError("Your browser is blocking the microphone. Allow it from the address bar, then reload the page.");
-      } else if (name === "NotFoundError" || name === "NotReadableError") {
-        setError("We couldn't use your microphone. Check that it's connected and not in use by another app, then reload the page.");
-      } else {
-        setError(NOT_REACHABLE);
-      }
+      const noMicrophone = ["NotAllowedError", "PermissionDeniedError", "NotFoundError", "NotReadableError"].includes(name ?? "");
+      setError(noMicrophone ? deviceHelp("microphone", err) : NOT_REACHABLE);
     } finally {
       isStartingInterviewRef.current = false;
     }
   }, [
     connectWebSocket,
     cleanupMicrophone,
-    silenceThresholdMs,
     minSpeechDurationMs,
     speculateAfterMs,
     preRollMs,
     speechThreshold,
   ]);
 
-  /** Sends something other than speech as the answer; false while Zara is busy. */
+  /** Sends something other than speech as the answer; false while Zara is busy or the microphone isn't ready. */
   const sendWithoutSpeaking = useCallback((message: NonNullable<HeldAnswer["message"]>) => {
     const state = vadStateRef.current;
     if (!sessionRef.current || state === "idle" || state === "processing" || state === "ai_speaking") return false;
@@ -1100,6 +1160,12 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
   const sendTypedAnswer = useCallback((text: string) => !!text.trim() && sendWithoutSpeaking({ type: "typed_answer", text: text.trim() }), [sendWithoutSpeaking]);
   const skipQuestion = useCallback(() => sendWithoutSpeaking({ type: "skip_question" }), [sendWithoutSpeaking]);
 
+  /**
+   * Coding interviews: tells Zara the tests were run, or that the code is finished. False while she
+   * or the candidate is talking, so neither is cut off; try again when vadState is "listening".
+   */
+  const sendCodingEvent = useCallback((event: "tests" | "done") => vadStateRef.current === "listening" && sendWithoutSpeaking({ type: "coding_event", event }), [sendWithoutSpeaking]);
+
   /** Zara says the question again; false while she or the candidate is talking. */
   const repeatQuestion = useCallback((question: string) => {
     const socket = wsRef.current;
@@ -1110,9 +1176,15 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
 
   const endInterview = useCallback(() => {
     cleanupMicrophone();
-    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      wsRef.current.send(JSON.stringify({ type: "stop_recording" }));
-    }
+    const ws = wsRef.current;
+    if (!ws) return;
+    // What was being said still counts as an answer, but Zara must not talk after the end
+    ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;
+    wsRef.current = null;
+    wsConnectingPromiseRef.current = null;
+    setWsStatus("disconnected");
+    if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "stop_recording" }));
+    ws.close();
   }, [cleanupMicrophone]);
 
   const clearTranscript = useCallback(() => {
@@ -1137,6 +1209,7 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
   return {
     sendTypedAnswer,
     skipQuestion,
+    sendCodingEvent,
     repeatQuestion,
     isInterviewActive,
     vadState,

@@ -1,8 +1,9 @@
 import type { NextFunction, Request, Response } from "express";
+import { visitorOf } from "./visitor";
 
 /**
  * Fixed-window request limits kept in memory: enough for one server process. Each
- * limiter counts per signed-in user when MiddleWhere has run first, else per IP.
+ * limiter counts per signed-in user when MiddleWhere has run first, else per visitor's address.
  */
 
 interface Window {
@@ -20,9 +21,10 @@ setInterval(() => {
 
 type KeyFn = (req: Request, res: Response) => string;
 
-const byUserOrIp: KeyFn = (req, res) => (res.locals.userId !== undefined ? `user:${res.locals.userId}` : `ip:${req.ip}`);
+const byAddress: KeyFn = (req) => `ip:${visitorOf(req)}`;
+const byUserOrAddress: KeyFn = (req, res) => (res.locals.userId !== undefined ? `user:${res.locals.userId}` : byAddress(req, res));
 
-export function rateLimit({ windowMs, max, message, key = byUserOrIp }: { windowMs: number; max: number; message: string; key?: KeyFn }) {
+export function rateLimit({ windowMs, max, message, key = byUserOrAddress }: { windowMs: number; max: number; message: string; key?: KeyFn }) {
     const hits = new Map<string, Window>();
     limiters.push(hits);
     const limit = (req: Request, res: Response, next: NextFunction) => {
@@ -49,8 +51,18 @@ export function rateLimit({ windowMs, max, message, key = byUserOrIp }: { window
     return limit;
 }
 
+/** An hourly limit for a busy moment, and a daily one for a script that runs all day. */
+function hourlyAndDaily(hourly: number, daily: number, hourlyMessage: string, dailyMessage: string) {
+    const perHour = rateLimit({ windowMs: HOUR, max: hourly, message: hourlyMessage });
+    const perDay = rateLimit({ windowMs: DAY, max: daily, message: dailyMessage });
+    const limit = (req: Request, res: Response, next: NextFunction) => perHour(req, res, () => perDay(req, res, next));
+    limit.usage = perHour.usage;
+    return limit;
+}
+
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
 
 const TOO_MANY = "Too many attempts. Please wait a few minutes and try again.";
 
@@ -62,43 +74,51 @@ const perAccount = rateLimit({
     message: TOO_MANY,
     key: (req, res) => {
         const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
-        return `${byUserOrIp(req, res)}|${email}`;
+        return `${byUserOrAddress(req, res)}|${email}`;
     },
 });
-const perAddress = rateLimit({ windowMs: 15 * MINUTE, max: 100, message: TOO_MANY, key: (req) => `ip:${req.ip}` });
+const perAddress = rateLimit({ windowMs: 15 * MINUTE, max: 100, message: TOO_MANY, key: byAddress });
 
 /** Sign in, sign up, password resets and checks of the current password. */
 export const authLimit = [perAddress, perAccount];
 
 /** Emails sent for password resets: per address and email, and per address overall. */
 export const resetEmailLimit = [
-    rateLimit({ windowMs: HOUR, max: 30, message: "Too many reset requests. Please try again later.", key: (req) => `ip:${req.ip}` }),
+    rateLimit({ windowMs: HOUR, max: 30, message: "Too many reset requests. Please try again later.", key: byAddress }),
     rateLimit({
         windowMs: HOUR,
         max: 3,
         message: "Too many reset requests. Please try again later.",
-        key: (req) => `ip:${req.ip}|${String(req.body?.email ?? "").trim().toLowerCase()}`,
+        key: (req, res) => `${byAddress(req, res)}|${String(req.body?.email ?? "").trim().toLowerCase()}`,
     }),
 ];
 
-/** Starting interviews (each one plans questions with the model). */
-export const interviewStartLimit = rateLimit({ windowMs: HOUR, max: 15, message: "You've started a lot of interviews this hour. Please try again later." });
+/** Opening interviews, used or not. How many can be held in a day is in daily-limit.service.ts. */
+export const interviewStartLimit = hourlyAndDaily(15, 30, "You've started a lot of interviews this hour. Please try again later.", "You've started a lot of interviews today. Please come back tomorrow.");
 
-/** Live interview turns: one per answer, about 11 per interview. */
-export const interviewTurnLimit = rateLimit({ windowMs: HOUR, max: 150, message: "Too many answers this hour. Please take a break and try again later." });
+/** Live interview turns: about 11 per interview, and many short ones while someone codes out loud. */
+export const interviewTurnLimit = hourlyAndDaily(300, 600, "Too many answers this hour. Please take a break and try again later.", "That's a lot of answers for one day. Please carry on tomorrow.");
+
+/** Saving the code during a coding interview: every few seconds while typing. */
+export const codingWorkLimit = rateLimit({ windowMs: HOUR, max: 2000, message: "Your code is being saved too often. Please try again in a few minutes." });
 
 /** Reports, answer retries, resume tools and code reviews. */
-export const aiLimit = rateLimit({ windowMs: HOUR, max: 40, message: "You've reached the hourly limit for AI feedback. Please try again later." });
+export const aiLimit = hourlyAndDaily(40, 100, "You've reached the hourly limit for AI feedback. Please try again later.", "You've reached today's limit for AI feedback. Please come back tomorrow.");
 
-/** Prewarm calls from the voice server; cheap, but still a database read each. */
-export const prewarmLimit = rateLimit({ windowMs: MINUTE, max: 30, message: "Too many requests." });
+/** The voice server asking whether an interview is theirs, and getting the next turn ready. */
+export const prewarmLimit = rateLimit({ windowMs: MINUTE, max: 60, message: "Too many requests." });
 
 /** Emails confirming an address, and support messages: enough for real use, not for flooding an inbox. */
 export const accountEmailLimit = rateLimit({ windowMs: HOUR, max: 5, message: "Too many emails sent. Please try again in an hour." });
 export const supportLimit = rateLimit({ windowMs: HOUR, max: 5, message: "You've sent several messages this hour. Please try again later." });
 
 /** Recordings turned into text by the website, for retrying answers in a report. */
-export const transcriptionLimit = rateLimit({ windowMs: HOUR, max: 60, message: "You've sent a lot of recordings this hour. Please type your answer or try again later." });
+export const transcriptionLimit = hourlyAndDaily(
+    60,
+    150,
+    "You've sent a lot of recordings this hour. Please type your answer or try again later.",
+    "You've sent a lot of recordings today. Please type your answer or come back tomorrow.",
+);
 
 /** Page counts and browser errors, sent without signing in. */
 export const pageViewLimit = rateLimit({ windowMs: MINUTE, max: 60, message: "Too many requests." });

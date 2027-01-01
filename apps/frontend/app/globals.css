@@ -477,6 +477,11 @@
 @keyframes dp-fx-blink { 50% { opacity: 0 } }
 @keyframes dp-fx-up { to { transform: translateY(-50%) } }
 
+/* ===== First thing on the landing page and the sign-in pages: comes into view without waiting for the scripts ===== */
+@keyframes dp-comes-in { from { opacity: 0; filter: blur(var(--blur, 0px)); transform: translateY(var(--from, 14px)) } }
+.dp-comes-in { animation: dp-comes-in .8s cubic-bezier(.16, 1, .3, 1) var(--delay, 0s) backwards }
+@media (prefers-reduced-motion: reduce) { .dp-comes-in { animation: none } }
+
 /* ===== Landing how-it-works ===== */
 @keyframes dp-hiw-halo { 0% { opacity: .9; transform: scale(.6) } 100% { opacity: 0; transform: scale(1.6) } }
 @keyframes dp-hiw-click { 50% { transform: scale(.8) } }

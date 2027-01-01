@@ -5,6 +5,7 @@
 
 import api, { ApiError, call } from "@/lib/api";
 import { ROLES, roleSlug } from "@/data/roles";
+import type { CodeReview } from "@/lib/practice";
 
 export interface Rubric {
   relevance: number;
@@ -79,6 +80,9 @@ export interface SessionDetail {
   /** Questions after the intro: 10, 5, or 2 for a warm-up. */
   totalQuestions: number;
   company: string | null;
+  /** Coding interviews: the title of the problem, and the code that was written (null when there was none). */
+  problem: string | null;
+  coding: { language: string; code: string; run: { passed: number; total: number } | null; review: CodeReview | null } | null;
   createdAt: string;
   tailored: { resume: boolean; job: boolean };
   shareToken: string | null;
@@ -91,6 +95,7 @@ export interface SessionDetail {
 export interface SharedReport {
   candidate: string;
   role: string;
+  problem: string | null;
   difficulty: string;
   createdAt: string;
   report: SessionReport;
@@ -107,6 +112,8 @@ export interface SessionSummary {
   answered: number;
   totalQuestions: number;
   company?: string | null;
+  /** Coding interviews: the title of the problem. */
+  problem?: string | null;
   overallScore: number | null;
 }
 
@@ -164,8 +171,12 @@ export async function transcribe(audio: Blob): Promise<string> {
 
 /* ───────── display helpers ───────── */
 
+/** The role stored on coding interviews. */
+export const CODING_ROLE = "coding";
+
 /** Where to continue an unfinished interview. */
-export const resumeHref = (s: { id: number; role: string }) => `/dashboard/ai-interview/${s.role}/session?session=${s.id}`;
+export const resumeHref = (s: { id: number; role: string }) =>
+  s.role === CODING_ROLE ? `/dashboard/coding/session?session=${s.id}` : `/dashboard/ai-interview/${s.role}/session?session=${s.id}`;
 
 /** True while an interview can still be continued: not finished and not yet scored. */
 export const canResume = (s: { status: string; overallScore?: number | null; report?: unknown }) =>
@@ -178,14 +189,16 @@ export function roleTitle(slug: string): string {
   return TITLES.get(slug) ?? slug.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 }
 
-/** "System Design", or "System Design, Amazon style" for a company interview. */
-export const interviewTitle = (s: { role: string; company?: string | null }) => (s.company ? `${roleTitle(s.role)}, ${s.company} style` : roleTitle(s.role));
+/** "System Design", "System Design, Amazon style" for a company interview, or "Coding: Two Sum". */
+export const interviewTitle = (s: { role: string; company?: string | null; problem?: string | null }) =>
+  s.problem ? `${roleTitle(s.role)}: ${s.problem}` : s.company ? `${roleTitle(s.role)}, ${s.company} style` : roleTitle(s.role);
 
 /** Where to start the same kind of interview again. */
 export const practiseHref = (s: { role: string; company?: string | null }) =>
-  s.company ? `/dashboard/ai-interview?${new URLSearchParams({ by: "company", company: s.company })}` : `/dashboard/ai-interview/${s.role}`;
+  s.role === CODING_ROLE ? "/dashboard/coding" : s.company ? `/dashboard/ai-interview?${new URLSearchParams({ by: "company", company: s.company })}` : `/dashboard/ai-interview/${s.role}`;
 
-export const questionLabel = (order: number) => (order === 0 ? "Intro" : `Q${order}`);
+/** Short name of a question: "Intro" and "Q3", or the parts of a coding interview. */
+export const questionLabel = (order: number, role?: string) => (role === CODING_ROLE ? (["Plan", "Code"][order] ?? `Q${order - 1}`) : order === 0 ? "Intro" : `Q${order}`);
 
 /** Latest score for a question: its newest retry, else the original evaluation. */
 export function currentScore(q: ReportQuestion): number | null {

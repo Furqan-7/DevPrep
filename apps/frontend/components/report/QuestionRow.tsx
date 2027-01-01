@@ -8,7 +8,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { AnimatePresence, animate, motion } from "motion/react";
 import { ArrowRight, Check, ChevronDown, Mic, MessageSquareText, Quote, Sparkles } from "lucide-react";
-import { MAX_ATTEMPTS, currentScore, questionLabel, type AttemptResult, type ReportQuestion, type Rubric } from "@/lib/interview/report";
+import { MAX_ATTEMPTS, currentScore, type AttemptResult, type ReportQuestion, type Rubric } from "@/lib/interview/report";
 import { cn } from "@/lib/utils";
 import { Label, ScoreChip, WithPlaceholders, bandColor, card, ease, primaryBtn } from "./ui";
 import { deliveryLine } from "./Delivery";
@@ -23,12 +23,18 @@ const RUBRIC: { key: keyof Rubric; label: string }[] = [
 
 export function QuestionRow({
   q,
+  label,
+  code = false,
   reduce,
   open,
   onToggle,
   onAttempt,
 }: {
   q: ReportQuestion;
+  /** "Q3" */
+  label: string;
+  /** The coding part of a coding interview: scored by the code, which is shown above. */
+  code?: boolean;
   reduce: boolean;
   open: boolean;
   onToggle: () => void;
@@ -66,7 +72,7 @@ export function QuestionRow({
           className="grid h-7 min-w-10 shrink-0 place-items-center rounded-lg px-1.5 text-[11px] font-medium tabular"
           style={score !== null ? { background: `color-mix(in oklab, ${bandColor(score)} 12%, transparent)`, color: bandColor(score) } : { background: "var(--chart-grid)", color: "var(--muted-foreground)" }}
         >
-          {questionLabel(q.order)}
+          {label}
         </span>
         <span className="flex-1 text-[13px] font-medium leading-[1.4] tracking-[-0.01em] text-foreground">{q.question}</span>
         {q.attempts.length > 0 ? (
@@ -89,7 +95,17 @@ export function QuestionRow({
             className="overflow-hidden"
           >
             <div className="border-t border-border px-4 pb-5 pt-4 sm:px-5">
-              {!q.answer ? (
+              {code ? (
+                <>
+                  <p className="m-0 text-[13px] text-muted-foreground">Your code is above, with its review.</p>
+                  {q.answer ? (
+                    <div className="mt-4">
+                      <Label icon={<Quote className="size-3.5" />}>What you said while you wrote it</Label>
+                      <p className="m-0 rounded-lg border border-border bg-muted/40 p-3.5 text-[13px] leading-[1.6] text-secondary-foreground">{q.answer}</p>
+                    </div>
+                  ) : null}
+                </>
+              ) : !q.answer ? (
                 <p className="m-0 text-[13px] text-muted-foreground">You didn&rsquo;t get to this question in the interview.</p>
               ) : !evaluation ? (
                 <>

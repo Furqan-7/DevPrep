@@ -1,6 +1,8 @@
 import { prisma } from "@repo/database";
 import { countUsage } from "./usage.service";
-import { streamGeminiContent, warmGeminiConnection } from "../lib/gemini";
+import { warmGeminiConnection } from "../lib/gemini";
+import { streamSpokenReply, type SpokenReply } from "../lib/spoken-reply";
+import { codingStateOf, forgetCodingRoom, prewarmCodingRoom, runCodingTurn } from "./coding-interview.service";
 import { companyBrief } from "../data/companies";
 import { BANK_LEVELS, questionById } from "../data/question-bank";
 import { isPlannedQuestion, planProgress, plannedTopic } from "../data/question-bank/planner";
@@ -17,6 +19,8 @@ export interface TurnResult {
     interviewerMessage: string;
     questionNum: number;
     totalQuestions: number;
+    /** Coding interviews only: the part it is in now (0 plan, 1 code, then the review). */
+    step?: number;
 }
 
 export interface ProcessTurnInput {
@@ -33,6 +37,8 @@ export interface ProcessTurnInput {
     questionNum?: number;
     /** The candidate passes on this question; nothing is scored and candidateAnswer is ignored. */
     skip?: boolean;
+    /** Coding interviews only: they ran the tests, or pressed "I'm done", instead of saying something. */
+    event?: "tests" | "done";
     onSpokenChunk: (chunk: string) => void;
     /** Fired as soon as the spoken block is complete, before metrics parsing and DB writes. */
     onSpokenEnd?: () => void;
@@ -67,6 +73,8 @@ interface CachedSession {
     /** The question awaiting an answer is a follow-up, so that answer gets no follow-up of its own. */
     awaitingFollowUp: boolean;
     candidateName: string | null;
+    /** A coding interview; coding-interview.service.ts runs its turns. */
+    coding: boolean;
     touchedAt: number;
 }
 
@@ -88,12 +96,14 @@ function pruneSessionCache() {
  */
 export async function prewarmSession(sessionId: number): Promise<void> {
     warmGeminiConnection();
-    await loadSession(sessionId).catch(() => null);
+    const session = await loadSession(sessionId).catch(() => null);
+    if (session?.coding) await prewarmCodingRoom(sessionId);
 }
 
 /** Drops a session from the cache, e.g. after it is closed outside a live turn. */
 export function forgetSession(sessionId: number) {
     sessionCache.delete(sessionId);
+    forgetCodingRoom(sessionId);
 }
 
 async function loadSession(sessionId: number): Promise<CachedSession | null> {
@@ -145,6 +155,7 @@ async function loadSession(sessionId: number): Promise<CachedSession | null> {
         planCursor: progress.cursor,
         awaitingFollowUp: progress.lastWasFollowUp,
         candidateName: candidateUser?.username ?? null,
+        coding: codingStateOf(session.plan) !== null,
         touchedAt: Date.now(),
     };
     pruneSessionCache();
@@ -157,7 +168,10 @@ const runningTurns = new Map<number, Promise<unknown>>();
 
 export async function processInterviewTurn(input: ProcessTurnInput): Promise<TurnResult> {
     const previous = runningTurns.get(input.sessionId) ?? Promise.resolve();
-    const turn = previous.catch(() => {}).then(async () => (await savedReply(input)) ?? runTurn(input));
+    const turn = previous.catch(() => {}).then(async () => {
+        if ((await loadSession(input.sessionId))?.coding) return runCodingTurn(input);
+        return (await savedReply(input)) ?? runTurn(input);
+    });
     runningTurns.set(input.sessionId, turn);
     try {
         return await turn;
@@ -371,89 +385,25 @@ ${
             ? `No problem, let's move on. ${planned.question}`
             : null;
 
-    // 5. Stream Gemini tokens and filter [SPOKEN] block directly to onSpokenChunk in real time
-    let spokenBuffer = "";
-    let inSpokenTag = false;
-    let spokenEnded = false;
-    let fullResponse = "";
-    let accumulatedSpoken = "";
-    let spokenEndSignalled = false;
-    const signalSpokenEnd = () => {
-        if (spokenEndSignalled) return;
-        spokenEndSignalled = true;
-        onSpokenEnd?.();
-    };
-
+    // 5. Stream the reply; only the [SPOKEN] block reaches onSpokenChunk, in real time
+    let reply: SpokenReply;
     if (instantReply) {
         onSpokenChunk(instantReply);
-        accumulatedSpoken = instantReply;
-        spokenEnded = true;
-        fullResponse = `NextQuestion: ${planned?.question ?? "NONE"}`;
-    } else await streamGeminiContent({
-        prompt,
-        onChunk: (chunk: string) => {
-            fullResponse += chunk;
-
-            if (spokenEnded) return;
-
-            spokenBuffer += chunk;
-
-            if (!inSpokenTag) {
-                const startIndex = spokenBuffer.indexOf("[SPOKEN]");
-                if (startIndex !== -1) {
-                    inSpokenTag = true;
-                    spokenBuffer = spokenBuffer.substring(startIndex + 8);
-                } else if (spokenBuffer.length > 25 && !spokenBuffer.includes("[")) {
-                    // Fallback if model omitted tag and started talking immediately
-                    inSpokenTag = true;
-                }
-            }
-
-            if (inSpokenTag) {
-                const endIndex = spokenBuffer.indexOf("[/SPOKEN]");
-                const metricsIndex = spokenBuffer.indexOf("[METRICS]");
-                const cutIndex = endIndex !== -1 ? endIndex : metricsIndex;
-
-                if (cutIndex !== -1) {
-                    const remainingSpoken = spokenBuffer.substring(0, cutIndex).trim();
-                    if (remainingSpoken) {
-                        onSpokenChunk(remainingSpoken);
-                        accumulatedSpoken += " " + remainingSpoken;
-                    }
-                    spokenEnded = true;
-                    spokenBuffer = "";
-                    // Let TTS flush the final sentence now instead of waiting for
-                    // the metrics block and database writes to finish.
-                    signalSpokenEnd();
-                } else {
-                    // Safe streaming chunk threshold (leave room for incomplete tags)
-                    if (spokenBuffer.length > 15) {
-                        const emitChunk = spokenBuffer.substring(0, spokenBuffer.length - 15);
-                        spokenBuffer = spokenBuffer.substring(spokenBuffer.length - 15);
-                        if (emitChunk) {
-                            onSpokenChunk(emitChunk);
-                            accumulatedSpoken += emitChunk;
-                        }
-                    }
-                }
-            }
-        },
-    });
-
-    // Flush any remaining spoken text
-    if (!spokenEnded && spokenBuffer) {
-        const cleanRemaining = spokenBuffer
-            .replace(/\[\/?SPOKEN\]/g, "")
-            .replace(/\[METRICS\][\s\S]*/, "")
-            .trim();
-        if (cleanRemaining) {
-            onSpokenChunk(cleanRemaining);
-            accumulatedSpoken += " " + cleanRemaining;
-        }
+        onSpokenEnd?.();
+        reply = { spoken: instantReply, full: `NextQuestion: ${planned?.question ?? "NONE"}` };
+    } else {
+        // Without the AI, Zara can still close the interview or ask the question that was planned
+        const withoutAi = isLastQuestion
+            ? "Thank you. That was the last question, so we're done. Your report is ready."
+            : planned
+              ? `Thank you. ${isIntroTurn ? "Let's start." : "Let's go on."} ${planned.question}`
+              : null;
+        reply = await streamSpokenReply(prompt, onSpokenChunk, onSpokenEnd, withoutAi);
+        if (!reply.full && planned) reply.full = `NextQuestion: ${planned.question}`;
     }
-    signalSpokenEnd();
+    const fullResponse = reply.full;
 
-    const spokenText = accumulatedSpoken.trim() || "Thank you for your answer. Let's move on to the next topic.";
+    const spokenText = reply.spoken || "Thank you for your answer. Let's move on to the next topic.";
 
     // 6. Parse metrics and next question from the full response
     let score = 7;

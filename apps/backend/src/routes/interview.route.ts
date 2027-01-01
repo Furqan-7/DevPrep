@@ -3,10 +3,11 @@ import { createAttempt, createReport, deleteSession, getSession, listSessions, s
 import { Router } from "express";
 import { MiddleWhere } from "../Middlewhere";
 import { aiLimit, interviewStartLimit, interviewTurnLimit, prewarmLimit, transcriptionLimit } from "../lib/rate-limit";
+import { dailyInterviewLimit } from "../services/daily-limit.service";
 
 const routes: Router = Router();
 
-routes.post('/generate', MiddleWhere, interviewStartLimit, startInterview);
+routes.post('/generate', MiddleWhere, interviewStartLimit, dailyInterviewLimit, startInterview);
 // Called by ws-server with the candidate's token; only for the candidate's own interviews
 routes.post('/turn-stream', MiddleWhere, interviewTurnLimit, streamInterviewTurn);
 routes.post('/prewarm', MiddleWhere, prewarmLimit, prewarmInterview);

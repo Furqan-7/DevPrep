@@ -5,7 +5,11 @@ export interface TurnResult {
     interviewerMessage: string;
     questionNum: number;
     totalQuestions: number;
+    /** Coding interviews: the part it is in now. */
+    step?: number;
 }
+
+export type CodingEvent = "tests" | "done";
 
 export interface AuthoritativeTurnInput {
     sessionId: number;
@@ -17,6 +21,8 @@ export interface AuthoritativeTurnInput {
     questionNum?: number;
     /** The candidate passes on the question. */
     skip?: boolean;
+    /** Coding interviews: they ran the tests or said they're done with a button, instead of speaking. */
+    event?: CodingEvent;
     token?: string;
     onChunk: (spokenChunk: string) => void;
     /** Called once the spoken text is complete (before metrics/DB work finishes). */
@@ -24,6 +30,9 @@ export interface AuthoritativeTurnInput {
 }
 
 const BACKEND_URL = process.env.BACKEND_URL || "http://localhost:3001";
+
+/** The backend won't take this answer, with a reason the candidate should see, e.g. a daily limit. */
+export class TurnRefused extends Error {}
 
 /**
  * Authoritative Interview Service Bridge for ws-server.
@@ -33,7 +42,7 @@ const BACKEND_URL = process.env.BACKEND_URL || "http://localhost:3001";
 export async function streamAuthoritativeInterviewTurn(
     input: AuthoritativeTurnInput
 ): Promise<TurnResult> {
-    const { sessionId, candidateAnswer, currentQuestion, speakingMs, questionNum, skip, token, onChunk, onSpokenEnd } = input;
+    const { sessionId, candidateAnswer, currentQuestion, speakingMs, questionNum, skip, event, token, onChunk, onSpokenEnd } = input;
 
     const endpoint = `${BACKEND_URL}/api/interview/turn-stream`;
     console.log(`[AuthoritativeService] Requesting turn stream from: ${endpoint} for session #${sessionId}`);
@@ -56,11 +65,14 @@ export async function streamAuthoritativeInterviewTurn(
             speakingMs,
             questionNum,
             skip,
+            event,
         }),
     });
 
     if (!response.ok) {
         const errorText = await response.text().catch(() => "");
+        const reason = response.status === 429 ? messageIn(errorText) : null;
+        if (reason) throw new TurnRefused(reason);
         throw new Error(`Authoritative engine responded with ${response.status}: ${errorText || response.statusText}`);
     }
 
@@ -82,8 +94,8 @@ export async function streamAuthoritativeInterviewTurn(
             const events = buffer.split("\n\n");
             buffer = events.pop() || "";
 
-            for (const event of events) {
-                const trimmed = event.trim();
+            for (const block of events) {
+                const trimmed = block.trim();
                 if (!trimmed.startsWith("data:")) continue;
 
                 const jsonStr = trimmed.replace(/^data:\s*/, "");
@@ -103,6 +115,7 @@ export async function streamAuthoritativeInterviewTurn(
                             interviewerMessage: data.interviewerMessage || "",
                             questionNum: data.questionNum ?? 1,
                             totalQuestions: data.totalQuestions || 10,
+                            ...(typeof data.step === "number" ? { step: data.step } : {}),
                         };
                     } else if (data.type === "error") {
                         throw new Error(data.error || "Turn processing error from backend");
@@ -123,6 +136,15 @@ export async function streamAuthoritativeInterviewTurn(
     }
 
     return turnResult;
+}
+
+function messageIn(body: string): string | null {
+    try {
+        const { message } = JSON.parse(body);
+        return typeof message === "string" ? message : null;
+    } catch {
+        return null;
+    }
 }
 
 /**

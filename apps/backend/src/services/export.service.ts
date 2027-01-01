@@ -1,4 +1,5 @@
 import { prisma } from "@repo/database";
+import { codingStateOf } from "./coding-interview.service";
 import { publicSettings } from "./settings.service";
 
 const withoutUserId = <T extends { userId: number }>({ userId, ...row }: T) => row;
@@ -33,6 +34,7 @@ export async function exportAccount(userId: number) {
             status: true,
             introduction: true,
             jobDescription: true,
+            plan: true,
             createdAt: true,
             questions: {
                 orderBy: { order: "asc" },
@@ -60,7 +62,11 @@ export async function exportAccount(userId: number) {
         account: { name: rest.username, email: rest.email, signInWith: accounts.map((a) => a.provider) },
         settings: publicSettings(settings),
         resume,
-        interviews,
+        // `plan` is how an interview runs; only a coding interview keeps something of the user's in it
+        interviews: interviews.map(({ plan, ...interview }) => {
+            const coding = codingStateOf(plan);
+            return coding ? { ...interview, coding: { problem: coding.problem, language: coding.language, code: coding.code, conversation: coding.talk, review: coding.review } } : interview;
+        }),
         applications: rest.applications.map(withoutUserId),
         coverLetters: rest.coverLetters.map(withoutUserId),
         coding: { submissions: rest.codingSubmissions.map(withoutUserId), problems: rest.problemProgress.map(withoutUserId) },

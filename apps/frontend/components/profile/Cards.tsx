@@ -3,7 +3,8 @@
 /** The row of cards at the top of a profile: interview scores, coding interviews and badges. */
 
 import type { ReactNode } from "react";
-import { ChevronRight, Code } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { InfoTip } from "@/components/app/kit";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { dayLabel, type Badge, type Profile, type PublicProfile } from "@/lib/profile";
@@ -64,18 +65,40 @@ export function ScoresCard({ scores, className }: { scores: PublicProfile["score
 
 /* ───────── coding ───────── */
 
-/** Empty until the coding interview exists. */
-export function CodingCard({ className }: { className?: string }) {
+/** How the coding interviews with Zara went. */
+export function CodingCard({ coding, className }: { coding: PublicProfile["coding"]; className?: string }) {
   return (
     <section className={cn(card, className)}>
       <h2 className={heading}>Coding interviews</h2>
-      <div className="flex flex-1 flex-col items-center justify-center py-3 text-center">
-        <span className="grid size-9 place-items-center rounded-lg border bg-muted text-muted-foreground">
-          <Code className="size-4" />
-        </span>
-        <p className="m-0 mt-3 text-[13px] font-medium text-foreground">No coding interviews yet</p>
-        <p className="m-0 mt-1 max-w-[210px] text-[12px] leading-[1.5] text-muted-foreground">Coming soon: talk through a problem, then write the code.</p>
-      </div>
+      {coding ? (
+        <div className="mt-3 flex flex-1 items-center gap-2.5 @[14.4rem]:gap-4">
+          <Gauge value={coding.average}>
+            <span className={bigNumber}>{coding.average}</span>
+            <span className="mt-1 text-[11px] text-muted-foreground">avg score</span>
+          </Gauge>
+          <dl className="m-0 grid min-w-0 flex-1 gap-1.5">
+            {(
+              [
+                ["Best", coding.best],
+                ["Done", coding.interviews],
+              ] as const
+            ).map(([label, value]) => (
+              <div key={label} className="min-w-0 rounded-md bg-muted px-1.5 py-1.5 @[14.4rem]:px-2">
+                <dt className="truncate text-[11px] text-muted-foreground">{label}</dt>
+                <dd className="m-0 text-[13px] font-medium tabular text-foreground">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ) : (
+        <div className="flex flex-1 flex-col items-center justify-center py-3 text-center">
+          <p className="m-0 text-[13px] font-medium text-foreground">No coding interviews yet</p>
+          <p className="m-0 mt-1 max-w-[210px] text-[12px] leading-[1.5] text-muted-foreground">Talk through a problem with Zara while you write the code.</p>
+          <Link href="/dashboard/coding" className="mt-2.5 rounded text-[12px] font-medium text-foreground underline decoration-subtle-foreground underline-offset-4 outline-none hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring">
+            See the problems
+          </Link>
+        </div>
+      )}
     </section>
   );
 }

@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Account settings: display name, password (or setting a first one for Google
- * accounts) and deleting the account with all of its data.
+ * Account settings: display name, Google sign-in, password (or setting a first one for
+ * Google accounts) and deleting the account with all of its data.
  */
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
@@ -21,6 +21,7 @@ import { useSignedIn } from "@/hooks/useSignedIn";
 import { changePassword, deleteAccount, getAccount, NAME_MAX, NAME_MIN, PASSWORD_MIN, updateName, type AccountInfo } from "@/lib/account";
 import { ApiError, signInHref } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { GoogleSection } from "./GoogleSection";
 
 const errorText = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback);
 function Field({ id, label, hint, error, children }: { id: string; label: string; hint?: string; error?: string; children: ReactNode }) {
@@ -85,6 +86,7 @@ export function SettingsView() {
       ) : (
         <div className="grid max-w-[720px] gap-4">
           <ProfileSection account={account} onSaved={(username) => setAccount({ ...account, username })} />
+          <GoogleSection account={account} onChanged={(connected) => setAccount({ ...account, providers: connected ? ["google"] : [] })} />
           <PasswordSection account={account} onSaved={() => setAccount({ ...account, hasPassword: true })} />
           <DeleteSection account={account} />
         </div>

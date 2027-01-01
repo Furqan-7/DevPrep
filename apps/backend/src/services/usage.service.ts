@@ -21,7 +21,7 @@ export type UsageEvent = (typeof EVENTS)[number];
 /** Pages that are counted. Ids, role names, usernames and share links are never part of the count. */
 const PAGES: [RegExp, string][] = [
     [/^\/$/, "/"],
-    [/^\/privacy$/, "/privacy"],
+    [/^\/(privacy|terms)$/, "/$1"],
     [/^\/auth\/(signin|signup)$/, "/auth/$1"],
     [/^\/r\/[^/]+$/, "/r/[token]"],
     [/^\/u\/[^/]+$/, "/u/[username]"],
@@ -31,6 +31,7 @@ const PAGES: [RegExp, string][] = [
     [/^\/dashboard\/ai-interview\/[^/]+$/, "/dashboard/ai-interview/[role]"],
     [/^\/dashboard\/ai-interview\/[^/]+\/session$/, "/dashboard/ai-interview/[role]/session"],
     [/^\/dashboard\/reports\/[^/]+$/, "/dashboard/reports/[id]"],
+    [/^\/dashboard\/coding\/session$/, "/dashboard/coding/session"],
     [/^\/dashboard\/coding\/[^/]+$/, "/dashboard/coding/[slug]"],
 ];
 

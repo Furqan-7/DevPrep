@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Mic, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { deviceHelp } from "@/lib/browser";
 
 const BARS = 88;
 const QUIET = 0.04;
@@ -21,6 +22,7 @@ const REST = Array.from({ length: BARS }, (_, i) => {
 
 export function VoiceBanner({ pick }: { pick: "role" | "company" }) {
   const [state, setState] = useState<"idle" | "asking" | "on" | "blocked">("idle");
+  const [problem, setProblem] = useState("");
   const bars = useRef<(HTMLSpanElement | null)[]>([]);
   const cleanup = useRef<(() => void) | null>(null);
   const mounted = useRef(true);
@@ -48,9 +50,10 @@ export function VoiceBanner({ pick }: { pick: "role" | "company" }) {
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch {
-      if (mounted.current) setState("blocked");
-      return;
+    } catch (err) {
+      if (!mounted.current) return;
+      setProblem(deviceHelp("microphone", err));
+      return setState("blocked");
     }
     if (!mounted.current) return stream.getTracks().forEach((t) => t.stop());
     const audio = new AudioContext();
@@ -84,7 +87,7 @@ export function VoiceBanner({ pick }: { pick: "role" | "company" }) {
           {state === "on"
             ? "Say something. If the lines move, you’re ready."
             : state === "blocked"
-              ? "Your browser blocked the microphone. Allow it in the address bar, then test again."
+              ? problem
               : `Pick a ${pick} below. Zara asks, you talk, and every answer gets a score.`}
         </p>
         <div className="mt-5 flex flex-wrap gap-2">

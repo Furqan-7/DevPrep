@@ -10,6 +10,7 @@
 import { useEffect, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
+import { COMPANIES } from "@/data/companies";
 import { ROLES } from "@/data/roles";
 import { Button } from "@/components/ui/button";
 
@@ -18,7 +19,7 @@ const ease = [0.16, 1, 0.3, 1] as const;
 const FAQ_ITEMS = [
   {
     q: "Can I choose my role, or does DevPrep assign one?",
-    a: `You choose. Pick from ${ROLES.length} roles including Frontend Engineer, Backend, DSA, ML Engineer, Product Manager, Behavioral, and more. Resume-tailored question sets are coming with Pro.`,
+    a: `You choose. Pick from ${ROLES.length} roles including Frontend Engineer, Backend, DSA, ML Engineer, Product Manager, Behavioral, and more. You can also practice in the style of ${COMPANIES.length} companies, such as Amazon, Google and Microsoft, and add your resume to get questions about your own work.`,
   },
   {
     q: "What does a session actually look like?",
@@ -30,15 +31,15 @@ const FAQ_ITEMS = [
   },
   {
     q: "Does it support coding or technical rounds?",
-    a: "You can practice DSA, System Design and engineering rounds by voice today. Live code execution, where you write and run real code during the interview, is coming with Pro.",
+    a: "Yes. In a coding interview you explain your idea to Zara, write real code in the browser, run the tests, and answer her questions about it. You can also practice DSA, System Design and engineering rounds by voice.",
   },
   {
     q: "Is my data private?",
-    a: "Your session data and transcripts are used only to run your practice sessions. We never share or sell your personal information to third parties.",
+    a: "We never sell your data, and we don't keep recordings of your voice. Your answers go only to the services that run your interview, such as the AI behind Zara. The Privacy Policy names all of them. You can delete your interviews and your account at any time.",
   },
   {
     q: "Is DevPrep free?",
-    a: "Yes, while we're in early access. You get real-time voice interviews with Zara across every role, a feedback report after each one, no session limit and no card required. Pro ($10/month) will add resume-tailored questions and live code execution. It isn't available to buy yet, and we'll tell you well before anything changes.",
+    a: "Yes, while we're in early access. You get voice interviews with Zara for every role, company and coding interviews, and a feedback report after each one. You can do up to 5 interviews a day, and no card is required. Pro ($10/month) will give you more interviews. It isn't available to buy yet, and we'll tell you well before anything changes.",
   },
 ];
 

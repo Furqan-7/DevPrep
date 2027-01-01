@@ -83,6 +83,7 @@ test("visitors never get private details", () => {
             { name: "Rust", score: null, answers: 0 },
         ],
         scores: null,
+        coding: { interviews: 2, average: 64, best: 71 },
         today: "2026-12-29",
         days: [],
         streak: { current: 0, longest: 0 },
@@ -91,13 +92,13 @@ test("visitors never get private details", () => {
             { kind: "interviews", at: 10, label: "10 interviews", earnedAt: null },
         ],
         next: { label: "10 interviews", remaining: 9 },
-        recent: [{ id: 7, role: "frontend-engineer", level: "fresher", status: "completed", score: 41, day: "2026-12-28" }],
-        best: [{ id: 5, role: "frontend-engineer", level: "fresher", score: 88, day: "2026-12-02" }],
+        recent: [{ id: 7, role: "frontend-engineer", problem: null, level: "fresher", status: "completed", score: 41, day: "2026-12-28" }],
+        best: [{ id: 5, role: "coding", problem: "Two Sum", level: "fresher", score: 88, day: "2026-12-02" }],
     } satisfies Profile;
     const view = publicView(profile);
-    assert.deepEqual(Object.keys(view).sort(), ["badges", "best", "days", "githubUrl", "handle", "level", "linkedinUrl", "location", "name", "portfolioUrl", "scores", "skills", "streak", "targetRole", "today"]);
+    assert.deepEqual(Object.keys(view).sort(), ["badges", "best", "coding", "days", "githubUrl", "handle", "level", "linkedinUrl", "location", "name", "portfolioUrl", "scores", "skills", "streak", "targetRole", "today"]);
     // the weak skill they added is there without its score; the one they didn't add isn't there at all
     assert.deepEqual(view.skills, [{ name: "React", score: 8.5, answers: 4 }, { name: "Rust", score: null, answers: 0 }, { name: "SQL", score: null, answers: 0 }]);
     assert.deepEqual(view.badges.map((b) => b.label), ["First interview"]);
-    assert.deepEqual(view.best, [{ role: "frontend-engineer", level: "fresher", score: 88, day: "2026-12-02" }]);
+    assert.deepEqual(view.best, [{ role: "coding", problem: "Two Sum", level: "fresher", score: 88, day: "2026-12-02" }]);
 });

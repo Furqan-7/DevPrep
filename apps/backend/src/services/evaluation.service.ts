@@ -167,8 +167,8 @@ export function normalizeAnswer(raw: unknown): AnswerEvaluation | null {
 const describe = (role: string, difficulty: string) =>
     `You are a strict but fair senior interviewer reviewing a mock interview for a "${role}" role at "${difficulty}" difficulty.`;
 
-/** Evaluates every answered question of a session in one call. */
-export async function evaluateSession(role: string, difficulty: string, pairs: QAPair[]): Promise<SessionEvaluation> {
+/** Evaluates every answered question of a session in one call. `about` is what the evaluator has to know besides the answers. */
+export async function evaluateSession(role: string, difficulty: string, pairs: QAPair[], about = ""): Promise<SessionEvaluation> {
     if (pairs.length === 0) throw new Error("No answered questions to evaluate");
 
     const transcript = pairs
@@ -176,7 +176,7 @@ export async function evaluateSession(role: string, difficulty: string, pairs: Q
         .join("\n\n");
 
     const prompt = `${describe(role, difficulty)}
-
+${about}
 ${RUBRIC_GUIDE}
 
 ${FEEDBACK_GUIDE}
@@ -228,10 +228,11 @@ export async function evaluateAttempt(
     question: string,
     answer: string,
     previousGaps: string[],
+    about = "",
 ): Promise<AttemptEvaluation> {
     const prompt = `${describe(role, difficulty)}
 The candidate is re-answering a question after reading feedback on their earlier attempt. Score this new answer on its own merits, with the same standard as any other answer.
-
+${about}
 ${RUBRIC_GUIDE}
 
 ${FEEDBACK_GUIDE}

@@ -62,7 +62,8 @@ export async function startInterview({ role: slug, level, company, useResume, jo
     const message = response?.data?.message;
     // MiddleWhere answers 411 (no token), 403 (expired) or 404 "Invalid Token"
     if (response?.status === 411 || response?.status === 403 || message === "Invalid Token") throw new StartError("Sign in to start.", true);
-    if (response?.status === 409 && message) throw new StartError(message);
+    // A resume is missing, or a limit is reached: the server says which
+    if ((response?.status === 409 || response?.status === 429) && message) throw new StartError(message);
     throw new StartError(response ? "Couldn't start the interview. Please try again." : "Can't reach the server. Check your connection and try again.");
   }
 }

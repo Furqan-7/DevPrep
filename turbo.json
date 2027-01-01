@@ -18,6 +18,8 @@
       "env": [
         "GROQ_API_KEY",
         "NEXT_PUBLIC_API_URL",
+        "NEXT_PUBLIC_SITE_URL",
+        "VERCEL_PROJECT_PRODUCTION_URL",
         "DATABASE_URL",
         "GEMINI_API_KEY",
         "JWT_TOKEN",

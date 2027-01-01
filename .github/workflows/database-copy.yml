@@ -1,0 +1,41 @@
+# Copies the database every night, as a branch on Neon that deletes itself after five days. Needs
+# two secrets, NEON_API_KEY and NEON_PROJECT_ID (README, "Database copies").
+name: Database copy
+
+on:
+  schedule:
+    - cron: "41 21 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  copy:
+    name: Copy the database
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Copy the database
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ secrets.NEON_PROJECT_ID }}
+        run: |
+          if [ -z "$NEON_API_KEY" ] || [ -z "$NEON_PROJECT_ID" ]; then
+            echo "::warning title=No copy::Add the secrets NEON_API_KEY and NEON_PROJECT_ID first."
+            exit 0
+          fi
+          jq -n --arg name "copy-$(date -u +%Y-%m-%d-%H%M)" --arg until "$(date -u -d '+5 days' +%Y-%m-%dT%H:%M:%SZ)" \
+            '{branch: {name: $name, expires_at: $until}}' > request.json
+          status=$(curl --silent --show-error --max-time 60 --output answer.json --write-out '%{http_code}' \
+            --header "Authorization: Bearer $NEON_API_KEY" --header "Content-Type: application/json" --data @request.json \
+            "https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID/branches") || status=none
+          # These pages are public, so only what is needed of the answer is shown
+          if [ "$status" != 201 ]; then
+            echo "::error title=No copy::Neon answered $status: $(jq -r '.message // "no reason given"' answer.json 2>/dev/null)"
+            exit 1
+          fi
+          jq -r '"Copied as \(.branch.name), kept until \(.branch.expires_at)."' answer.json
+          if [ "$(jq -r '.branch.expires_at // empty' answer.json)" = "" ]; then
+            echo "::error title=This copy stays::Neon didn't accept the end date. Delete the copy by hand."
+            exit 1
+          fi

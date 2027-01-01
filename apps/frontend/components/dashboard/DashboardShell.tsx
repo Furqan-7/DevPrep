@@ -11,6 +11,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, Mic, PanelLeft, Search } from "lucide-react";
 import { MotionConfig } from "motion/react";
+import { ReportProblem } from "@/components/app/ReportProblem";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -34,6 +35,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [isMac, setIsMac] = useState(true);
 
   // per-viewer preferences, read after mount so the server render matches
@@ -97,7 +99,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const onOverview = pathname === "/dashboard" && account?.signedIn !== false;
   // Not where it would lead to the page they're on, nor before the first report: the overview then has its own
   const startButton = !pathname.startsWith("/dashboard/ai-interview") && !(onOverview && insights?.trend.length === 0);
-  const menu = { account, insights, onSignOut: signOut };
+  const menu = { account, insights, onSignOut: signOut, onReport: () => setReportOpen(true) };
 
   return (
     <TooltipProvider delayDuration={150}>
@@ -157,7 +159,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           </div>
         </div>
 
-        <CommandMenu open={commandOpen} onOpenChange={setCommandOpen} onSignOut={account?.signedIn ? signOut : undefined} />
+        <CommandMenu open={commandOpen} onOpenChange={setCommandOpen} onSignOut={account?.signedIn ? signOut : undefined} onReport={account?.signedIn ? menu.onReport : undefined} />
+        <ReportProblem open={reportOpen} onOpenChange={setReportOpen} />
       </div>
     </TooltipProvider>
   );

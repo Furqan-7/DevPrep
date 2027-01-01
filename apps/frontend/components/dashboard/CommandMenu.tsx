@@ -7,13 +7,13 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CircleHelp, Code, LogOut, Mic, Settings, UserRound } from "lucide-react";
+import { CircleHelp, Code, Flag, LogOut, Mic, Settings, UserRound } from "lucide-react";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator, CommandShortcut } from "@/components/ui/command";
 import { ROLES, roleSlug } from "@/data/roles";
 import { listCodingProblems, type CodingProblem } from "@/lib/practice";
 import { NAV_ITEMS } from "./nav";
 
-export function CommandMenu({ open, onOpenChange, onSignOut }: { open: boolean; onOpenChange: (open: boolean) => void; onSignOut?: () => void }) {
+export function CommandMenu({ open, onOpenChange, onSignOut, onReport }: { open: boolean; onOpenChange: (open: boolean) => void; onSignOut?: () => void; onReport?: () => void }) {
   const router = useRouter();
   const [problems, setProblems] = useState<CodingProblem[] | null>(null);
 
@@ -57,6 +57,18 @@ export function CommandMenu({ open, onOpenChange, onSignOut }: { open: boolean; 
             <CircleHelp />
             How it works
           </CommandItem>
+          {onReport && (
+            <CommandItem
+              value="report a problem bug help support contact"
+              onSelect={() => {
+                onOpenChange(false);
+                onReport();
+              }}
+            >
+              <Flag />
+              Report a problem
+            </CommandItem>
+          )}
         </CommandGroup>
         <CommandSeparator />
         <CommandGroup heading="Start an interview">

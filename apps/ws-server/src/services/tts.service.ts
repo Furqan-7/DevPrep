@@ -3,6 +3,7 @@ import dotenv from "dotenv";
 import WebSocket from "ws";
 import dns from "dns";
 import tls from "tls";
+import { setFailing } from "../health";
 
 // Load environment variables (checking local, backend, frontend, database)
 dotenv.config();
@@ -35,6 +36,9 @@ export interface TTSResult {
     firstTextSentMs?: number;
     firstTextSentTimestamp?: number | null;
 }
+
+// Optional override for the API host (a local stub in tests), like GEMINI_BASE_URL on the backend
+const API_URL = process.env.DEEPGRAM_BASE_URL || "wss://api.deepgram.com";
 
 const DEFAULT_MODEL = "flux-hannah-en";
 const SAMPLE_RATE = 24000;
@@ -217,13 +221,15 @@ export class DeepgramStreamingTtsSession {
         this.connectionState = "CONNECTING";
         const isV2 = this.model.startsWith("flux-");
         const endpointVersion = isV2 ? "v2" : "v1";
-        const url = `wss://api.deepgram.com/${endpointVersion}/speak?model=${encodeURIComponent(this.model)}&encoding=${ENCODING}&sample_rate=${this.sampleRate}${this.speed === 1 ? "" : `&speed=${this.speed}`}`;
+        // `mip_opt_out`: Zara's words can be about the candidate, so Deepgram may not improve its models with them
+        const url = `${API_URL}/${endpointVersion}/speak?model=${encodeURIComponent(this.model)}&encoding=${ENCODING}&sample_rate=${this.sampleRate}&mip_opt_out=true${this.speed === 1 ? "" : `&speed=${this.speed}`}`;
 
         console.log(`[DeepgramSession] WS connection started: ${url}`);
         this.ws = new WebSocket(url, {
             headers: {
                 "Authorization": `Token ${this.apiKey}`
             },
+            handshakeTimeout: 10_000,
             lookup: (hostname, options, callback) => {
                 const lookupStart = Date.now();
                 dns.lookup(hostname, options as dns.LookupOptions, (err, address, family) => {
@@ -233,16 +239,18 @@ export class DeepgramStreamingTtsSession {
                     callback(err, address, family);
                 });
             },
-            createConnection: (options: import("http").ClientRequestArgs) => {
-                const socket = tls.connect(options as tls.ConnectionOptions);
-                socket.once("connect", () => {
-                    console.log(`[DeepgramSession] TCP connected in ${this.connectionStartTime ? Date.now() - this.connectionStartTime : 0}ms`);
-                });
-                socket.once("secureConnect", () => {
-                    console.log(`[DeepgramSession] TLS connected in ${this.connectionStartTime ? Date.now() - this.connectionStartTime : 0}ms`);
-                });
-                return socket;
-            },
+            ...(API_URL.startsWith("wss:") && {
+                createConnection: (options: import("http").ClientRequestArgs) => {
+                    const socket = tls.connect(options as tls.ConnectionOptions);
+                    socket.once("connect", () => {
+                        console.log(`[DeepgramSession] TCP connected in ${this.connectionStartTime ? Date.now() - this.connectionStartTime : 0}ms`);
+                    });
+                    socket.once("secureConnect", () => {
+                        console.log(`[DeepgramSession] TLS connected in ${this.connectionStartTime ? Date.now() - this.connectionStartTime : 0}ms`);
+                    });
+                    return socket;
+                },
+            }),
         });
         console.log("[DeepgramSession] Connection created");
 
@@ -291,6 +299,7 @@ export class DeepgramStreamingTtsSession {
                 this.totalBytes += chunk.length;
 
                 if (!this.firstAudioTime) {
+                    setFailing("voice", false);
                     this.firstAudioTime = Date.now();
                     const ttfa = this.firstTextSentTime
                         ? this.firstAudioTime - this.firstTextSentTime
@@ -319,6 +328,7 @@ export class DeepgramStreamingTtsSession {
         });
 
         this.ws.on("close", (code) => {
+            if (this.firstTextSentTime && !this.firstAudioTime) setFailing("voice", true);
             this.connectionState = "CLOSED";
             if (this.timeoutId) {
                 clearTimeout(this.timeoutId);
@@ -351,6 +361,7 @@ export class DeepgramStreamingTtsSession {
 
         this.ws.on("error", (err) => {
             console.error("[DeepgramSession] WebSocket Error:", err);
+            setFailing("voice", true);
             this.connectionState = "CLOSED";
             if (this.timeoutId) {
                 clearTimeout(this.timeoutId);
@@ -418,6 +429,8 @@ export class DeepgramStreamingTtsSession {
 
     public finish(): Promise<TTSResult> {
         this.hasFinished = true;
+        // The service refused the connection or closed it: no answer will come
+        if (!this.isAlive()) return Promise.reject(new Error("The voice connection is closed"));
         const result = new Promise<TTSResult>((resolve, reject) => {
             this.resolvePromise = resolve;
             this.rejectPromise = reject;
@@ -461,6 +474,8 @@ export class DeepgramStreamingTtsSession {
         if (this.ws) {
             try {
                 this.ws.removeAllListeners();
+                // Closing it while it is still connecting counts as an error, which without a listener ends the whole server
+                this.ws.on("error", () => {});
                 if (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING) {
                     this.ws.close();
                 }

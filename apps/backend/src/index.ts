@@ -22,11 +22,13 @@ import insightsRouter from "./routes/insights.route";
 import adminRouter from "./routes/admin.route";
 import publicRouter from "./routes/public.route";
 import accountRouter from "./routes/account.route";
+import { prisma } from "@repo/database";
+import { failingParts, setFailing } from "./lib/health";
 import { startEmailTimer } from "./services/notification.service";
 
 const app = express();
-// Behind one proxy (Render, Railway…) req.ip is the client's address, which the rate
-// limits key on. Set TRUST_PROXY to the number of proxies in front of the server.
+// Behind one proxy req.ip is the client's address, which the rate limits key on. Set TRUST_PROXY
+// to the number of proxies in front of the server. On Render see lib/visitor.ts instead.
 app.set("trust proxy", Number(process.env.TRUST_PROXY ?? 1));
 app.use(express.json());
 // Parse cookies: Google sign-in keeps its state in one.
@@ -40,8 +42,12 @@ app.use(cors({
 
 
 app.get("/health", (req, res) => {
+  const failing = failingParts();
+  // One lost connection isn't a database that is down: look again, for the next time someone asks
+  if (failing.includes("database")) prisma.$queryRaw`SELECT 1`.then(() => setFailing("database", false), () => {});
   res.status(200).json({
     status: "ok",
+    failing,
     timestamp: new Date().toISOString(),
   });
 });

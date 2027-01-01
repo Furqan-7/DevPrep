@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CircleCheck, Link2Off, Target } from "lucide-react";
-import { formatDate, getSharedReport, levelLabel, questionLabel, roleTitle, ReportApiError, type SharedReport } from "@/lib/interview/report";
+import { formatDate, getSharedReport, interviewTitle, levelLabel, questionLabel, ReportApiError, type SharedReport } from "@/lib/interview/report";
 import { cn } from "@/lib/utils";
 import { DeliveryCard } from "./Delivery";
 import { scoreColor } from "@/components/app/kit";
@@ -55,7 +55,7 @@ function Shared({ report: r }: { report: SharedReport }) {
         </div>
         <div className="min-w-0">
           <div className="flex flex-wrap gap-1.5">
-            {[roleTitle(r.role), levelLabel(r.difficulty), formatDate(r.createdAt)].map((m) => (
+            {[interviewTitle(r), levelLabel(r.difficulty), formatDate(r.createdAt)].map((m) => (
               <span key={m} className="rounded-full border border-border bg-muted/40 px-2.5 py-0.5 text-[12px] text-muted-foreground">
                 {m}
               </span>
@@ -122,7 +122,7 @@ function Shared({ report: r }: { report: SharedReport }) {
         <ul className="m-0 list-none divide-y divide-border p-0">
           {r.questions.map((q) => (
             <li key={q.order} className="flex items-start gap-3.5 px-5 py-4">
-              <span className="mt-0.5 grid h-6 min-w-10 shrink-0 place-items-center rounded-md bg-muted text-[11px] font-medium text-muted-foreground">{questionLabel(q.order)}</span>
+              <span className="mt-0.5 grid h-6 min-w-10 shrink-0 place-items-center rounded-md bg-muted text-[11px] font-medium text-muted-foreground">{questionLabel(q.order, r.role)}</span>
               <div className="min-w-0 flex-1">
                 <p className="m-0 text-[13px] font-medium leading-[1.4] text-foreground">{q.question}</p>
                 <p className="m-0 mt-1.5 text-[13px] leading-[1.5] text-muted-foreground">{q.verdict}</p>

@@ -9,6 +9,9 @@ const USED = new Set(["EventFilters", "FunctionToString", "LinkedErrors", "Dedup
  * details aren't sent: answers, resumes and tokens must not end up in a report.
  */
 export function startMonitoring(server: string) {
+    // Otherwise one error that nobody handled ends the server, and with it everyone's interview
+    process.on("unhandledRejection", (reason) => console.error("[unhandled]", reason));
+
     const dsn = process.env.SENTRY_DSN?.trim();
     if (!dsn) return;
     Sentry.init({

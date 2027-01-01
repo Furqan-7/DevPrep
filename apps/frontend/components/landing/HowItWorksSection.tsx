@@ -12,8 +12,8 @@ import { Button, buttonVariants } from "@/components/ui/button";
 
 
 const STEPS = [
-  { num: "01", title: "Pick your role", body: "Choose from 24 roles across Engineering, Data, Design, Product and Behavioral. Resume-tailored questions are coming with Pro." },
-  { num: "02", title: "Review what to expect", body: "See the top 10 most common questions for your role before you start. Know what's coming so you can walk in with a plan." },
+  { num: "01", title: "Pick your role", body: "Choose from 24 roles across Engineering, Data, Design, Product and Behavioral. Add your resume if you want questions about your own work." },
+  { num: "02", title: "Review what to expect", body: "See how the interview goes and, for the most popular roles, 10 questions to prepare. Know what's coming so you can walk in with a plan." },
   { num: "03", title: "Take the interview", body: "Talk naturally to Zara and answer by voice. When you finish, you get a score for every answer, what was missing, and a stronger answer you can practice." },
 ] as const;
 
@@ -48,7 +48,7 @@ function PickScreen({ on }: { on: boolean }) {
           <path d="M4 1.5h5L12.5 5v9.5h-8.5z" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
           <path d="M9 1.5V5h3.5" fill="none" stroke="currentColor" strokeWidth="1.3" />
         </svg>
-        <span>Resume-tailored questions <b className="font-medium text-[#bec8ff]">· coming with Pro</b></span>
+        <span>Questions about your resume <b className="font-medium text-[#bec8ff]">· optional</b></span>
       </div>
       {/* cursor glides to Frontend Engineer and clicks */}
       <svg

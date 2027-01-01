@@ -8,13 +8,12 @@
  */
 
 import { Suspense, useState, type FormEvent } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import api from "@/lib/api";
 import { NAME_MAX, NAME_MIN } from "@/lib/account";
 import { ROLES } from "@/data/roles";
 import { AuthShell } from "@/components/auth/AuthShell";
-import { AuthField, ErrorBanner, GoogleComingSoon, PasswordField, SubmitButton, readAxiosError, safeNext } from "@/components/auth/AuthFields";
+import { AuthField, AuthLink, Agreement, ErrorBanner, GoogleSignIn, PasswordField, SubmitButton, readAxiosError, safeNext } from "@/components/auth/AuthFields";
 import { FOOT, TEXT_LINK } from "@/components/auth/styles";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -64,9 +63,8 @@ function SignUpForm() {
     setLoading(false);
   };
 
-  const signIn = searchParams.get("next") ? `/auth/signin?next=${encodeURIComponent(safeNext(searchParams))}` : "/auth/signin";
   return (
-    <AuthShell title="Create your account." sub="It takes a minute." lead={`Free during early access. Pick one of ${ROLES.length} roles, talk to Zara and get a report.`} other={{ label: "Sign in", href: signIn }}>
+    <>
       {serverError && <ErrorBanner message={serverError} />}
 
       <form onSubmit={onSubmit} noValidate className="grid gap-4">
@@ -76,30 +74,26 @@ function SignUpForm() {
         <SubmitButton loading={loading} label="Create account" loadingLabel="Creating account…" />
       </form>
 
-      <p className="m-0 mt-4 text-[12px] leading-[18px] text-[#8a8a8a]">
-        By creating an account you agree to our{" "}
-        <Link href="/privacy" className={TEXT_LINK}>
-          Privacy Policy
-        </Link>
-        .
-      </p>
-
-      <GoogleComingSoon />
+      <GoogleSignIn next={safeNext(searchParams)} />
+      <Agreement by="creating an account" />
 
       <p className={FOOT}>
         Already have an account?{" "}
-        <Link href={signIn} className={TEXT_LINK}>
+        <AuthLink href="/auth/signin" className={TEXT_LINK}>
           Sign in
-        </Link>
+        </AuthLink>
       </p>
-    </AuthShell>
+    </>
   );
 }
 
 export default function SignUpPage() {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-[#0f0f0f]" />}>
-      <SignUpForm />
-    </Suspense>
+    <AuthShell title="Create your account." sub="It takes a minute." lead={`Free during early access. Pick one of ${ROLES.length} roles, talk to Zara and get a report.`} other={{ label: "Sign in", href: "/auth/signin" }}>
+      {/* The form waits for the scripts: what someone types before that would be lost. */}
+      <Suspense fallback={<div className="h-[400px]" />}>
+        <SignUpForm />
+      </Suspense>
+    </AuthShell>
   );
 }

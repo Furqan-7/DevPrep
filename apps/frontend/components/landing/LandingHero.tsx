@@ -5,7 +5,8 @@
  * drifting starfield. Always dark, independent of the page's light/dark theme.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,11 @@ const NAV_LINKS = [
   { label: "FAQ", id: "faq" },
 ];
 
-const scrollToId = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+/** For a link to a place on this page: goes there smoothly. Before the scripts have loaded, the link simply jumps. */
+const scrollTo = (id: string) => (e: MouseEvent) => {
+  e.preventDefault();
+  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+};
 
 const ease = [0.16, 1, 0.3, 1] as const;
 
@@ -157,27 +162,27 @@ function HeroNav() {
   return (
     <nav aria-label="Primary" className="absolute inset-x-0 top-0 z-20 font-sans">
       <div className="flex items-center justify-between px-5 py-4 md:px-10 md:py-[22px]">
-        <button type="button" onClick={() => router.push("/")} className="flex items-center gap-[9px] leading-none text-[#f0f0f0] cursor-pointer" aria-label="DevPrep home">
+        <Link href="/" className="flex items-center gap-[9px] leading-none text-[#f0f0f0]" aria-label="DevPrep home">
           <DevPrepLogoMark className="h-[15.6px] w-[17px] shrink-0" />
           <span className="text-[19px] font-medium tracking-[-0.05em]">
             DevPrep
           </span>
-        </button>
+        </Link>
 
         <div className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-9 lg:flex">
           {NAV_LINKS.map((l) => (
-            <button key={l.id} type="button" onClick={() => scrollToId(l.id)} className={link}>
+            <a key={l.id} href={`#${l.id}`} onClick={scrollTo(l.id)} className={link}>
               {l.label}
-            </button>
+            </a>
           ))}
         </div>
 
         <div className="flex items-center gap-6">
-          <button type="button" onClick={() => router.push(ROUTES.signIn)} className={`hidden lg:block ${link}`}>
+          <Link href={ROUTES.signIn} className={`hidden lg:block ${link}`}>
             Sign In
-          </button>
-          <Button type="button" onClick={() => router.push(ROUTES.signUp)}>
-            Get Started
+          </Link>
+          <Button asChild>
+            <Link href={ROUTES.signUp}>Get Started</Link>
           </Button>
           <button type="button" onClick={() => setOpen((v) => !v)} aria-label="Toggle menu" aria-expanded={open} className="-mr-1 grid h-9 w-9 place-items-center rounded-[7px] text-[#f0f0f0] lg:hidden">
             <svg viewBox="0 0 16 16" className="h-4 w-4" aria-hidden="true">
@@ -201,13 +206,13 @@ function HeroNav() {
             className="mx-5 flex flex-col gap-1 rounded-xl bg-[rgba(10,10,10,0.56)] p-2 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] backdrop-blur-[10px] lg:hidden"
           >
             {NAV_LINKS.map((l) => (
-              <button key={l.id} type="button" onClick={() => { setOpen(false); scrollToId(l.id); }} className={`rounded-lg px-3 py-2.5 text-left ${link}`}>
+              <a key={l.id} href={`#${l.id}`} onClick={(e) => { setOpen(false); scrollTo(l.id)(e); }} className={`rounded-lg px-3 py-2.5 text-left ${link}`}>
                 {l.label}
-              </button>
+              </a>
             ))}
-            <button type="button" onClick={() => router.push(ROUTES.signIn)} className={`rounded-lg px-3 py-2.5 text-left ${link}`}>
+            <Link href={ROUTES.signIn} className={`rounded-lg px-3 py-2.5 text-left ${link}`}>
               Sign In
-            </button>
+            </Link>
           </motion.div>
         )}
       </AnimatePresence>
@@ -264,28 +269,23 @@ function PlayIcon() {
 const HEADLINE_1 = ["Ace", "the", "interview"];
 const HEADLINE_2 = ["before", "it", "begins."];
 
+/** Comes into view after `delay` seconds. Done by the styles (globals.css), so that a slow phone shows it without waiting for the scripts. */
+const comesIn = (delay: number, blur: number, from: number) => ({
+  className: "dp-comes-in",
+  style: { "--delay": `${delay}s`, "--blur": `${blur}px`, "--from": `${from}px` } as CSSProperties,
+});
+
 export function LandingHero() {
-  const router = useRouter();
-  let i = 0;
-  const word = (w: string) => {
-    const delay = 0.1 + i++ * 0.07;
+  const word = (w: string, i: number) => {
+    const { className, style } = comesIn(0.1 + i * 0.07, 10, 10);
     return (
-      <motion.span
-        key={`${w}-${delay}`}
-        initial={{ opacity: 0, filter: "blur(10px)", y: 10 }}
-        animate={{ opacity: 1, filter: "blur(0px)", y: 0 }}
-        transition={{ duration: 0.8, delay, ease }}
-        className="inline-block"
-      >
+      <span style={style} className={`inline-block ${className}`}>
         {w}
-      </motion.span>
+      </span>
     );
   };
-  const fade = (delay: number) => ({
-    initial: { opacity: 0, filter: "blur(8px)", y: 12 },
-    animate: { opacity: 1, filter: "blur(0px)", y: 0 },
-    transition: { duration: 0.8, delay, ease },
-  });
+  const text = comesIn(0.55, 8, 12);
+  const buttons = comesIn(0.7, 8, 12);
 
   return (
     <section className="relative isolate flex h-[100svh] min-h-[680px] w-full flex-col items-center justify-center overflow-hidden sm:pb-24 border-b border-[#00000012] bg-[#0a0a0a] font-sans">
@@ -297,22 +297,24 @@ export function LandingHero() {
         <div className="flex w-full flex-col items-center gap-4">
           <h1 className="text-center text-[42px] font-medium leading-[110%] tracking-[-0.05em] text-[#f0f0f0] sm:text-[60px]">
             {HEADLINE_1.map((w, idx) => (
-              <span key={w}>{word(w)}{idx < HEADLINE_1.length - 1 ? " " : ""}</span>
+              <span key={w}>{word(w, idx)}{idx < HEADLINE_1.length - 1 ? " " : ""}</span>
             ))}
             <br />
             {HEADLINE_2.map((w, idx) => (
-              <span key={w}>{word(w)}{idx < HEADLINE_2.length - 1 ? " " : ""}</span>
+              <span key={w}>{word(w, HEADLINE_1.length + idx)}{idx < HEADLINE_2.length - 1 ? " " : ""}</span>
             ))}
           </h1>
-          <motion.p {...fade(0.55)} className="max-w-[302px] text-center text-[16px] leading-[150%] tracking-[-0.04em] text-white/[0.56]">
+          <p style={text.style} className={`max-w-[302px] text-center text-[16px] leading-[150%] tracking-[-0.04em] text-white/[0.56] ${text.className}`}>
             Real-time AI voice interviews, coding challenges, and personalized feedback.
-          </motion.p>
+          </p>
         </div>
 
-        <motion.div {...fade(0.7)} className="flex flex-wrap justify-center gap-3">
-          <Button type="button" size="lg" onClick={() => router.push(ROUTES.signUp)}>
-            <MicIcon />
-            Start a Mock Interview
+        <div style={buttons.style} className={`flex flex-wrap justify-center gap-3 ${buttons.className}`}>
+          <Button asChild size="lg">
+            <Link href={ROUTES.signUp}>
+              <MicIcon />
+              Start a Mock Interview
+            </Link>
           </Button>
           <Button asChild variant="outline" size="lg">
             <a href={ROUTES.demo} target="_blank" rel="noopener noreferrer">
@@ -320,7 +322,7 @@ export function LandingHero() {
               Watch Demo
             </a>
           </Button>
-        </motion.div>
+        </div>
       </div>
     </section>
   );
