@@ -13,10 +13,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LogoTile } from "@/components/brand/Logo";
 import { EmptyState } from "@/components/app/AppPage";
+import { OpenInBrowser } from "@/components/app/OpenInBrowser";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useRealtimeVoice, type TurnData } from "@/hooks/useRealtimeVoice";
 import { ApiError, signInHref } from "@/lib/api";
+import { deviceHelp } from "@/lib/browser";
 import { LEVELS, useLevel, type Level } from "@/lib/interview/level";
 import { CODING_ROLE, levelLabel } from "@/lib/interview/report";
 import { CODE, PLAN, getCodingInterview, listCodingProblems, startCodingInterview, toTestRun, type CodingProblem } from "@/lib/practice";
@@ -39,13 +41,6 @@ type Panel = "zara" | "problem" | "code";
 /** The code without comments and white space, to see whether anything was added to the starter. */
 const squeeze = (code: string) => code.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, "").replace(/\s+/g, "");
 const clock = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
-
-function micProblem(err: unknown): string {
-  const name = (err as { name?: string })?.name;
-  return name === "NotAllowedError" || name === "PermissionDeniedError"
-    ? "Your browser is blocking the microphone. Allow it from the address bar, then try again."
-    : "We couldn’t use your microphone. Check that it’s connected and not in use by another app, then try again.";
-}
 
 export function CodingRoom() {
   const router = useRouter();
@@ -162,7 +157,7 @@ export function CodingRoom() {
         const microphone = await navigator.mediaDevices.getUserMedia({ audio: true });
         microphone.getTracks().forEach((t) => t.stop());
       } catch (err) {
-        return setError(micProblem(err));
+        return setError(deviceHelp("microphone", err));
       }
       const room = interview ? await getCodingInterview(interview.id) : await startCodingInterview({ problem: problem!.slug, level });
       if (room.status === "completed") return router.replace(`/dashboard/reports/${room.id}`);
@@ -393,6 +388,7 @@ const STEPS = ["Explain how you would solve it", "Write the code, and keep talki
 function Intro({ level, onLevel }: { level: Level; onLevel?: (level: Level) => void }) {
   return (
     <div className="text-[13px] leading-5">
+      <OpenInBrowser className="mb-6" />
       <p className="m-0 font-medium">Read the problem first. Start when you&rsquo;re ready.</p>
       <ol className="m-0 mt-4 grid list-none gap-2.5 p-0 text-secondary-foreground">
         {STEPS.map((s, i) => (

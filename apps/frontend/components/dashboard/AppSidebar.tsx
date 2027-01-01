@@ -8,7 +8,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CircleHelp, Ellipsis, LogIn, LogOut, Settings, UserRound, type LucideIcon } from "lucide-react";
+import { CircleHelp, Ellipsis, Flag, LogIn, LogOut, Settings, UserRound, type LucideIcon } from "lucide-react";
 import { LogoTile } from "@/components/brand/Logo";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -32,12 +32,14 @@ interface MenuProps {
   account: Account | null;
   insights: Insights | null;
   onSignOut: () => void;
+  /** Opens the window for reporting a problem. */
+  onReport: () => void;
   narrow?: boolean;
-  /** Called when a link is followed, so the phone's sheet can close. */
+  /** Called when something in the menu is chosen, so the phone's sheet can close. */
   onNavigate?: () => void;
 }
 
-export function AppSidebar({ account, insights, onSignOut, narrow, onNavigate }: MenuProps) {
+export function AppSidebar({ account, insights, onSignOut, onReport, narrow, onNavigate }: MenuProps) {
   const pathname = usePathname();
   // "How it works" lives under Interviews but has its own row here
   const active = pathname === HOW ? null : activeItem(pathname);
@@ -77,6 +79,17 @@ export function AppSidebar({ account, insights, onSignOut, narrow, onNavigate }:
 
         <div className={cn("mt-auto flex flex-col", narrow ? "gap-1" : "gap-0.5")}>
           {item(HOW, "How it works", CircleHelp, pathname === HOW)}
+          {account?.signedIn && (
+            <Item
+              label="Report a problem"
+              icon={Flag}
+              narrow={narrow}
+              onClick={() => {
+                onNavigate?.();
+                onReport();
+              }}
+            />
+          )}
           {item(SETTINGS, "Settings", Settings, active?.href === SETTINGS)}
           {account && !account.signedIn && item(`/auth/signin?next=${encodeURIComponent(pathname)}`, "Sign in", LogIn, false)}
         </div>
@@ -96,23 +109,25 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Item({ href, label, icon: Icon, on, narrow, onClick }: { href: string; label: string; icon: LucideIcon; on: boolean; narrow?: boolean; onClick?: () => void }) {
-  const current = on ? ("page" as const) : undefined;
-  if (!narrow) {
-    return (
-      <Link href={href} onClick={onClick} aria-current={current} className={cn(ROW, on && ROW_ON)}>
+/** A row of the menu: a link, or a button when it has no `href`. */
+function Item({ href, label, icon: Icon, on, narrow, onClick }: { href?: string; label: string; icon: LucideIcon; on?: boolean; narrow?: boolean; onClick?: () => void }) {
+  const shared = {
+    onClick,
+    "aria-label": narrow ? label : undefined,
+    "aria-current": on ? ("page" as const) : undefined,
+    className: narrow ? cn(ICON, "cursor-pointer", on && "bg-accent text-foreground") : cn(ROW, "cursor-pointer", on && ROW_ON),
+    children: (
+      <>
         <Icon />
-        <span className="truncate">{label}</span>
-      </Link>
-    );
-  }
+        {!narrow && <span className="truncate">{label}</span>}
+      </>
+    ),
+  };
+  const row = href ? <Link href={href} {...shared} /> : <button type="button" {...shared} />;
+  if (!narrow) return row;
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        <Link href={href} aria-label={label} aria-current={current} className={cn(ICON, on && "bg-accent text-foreground")}>
-          <Icon />
-        </Link>
-      </TooltipTrigger>
+      <TooltipTrigger asChild>{row}</TooltipTrigger>
       <TooltipContent side="right">{label}</TooltipContent>
     </Tooltip>
   );

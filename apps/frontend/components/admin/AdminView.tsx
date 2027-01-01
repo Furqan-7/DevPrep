@@ -1,6 +1,6 @@
 "use client";
 
-/** Admin overview: usage totals, interviews per day, roles by popularity and the latest sessions. */
+/** Admin overview: usage totals, messages, interviews per day, roles by popularity and the latest sessions. */
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -84,6 +84,8 @@ function Dashboard({ stats }: { stats: AdminStats }) {
         ))}
       </dl>
 
+      <Messages messages={stats.messages ?? []} />
+
       <section className={panel}>
         <PanelTitle aside="Last 30 days, UTC">Interviews per day</PanelTitle>
         <div className="px-3 py-4">
@@ -150,5 +152,35 @@ function Dashboard({ stats }: { stats: AdminStats }) {
         </section>
       </div>
     </div>
+  );
+}
+
+/** What people wrote with "Report a problem". `messages` is missing until the API has been updated too. */
+function Messages({ messages }: { messages: AdminStats["messages"] }) {
+  return (
+    <section className={panel}>
+      <PanelTitle aside={messages.length ? `Latest ${messages.length}` : undefined}>Messages</PanelTitle>
+      {messages.length === 0 ? (
+        <EmptyState title="No messages yet" body="What people send with “Report a problem” shows up here." />
+      ) : (
+        <ul className="m-0 max-h-[420px] list-none divide-y divide-border overflow-y-auto p-0 [scrollbar-width:thin]">
+          {messages.map((m) => (
+            <li key={m.id} className="px-5 py-4">
+              <p className="m-0 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[12px] text-muted-foreground">
+                <span>
+                  <span className="font-medium text-foreground">{m.user}</span>{" "}
+                  <a href={`mailto:${m.email}`} className="underline decoration-[#4a4a4a] underline-offset-[3px] transition-colors hover:text-foreground">
+                    {m.email}
+                  </a>
+                </span>
+                <span>{formatDate(m.createdAt)}</span>
+              </p>
+              <p className="m-0 mt-2 whitespace-pre-wrap break-words text-[13px] leading-5 text-secondary-foreground">{m.message}</p>
+              {m.page ? <p className="m-0 mt-2 break-words text-[11.5px] leading-4 text-subtle-foreground">{m.page}</p> : null}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

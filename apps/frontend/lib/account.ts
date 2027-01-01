@@ -89,7 +89,9 @@ export interface Usage {
 export const getUsage = () => call(api.get<Usage>("/api/account/usage"));
 
 export type SupportKind = "help" | "bug" | "idea";
+export const SUPPORT_MIN = 10;
+/** Saved for the people who run DevPrep, with where it was sent from: the page and the browser. */
 export const contactSupport = (kind: SupportKind, message: string) =>
-  call(api.post("/api/account/support", { kind, message, page: typeof window === "undefined" ? undefined : window.location.pathname }));
+  call(api.post("/api/account/support", { kind, message, page: `${window.location.pathname}${window.location.search} · ${navigator.userAgent}`.slice(0, 300) }));
 
 export const deleteAccount = (password?: string) => call(api.delete("/api/account", { data: { confirm: "DELETE", password } }));

@@ -25,7 +25,7 @@ const PERSONAS = [
     num: "002",
     title: "Job Switchers",
     tag: "Changing roles or levelling up",
-    body: "Changing industries or leveling up? Practice for a new role with questions that match exactly what your target company tests.",
+    body: "Changing industries or leveling up? Practice for a new role at your level, with questions in the style of the companies you have in mind.",
     role: "Backend Engineer · Mid level",
     plan: ["Why are you making the switch?", "Map past experience to the new role", "Role-specific technical round"],
     mins: 30,

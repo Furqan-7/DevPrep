@@ -2,7 +2,7 @@
 
 /**
  * Pricing section: two "pass" cards. Early access is free and lists only what works
- * today (counts derived from the real role list). Pro is shown with its price and a
+ * today (counts derived from the real lists). Pro is shown with its price and a
  * "Coming soon" badge, because paid plans aren't available to buy yet.
  */
 
@@ -10,23 +10,23 @@ import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { useRouter } from "next/navigation";
 import { motion, useInView } from "motion/react";
 import { Button } from "@/components/ui/button";
-import { ROLES, ROLE_CATEGORIES, ROLE_DURATION_RANGE } from "@/data/roles";
+import { COMPANIES } from "@/data/companies";
+import { ROLES } from "@/data/roles";
 
 const ease = [0.16, 1, 0.3, 1] as const;
 
 const FREE_ITEMS = [
   "Real-time voice interviews with Zara",
+  `All ${ROLES.length} interview roles, with your resume if you like`,
+  `Interviews in the style of ${COMPANIES.length} companies`,
+  "Coding interviews with real code and tests",
   "A feedback report and voice retries after every interview",
-  `All ${ROLES.length} interview roles`,
-  `All ${ROLE_CATEGORIES.length} categories, ${ROLE_CATEGORIES[0]} to ${ROLE_CATEGORIES[ROLE_CATEGORIES.length - 1]}`,
-  `${ROLE_DURATION_RANGE.min}–${ROLE_DURATION_RANGE.max} minute mock interviews`,
-  "Unlimited practice while in early access",
+  "Up to 5 interviews a day",
 ];
 
 const PRO_ITEMS = [
   "Everything in Early access",
-  "Questions tailored to your resume",
-  "Live code execution for technical rounds",
+  "More interviews every day",
 ];
 
 function Tick({ on }: { on: boolean }) {
@@ -119,7 +119,7 @@ export function PricingSection() {
           in early access.
         </h2>
         <p className="mx-auto mt-4 max-w-[460px] text-[15px] leading-[1.5] tracking-[-0.04em] text-white/56 sm:text-[16px]">
-          No card, no trial clock. Practice as much as you like today. Pro adds resume-tailored questions and live code when it launches.
+          No card, no trial clock. Up to 5 interviews a day are free, and Pro will give you more when it launches.
         </p>
       </div>
 
@@ -179,7 +179,7 @@ export function PricingSection() {
             <b className="text-[64px] font-medium leading-[0.9] tracking-[-0.06em] text-white/90 sm:text-[84px]">$10</b>
             <span className="text-[15px] tracking-[-0.03em] text-white/50">per month</span>
           </div>
-          <p className="relative mt-2.5 text-[15px] leading-[1.5] tracking-[-0.03em] text-white/50">For when you want to go deeper on every answer.</p>
+          <p className="relative mt-2.5 text-[15px] leading-[1.5] tracking-[-0.03em] text-white/50">For when five interviews a day aren&rsquo;t enough.</p>
           <div className="relative mb-1.5 mt-[26px] text-[11.5px] uppercase tracking-[0.06em] text-white/40">What Pro will add</div>
           <ul className="relative m-0 flex-1 list-none p-0">
             {PRO_ITEMS.map((item, k) => (

@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
 import { inter, outfit, jetbrainsMono } from "@/lib/fonts";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 import Script from "next/script";
 
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "DevPrep — AI Mock Interviews for Placement Prep",
   description:
     "Practice real interview questions with Zara, your AI interviewer. Get instant feedback tailored to your role and walk into your next interview prepared.",
-  icons: {
-    icon: "/devprep-logo.png",
-    shortcut: "/devprep-logo.png",
-    apple: "/devprep-logo.png",
-  },
+  // For shared links; the picture is app/opengraph-image.png
+  openGraph: { siteName: "DevPrep", type: "website" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({

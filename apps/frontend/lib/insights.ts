@@ -27,6 +27,8 @@ export interface AdminStats {
   interviewsPerDay: { date: string; count: number }[];
   roles: { role: string; interviews: number; reports: number; averageScore: number | null }[];
   recent: { id: number; user: string; role: string; difficulty: string; status: string; score: number | null; createdAt: string }[];
+  /** What people wrote with "Report a problem", newest first. */
+  messages: { id: number; user: string; email: string; message: string; page: string | null; createdAt: string }[];
 }
 
 // The sidebar and the overview both read insights on the same page load; sharing one

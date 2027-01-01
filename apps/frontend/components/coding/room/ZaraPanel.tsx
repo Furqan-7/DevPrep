@@ -4,6 +4,7 @@
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Keyboard, Mic, MicOff } from "lucide-react";
+import { ReportProblem } from "@/components/app/ReportProblem";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { VadState } from "@/hooks/useRealtimeVoice";
@@ -60,6 +61,7 @@ export function ZaraPanel({
   className?: string;
 }) {
   const [typing, setTyping] = useState(false);
+  const [reporting, setReporting] = useState(false);
   const [draft, setDraft] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
@@ -103,6 +105,10 @@ export function ZaraPanel({
             {now.text}
           </p>
         </div>
+        <button type="button" onClick={() => setReporting(true)} className="ml-auto cursor-pointer rounded-md text-[12px] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+          Report a problem
+        </button>
+        <ReportProblem open={reporting} onOpenChange={setReporting} />
       </header>
 
       <div

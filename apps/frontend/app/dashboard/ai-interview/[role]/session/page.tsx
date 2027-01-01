@@ -8,7 +8,10 @@ import type { RoleData } from "../../data";
 import { useRealtimeVoice, type TurnData } from "@/hooks/useRealtimeVoice";
 import Link from "next/link";
 import { getSession, interviewTitle, levelLabel, practiseHref, resumeHref } from "@/lib/interview/report";
+import { OpenInBrowser } from "@/components/app/OpenInBrowser";
+import { ReportProblem } from "@/components/app/ReportProblem";
 import { ApiError, signInHref } from "@/lib/api";
+import { deviceHelp } from "@/lib/browser";
 import { DEFAULT_VOICE_SETTINGS, getSettings, type VoiceSettings } from "@/lib/settings";
 import { ROLES, roleSlug } from "@/data/roles";
 import { SpaceBackdrop } from "@/components/interviews/SpaceBackdrop";
@@ -76,6 +79,7 @@ export default function InterviewSessionPage() {
   }>({});
   const [micLevel, setMicLevel] = useState(0);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [stage, setStage] = useState<{ zoom: number; height: number; pad: number } | null>(null);
 
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -339,10 +343,6 @@ export default function InterviewSessionPage() {
   };
 
   const showPermissionError = (kind: PermissionKind, error: unknown) => {
-    const errorName = error instanceof DOMException ? error.name : "";
-    const label = kind === "camera" ? "camera" : "microphone";
-    const message =
-      errorName === "NotFoundError" ? `No ${label} found` : "Click the lock icon in your address bar, set " + `${kind === "camera" ? "Camera" : "Microphone"} to Allow, then press Try again.`;
     if (kind === "camera") {
       setCameraPermission("blocked");
       setCamError(true);
@@ -350,7 +350,7 @@ export default function InterviewSessionPage() {
     } else {
       setMicrophonePermission("blocked");
     }
-    setPermissionMessage((previous) => ({ ...previous, [kind]: message }));
+    setPermissionMessage((previous) => ({ ...previous, [kind]: deviceHelp(kind, error) }));
   };
 
   const startMicMeter = (stream: MediaStream) => {
@@ -588,6 +588,7 @@ export default function InterviewSessionPage() {
                 ? `Your answers so far are saved. Zara continues with question ${resumedAt} of ${count}. Check your microphone first.`
                 : "Check your microphone first. The camera is optional and only shown to you."}
             </p>
+            <OpenInBrowser className="mt-7" />
             <div className="mt-9">
               <div className="flex justify-between border-b border-border pb-2.5 text-[12.5px] text-muted-foreground">
                 <span>Before you start</span>
@@ -604,6 +605,15 @@ export default function InterviewSessionPage() {
             <p aria-live="polite" className="m-0 mt-2.5 text-center text-[12.5px] text-muted-foreground">
               {hint}
             </p>
+            {microphonePermission === "blocked" && (
+              <p className="m-0 mt-6 text-center text-[13px] text-muted-foreground">
+                Still not working?{" "}
+                <button type="button" onClick={() => setReportOpen(true)} className="cursor-pointer text-foreground underline decoration-[#4a4a4a] underline-offset-[3px] transition-colors hover:decoration-[#8a8a8a]">
+                  Report a problem
+                </button>
+              </p>
+            )}
+            <ReportProblem open={reportOpen} onOpenChange={setReportOpen} />
           </section>
 
           <aside>
@@ -702,7 +712,7 @@ export default function InterviewSessionPage() {
               href={data.sessionId ? `/dashboard/reports/${data.sessionId}` : "/dashboard/reports"}
               className={buttonVariants({ size: "lg" })}
             >
-              View your report →
+              View your report
             </Link>
             <Link
               href={rolePage}
@@ -925,15 +935,28 @@ export default function InterviewSessionPage() {
                   <PopoverContent data-theme="dark" style={portalZoom} side="top" align="end" className="w-[340px] p-5 font-sans">
                     <p className="m-0 mb-3 text-[13px] font-medium">Troubleshooting</p>
                     <ul className="m-0 list-disc space-y-2 pl-4 text-[13px] leading-relaxed text-secondary-foreground">
-                      <li>Allow microphone access from the lock icon in your address bar.</li>
+                      <li>Allow the microphone with the icon at the left end of the address bar.</li>
                       <li>Pause for about a second when you finish. Zara replies once you stop speaking.</li>
                       <li>Use headphones if Zara&apos;s voice is being picked up by your mic.</li>
                     </ul>
-                    <Button variant="link" size="sm" className="mt-4 h-auto p-0 text-[13px] text-info has-[>svg]:px-0" onClick={() => window.location.reload()}>
-                      <RotateCcw className="size-[13px]" /> Reload session
-                    </Button>
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      <Button variant="outline" size="sm" onClick={() => window.location.reload()}>
+                        <RotateCcw className="size-[13px]" /> Reload session
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setHelpOpen(false);
+                          setReportOpen(true);
+                        }}
+                      >
+                        Report a problem
+                      </Button>
+                    </div>
                   </PopoverContent>
                 </Popover>
+                <ReportProblem open={reportOpen} onOpenChange={setReportOpen} />
               </div>
             </section>
           </main>

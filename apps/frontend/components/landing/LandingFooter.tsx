@@ -38,7 +38,13 @@ const COLUMNS: { heading: string; links: FooterLink[] }[] = [
       { label: "Watch demo", href: DEMO_URL, kind: "external" },
     ],
   },
-  { heading: "Legal", links: [{ label: "Privacy Policy", href: "/privacy", kind: "page" }] },
+  {
+    heading: "Legal",
+    links: [
+      { label: "Terms of Use", href: "/terms", kind: "page" },
+      { label: "Privacy Policy", href: "/privacy", kind: "page" },
+    ],
+  },
   {
     heading: "Follow",
     links: [
@@ -167,7 +173,8 @@ export function LandingFooter() {
         </div>
 
         <div className="relative flex flex-col items-start justify-between gap-3 border-t border-white/[0.07] pb-[22px] pt-[18px] text-[12.5px] tracking-[-0.01em] text-white/40 sm:flex-row sm:items-center">
-          <span>&copy; {new Date().getFullYear()} DevPrep &middot; Built by Furqan</span>
+          {/* The page is made when the site is built, which can be a year earlier */}
+          <span suppressHydrationWarning>&copy; {new Date().getFullYear()} DevPrep &middot; Built by Furqan</span>
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" })}

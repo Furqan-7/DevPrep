@@ -10,7 +10,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import api from "@/lib/api";
 import { AuthShell } from "@/components/auth/AuthShell";
-import { AuthField, ErrorBanner, GoogleComingSoon, PasswordField, SubmitButton, readAxiosError, safeNext } from "@/components/auth/AuthFields";
+import { AuthField, AuthLink, Agreement, ErrorBanner, GoogleSignIn, PasswordField, SubmitButton, readAxiosError, safeNext } from "@/components/auth/AuthFields";
 import { FOOT, TEXT_LINK } from "@/components/auth/styles";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -60,10 +60,9 @@ function SignInForm() {
     setLoading(false);
   };
 
-  const signUp = searchParams.get("next") ? `/auth/signup?next=${encodeURIComponent(safeNext(searchParams))}` : "/auth/signup";
   const forgot = email.trim() ? `/auth/forgot-password?email=${encodeURIComponent(email.trim())}` : "/auth/forgot-password";
   return (
-    <AuthShell title="Welcome back." sub="Ready when you are." lead="Zara and all 24 interview roles are waiting." other={{ label: "Sign up", href: signUp }}>
+    <>
       {serverError && <ErrorBanner message={serverError} />}
 
       <form onSubmit={onSubmit} noValidate className="grid gap-4">
@@ -85,22 +84,27 @@ function SignInForm() {
         <SubmitButton loading={loading} label="Sign in" loadingLabel="Signing in…" />
       </form>
 
-      <GoogleComingSoon />
+      <GoogleSignIn next={safeNext(searchParams)}>
+        <Agreement by="continuing with Google" />
+      </GoogleSignIn>
 
       <p className={FOOT}>
         New to DevPrep?{" "}
-        <Link href={signUp} className={TEXT_LINK}>
+        <AuthLink href="/auth/signup" className={TEXT_LINK}>
           Create an account
-        </Link>
+        </AuthLink>
       </p>
-    </AuthShell>
+    </>
   );
 }
 
 export default function SignInPage() {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-[#0f0f0f]" />}>
-      <SignInForm />
-    </Suspense>
+    <AuthShell title="Welcome back." sub="Ready when you are." lead="Zara and all 24 interview roles are waiting." other={{ label: "Sign up", href: "/auth/signup" }}>
+      {/* The form waits for the scripts: what someone types before that would be lost. */}
+      <Suspense fallback={<div className="h-[258px]" />}>
+        <SignInForm />
+      </Suspense>
+    </AuthShell>
   );
 }

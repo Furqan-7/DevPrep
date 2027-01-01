@@ -6,6 +6,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { deviceHelp } from "@/lib/browser";
 import { submitAttempt, transcribe, ReportApiError, type AttemptResult } from "@/lib/interview/report";
 import { Mic, RotateCcw, Square } from "lucide-react";
 import { primaryBtn, secondaryBtn } from "./ui";
@@ -65,8 +66,8 @@ export function VoiceRetry({
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch {
-      setPhase({ name: "error", message: "Microphone access is blocked. Allow it in your browser's site settings, then try again." });
+    } catch (err) {
+      setPhase({ name: "error", message: deviceHelp("microphone", err) });
       return;
     }
     streamRef.current = stream;

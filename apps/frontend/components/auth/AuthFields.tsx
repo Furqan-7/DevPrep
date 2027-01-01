@@ -2,10 +2,14 @@
 
 /** Form building blocks for the pages around signing in. */
 
-import { useState, type InputHTMLAttributes, type ReactNode } from "react";
-import { AlertCircle, ArrowRight, CircleCheck, Eye, EyeOff, LoaderCircle } from "lucide-react";
+import { Suspense, useEffect, useState, type ComponentProps, type InputHTMLAttributes, type ReactNode } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { AlertCircle, CircleCheck, Eye, EyeOff, LoaderCircle } from "lucide-react";
+import { GOOGLE_SIGN_IN_URL, isGoogleAvailable } from "@/lib/account";
+import { inAppBrowser } from "@/lib/browser";
 import { cn } from "@/lib/utils";
-import { FIELD, LABEL, PRIMARY, SECONDARY } from "./styles";
+import { FIELD, LABEL, PRIMARY, SECONDARY, TEXT_LINK } from "./styles";
 
 type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "onChange" | "value"> & {
   id: string;
@@ -75,9 +79,7 @@ export function SubmitButton({ loading, label, loadingLabel }: { loading: boolea
           <LoaderCircle className="size-3.5 animate-spin" aria-hidden /> {loadingLabel}
         </>
       ) : (
-        <>
-          {label} <ArrowRight className="size-3.5" aria-hidden />
-        </>
+        label
       )}
     </button>
   );
@@ -112,24 +114,82 @@ function GoogleIcon() {
   );
 }
 
-/** "or" and the Google button, which can't be pressed until Google sign-in ships. */
-export function GoogleComingSoon() {
+/** Where to go after signing in with Google. Also shows the callback page that the sign-in began in this tab. */
+export const GOOGLE_NEXT_KEY = "google-next";
+
+/**
+ * "or" and the Google button, once the server says that Google sign-in is set up. Google
+ * refuses to work in the browsers inside other apps, so it isn't offered there.
+ */
+export function GoogleSignIn({ next, children }: { next: string; children?: ReactNode }) {
+  const [available, setAvailable] = useState(false);
+  useEffect(() => {
+    if (!inAppBrowser()) isGoogleAvailable().then(setAvailable, () => {});
+  }, []);
+  if (!available) return null;
   return (
     <>
       <div className="my-5 flex items-center gap-3 text-[11px] text-[#5f5f5f] before:h-px before:flex-1 before:bg-[#232323] after:h-px after:flex-1 after:bg-[#232323]">or</div>
-      <button type="button" disabled className={cn(SECONDARY, "h-[40px] w-full gap-2.5 text-[12px]")}>
+      <a href={GOOGLE_SIGN_IN_URL} onClick={() => sessionStorage.setItem(GOOGLE_NEXT_KEY, next)} className={cn(SECONDARY, "h-[40px] w-full gap-2.5 text-[12px]")}>
         <GoogleIcon />
         Continue with Google
-        <span className="font-normal text-[#8a8a8a]">Coming soon</span>
-      </button>
+      </a>
+      {children}
     </>
   );
 }
 
-/** Same-origin path from ?next= / ?returnUrl=, or the default dashboard. */
+/** What someone agrees to by making an account: "By creating an account you agree to…". */
+export function Agreement({ by }: { by: string }) {
+  return (
+    <p className="m-0 mt-4 text-[12px] leading-[18px] text-[#8a8a8a]">
+      By {by} you agree to our{" "}
+      <Link href="/terms" className={TEXT_LINK}>
+        Terms
+      </Link>{" "}
+      and{" "}
+      <Link href="/privacy" className={TEXT_LINK}>
+        Privacy Policy
+      </Link>
+      , and confirm that you&apos;re 18 or older.
+    </p>
+  );
+}
+
+/**
+ * The page of this website in ?next= / ?returnUrl=, or the dashboard. The address is read the way
+ * a browser does it first: "/\\example.com" and "/.//example.com" lead to another website too.
+ */
 export function safeNext(params: { get(name: string): string | null } | null): string {
   const next = params?.get("next") || params?.get("returnUrl");
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+  if (!next?.startsWith("/")) return "/dashboard";
+  try {
+    const here = "https://here.invalid";
+    const url = new URL(next, here);
+    const path = url.pathname + url.search + url.hash;
+    return url.origin === here && !path.startsWith("//") ? path : "/dashboard";
+  } catch {
+    return "/dashboard";
+  }
+}
+
+type AuthLinkProps = Omit<ComponentProps<typeof Link>, "href"> & { href: string };
+
+function LinkWithNext({ href, ...rest }: AuthLinkProps) {
+  const params = useSearchParams();
+  return <Link href={params.get("next") ? `${href}?next=${encodeURIComponent(safeNext(params))}` : href} {...rest} />;
+}
+
+/**
+ * A link between the sign-in pages that keeps where someone was heading (?next=). The address is only
+ * known in the browser, so the page starts with the plain link instead of waiting for the scripts.
+ */
+export function AuthLink(props: AuthLinkProps) {
+  return (
+    <Suspense fallback={<Link {...props} />}>
+      <LinkWithNext {...props} />
+    </Suspense>
+  );
 }
 
 /** Status and server message from an axios error; `network` means no response came back. */

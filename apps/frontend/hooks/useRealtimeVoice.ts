@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import type { MicVAD } from "@ricky0123/vad-web";
+import { deviceHelp } from "@/lib/browser";
 
 const WS_URL = process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:8080";
 
@@ -8,8 +9,12 @@ const RECONNECT_DELAYS_MS = [300, 1000, 2000, 4000, 8000, 8000, 10_000, 10_000, 
 const CONNECT_TIMEOUT_MS = 10_000;
 /** ws-server closes with this code when the interview was opened somewhere else. */
 const SUPERSEDED = 4001;
+/** ...and with this one when the interview isn't theirs, or they are no longer signed in. */
+const REFUSED = 4003;
 
 const NOT_REACHABLE = "We couldn't reach Zara. Check your connection, then reload the page to try again.";
+const NOT_OPENED = "This interview couldn't be opened. Please start it again.";
+const NO_VOICE = "Zara's voice isn't working right now. Read her messages here and answer out loud as usual.";
 
 export interface TtsMetrics {
   timeToFirstAudioMs?: number;
@@ -298,6 +303,7 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
   const questionNumRef = useRef(0);
   const heldAnswerRef = useRef<HeldAnswer | null>(null);
   const greetingRef = useRef(false); // Zara is still asking the opening question
+  const noVoiceRef = useRef(false); // what Zara said last came without sound
   const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reconnectAttemptRef = useRef(0);
@@ -600,6 +606,8 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
             const remainingSec = pcmPlayerRef.current?.getRemainingPlayTime() ?? 0;
             const cooldownMs = Math.max(150, Math.ceil(remainingSec * 1000) + 250);
             greetingRef.current = false;
+            noVoiceRef.current = data.silent === true;
+            if (noVoiceRef.current) setError(NO_VOICE);
 
             resumeTimerRef.current = setTimeout(() => {
               resumeTimerRef.current = null;
@@ -611,7 +619,7 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
           } else if (data.type === "turn_complete") {
             // The answer is saved: nothing to send again
             heldAnswerRef.current = null;
-            setError(null);
+            setError(noVoiceRef.current ? NO_VOICE : null);
             if (typeof data.questionNum === "number") questionNumRef.current = data.questionNum;
             lastTurnDataRef.current = {
               turnNumber: data.questionNum || 1,
@@ -641,6 +649,13 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
             setSilenceProgress(0);
           } else if (data.type === "error") {
             console.error("[useRealtimeVoice] Server error:", data.message);
+            if (data.refused) {
+              // Trying again on its own wouldn't help
+              cleanupMicrophone();
+              setError(data.message || NOT_OPENED);
+              ws.close();
+              return;
+            }
             heldAnswerRef.current = null;
             setError(data.message || "Something went wrong with that answer. Please say it again.");
             setIsTranscribing(false);
@@ -668,6 +683,9 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
         if (event.code === SUPERSEDED) {
           cleanupMicrophone();
           setError("This interview was opened in another tab. Carry on there, or reload this page to continue here.");
+        } else if (event.code === REFUSED) {
+          cleanupMicrophone();
+          setError(NOT_OPENED);
         } else {
           onDropRef.current();
         }
@@ -870,6 +888,11 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
           autoGainControl: true,
         },
       });
+      if (config?.sessionId && !sessionRef.current) {
+        // The interview was refused while the browser asked for the microphone
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
       micStreamRef.current = stream;
 
       // 3. Silero emits 16 kHz mono audio
@@ -1106,13 +1129,8 @@ export function useRealtimeVoice(options: UseRealtimeVoiceOptions = {}) {
       console.error("[useRealtimeVoice] Failed to start interview:", err);
       cleanupMicrophone();
       const name = (err as { name?: string })?.name;
-      if (name === "NotAllowedError" || name === "PermissionDeniedError") {
-        setError("Your browser is blocking the microphone. Allow it from the address bar, then reload the page.");
-      } else if (name === "NotFoundError" || name === "NotReadableError") {
-        setError("We couldn't use your microphone. Check that it's connected and not in use by another app, then reload the page.");
-      } else {
-        setError(NOT_REACHABLE);
-      }
+      const noMicrophone = ["NotAllowedError", "PermissionDeniedError", "NotFoundError", "NotReadableError"].includes(name ?? "");
+      setError(noMicrophone ? deviceHelp("microphone", err) : NOT_REACHABLE);
     } finally {
       isStartingInterviewRef.current = false;
     }
