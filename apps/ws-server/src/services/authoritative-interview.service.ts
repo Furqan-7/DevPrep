@@ -31,6 +31,9 @@ export interface AuthoritativeTurnInput {
 
 const BACKEND_URL = process.env.BACKEND_URL || "http://localhost:3001";
 
+/** The backend won't take this answer, with a reason the candidate should see, e.g. a daily limit. */
+export class TurnRefused extends Error {}
+
 /**
  * Authoritative Interview Service Bridge for ws-server.
  * Connects directly to the backend Authoritative Interview Engine via SSE stream.
@@ -68,6 +71,8 @@ export async function streamAuthoritativeInterviewTurn(
 
     if (!response.ok) {
         const errorText = await response.text().catch(() => "");
+        const reason = response.status === 429 ? messageIn(errorText) : null;
+        if (reason) throw new TurnRefused(reason);
         throw new Error(`Authoritative engine responded with ${response.status}: ${errorText || response.statusText}`);
     }
 
@@ -131,6 +136,15 @@ export async function streamAuthoritativeInterviewTurn(
     }
 
     return turnResult;
+}
+
+function messageIn(body: string): string | null {
+    try {
+        const { message } = JSON.parse(body);
+        return typeof message === "string" ? message : null;
+    } catch {
+        return null;
+    }
 }
 
 /**
