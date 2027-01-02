@@ -1,0 +1,134 @@
+{
+ "z01": [
+  "af_heart",
+  1,
+  "Be honest.",
+  "bi ˈɑnɪst."
+ ],
+ "z02": [
+  "af_heart",
+  1.05,
+  "When did you last say an interview answer out loud?",
+  "wˌɛn dˈɪd ju lˈæst sˈA ən ˈɪntəɹvjˌu ˈænsəɹɹ ˈWt lˈWd?"
+ ],
+ "z03": [
+  "af_heart",
+  1,
+  "I'm Zara, your AI interviewer.",
+  "Im zˈɑɹɹə, jʊɹ ˌAˈI ˈɪntəɹvjˌuəɹ."
+ ],
+ "z04": [
+  "af_heart",
+  1.05,
+  "Let's get you ready for the real one.",
+  "lˈɛts ɡɛt ju ɹˈɛdi fəɹðə ɹˈiᵊl wˌʌn."
+ ],
+ "z05": [
+  "af_heart",
+  1.05,
+  "Pick a role, or a company.",
+  "pˈɪk ə ɹˈOl, ɔɹ ə kˈʌmpəni."
+ ],
+ "z06": [
+  "af_heart",
+  1.05,
+  "Tailor it, then say it out loud.",
+  "tˈAləɹɹ ɪt, ðˈɛn sˈA ɪT ˈWt lˈWd."
+ ],
+ "z07": [
+  "af_heart",
+  1.05,
+  "What does an index do in a database?",
+  "wˌʌt dˈʌz ən ˈɪndɛks dˈu ɪn ə dˈATəbˌAs?"
+ ],
+ "z08": [
+  "af_heart",
+  1.05,
+  "When does an index slow you down?",
+  "wˌɛn dˈʌz ən ˈɪndɛks slˈO ju dˈWn?"
+ ],
+ "z09": [
+  "af_heart",
+  1.05,
+  "Writes just doubled. Which indexes go first?",
+  "ɹˈIts ʤˈʌst dˈʌbᵊld. wˌɪʧ ˈɪndɛksᵻz ɡˌO fˈɜɹst?"
+ ],
+ "c00": [
+  "am_michael",
+  1,
+  "Hello, hello!",
+  "hᵊlˈO, hᵊlˈO!"
+ ],
+ "z10": [
+  "af_heart",
+  1,
+  "Your turn. Go ahead.",
+  "jʊɹ tˈɜɹn. ɡˌO əhˈɛd."
+ ],
+ "c01": [
+  "am_michael",
+  1.05,
+  "I'd check which indexes our queries really use, then drop the rest, one at a time.",
+  "Id ʧˈɛk wˌɪʧ ˈɪndɛksᵻz ˌWəɹ kwˈiəɹɪz ɹˈiᵊli jˈus, ðˈɛn dɹˈɑp ðə ɹˈɛst, wˈʌn æTə tˈIm."
+ ],
+ "z11": [
+  "af_heart",
+  0.92,
+  "Then see what you missed, and say it again.",
+  "ðˈɛn sˈi wʌt ju mˈɪst, ænd sˈA ɪT əɡˈɛn."
+ ],
+ "c02": [
+  "am_michael",
+  0.95,
+  "Um, I'd just, add an index, and hope.",
+  "ˈʌm, Id ʤˈʌst, ˈæd ən ˈɪndɛks, ænd hˈOp."
+ ],
+ "c03": [
+  "am_michael",
+  1.05,
+  "I'd measure it first, then index the column we filter on.",
+  "Id mˈɛʒəɹɹ ɪt fˈɜɹst, ðˈɛn ˈɪndɛks ðə kˈɑlʌm wi fˈɪltəɹɹ ˈɔn."
+ ],
+ "z12": [
+  "af_heart",
+  1.05,
+  "Pick from twenty-four roles, or sixteen companies.",
+  "pˈɪk fɹʌm twˈɛntifˈoɹ ɹˈOlz, ɔɹ sˈɪkstin kˈʌmpəniz."
+ ],
+ "z13": [
+  "af_heart",
+  1.05,
+  "Your launch missed its goal. What now?",
+  "jʊɹ lˈɑnʧ mˈɪst ɪts ɡˈOl. wˌʌt nˈW?"
+ ],
+ "z14": [
+  "af_heart",
+  1.05,
+  "Walk me through something you built.",
+  "wˈɔk mˌi θɹu sˈʌmθɪŋ ju bˈɪlt."
+ ],
+ "z15": [
+  "af_heart",
+  1.05,
+  "Make it about your own projects.",
+  "mˌAk ɪT əbˌWt jʊɹ ˈOn pɹˈɑʤɛkts."
+ ],
+ "z16": [
+  "af_heart",
+  1.05,
+  "You used Redis in that chat app. What happens if it goes down?",
+  "ju jˈuzd ɹᵻdiz ɪn ðæt ʧˈæt ˈæp. wˌʌt hˈæpənz ɪf ɪt ɡOz dˈWn?"
+ ],
+ "z17": [
+  "af_heart",
+  1,
+  "You explained the trade-offs clearly. Next time, add a number, like how many users you had, or how much faster it got.",
+  "ju ɛksplˈAnd ðə tɹˈAdˈɔfs klˈɪɹli. nˈɛkst tˈIm, ˈæd ə nˈʌmbəɹ, lˈIk hˌW mˈɛni jˈuzəɹz ju hˌæd, ɔɹ hˌW mˈʌʧ fˈæstəɹɹ ɪt ɡˈɑt."
+ ],
+ "z18": [
+  "af_heart",
+  0.95,
+  "Ace the interview, before it begins.",
+  "ˈAs ðɪ ˈɪntəɹvjˌu, bᵻfˌoɹ ɪt bɪɡˈɪnz."
+ ]
+}

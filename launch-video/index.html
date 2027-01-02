@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>DevPrep launch film</title>
+<style>
+@font-face{font-family:Inter;src:url(fonts/InterLatinVar.woff2) format('woff2');font-weight:100 900}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#070708}
+body{font-family:Inter,sans-serif;color:#f0f0f0;font-weight:500;letter-spacing:-.04em;-webkit-font-smoothing:antialiased;font-kerning:normal}
+canvas{display:block}
+.full{position:absolute;inset:0;width:1920px;height:1080px}
+#stage{position:absolute;inset:0;overflow:hidden}
+#stage>*,.abs{position:absolute;left:0;top:0}
+.abs.in{left:50%;top:50%}
+svg{display:block;flex:none}
+.h{white-space:nowrap;letter-spacing:-.05em;line-height:1.08}
+.cap{text-align:center;white-space:nowrap;letter-spacing:-.035em;line-height:1.32;font-size:50px}
+.cap.left{text-align:left}
+.cap span{display:inline-block}
+.dot{width:16px;height:16px;border-radius:50%;background:#3ecf8e;box-shadow:0 0 22px 3px rgba(62,207,142,.5)}
+.panel{background:#0f0f0f;border:1.5px solid #2b2b2b;box-shadow:0 50px 120px rgba(0,0,0,.45);overflow:hidden}
+.btn{display:flex;align-items:center;justify-content:center;gap:14px;white-space:nowrap;border-radius:16px;font-weight:600;letter-spacing:-.025em;border:1.5px solid #3a3a3a;background:#1d1d1d;color:#ededed;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.07)}
+.btn i{position:absolute;inset:-1.5px;border-radius:inherit;border:1.5px solid rgba(255,255,255,.8);background:linear-gradient(180deg,#fff 0%,#f1f1f1 40%,#d2d2d2 100%);box-shadow:0 5px 26px rgba(0,0,0,.45)}
+.btn>*{position:relative}.btn>i{position:absolute}
+.mu{color:#8a8a8a;font-weight:400;letter-spacing:-.02em}
+.chip{display:inline-flex;align-items:center;white-space:nowrap;height:44px;padding:0 18px;border-radius:12px;border:1.5px solid #2f2f31;background:rgba(20,20,21,.82);font-size:22px;color:#a6a6aa;letter-spacing:-.02em;font-weight:450}
+.card{border:1.5px solid #222;background:#141414}
+#wave{position:absolute;left:0;top:0;width:1920px;height:540px}
+#wave canvas{position:absolute;inset:0}
+#waveSharp{-webkit-mask-image:linear-gradient(90deg,transparent 4%,#000 24%,#000 76%,transparent 96%)}
+#waveSoft{filter:blur(13px);opacity:.62}
+.score{display:inline-flex;align-items:center;justify-content:center;height:64px;min-width:112px;border-radius:18px;font-size:32px;font-weight:550;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.score small{font-size:24px;opacity:.6;margin-left:2px}
+#stage{isolation:isolate}#cur{z-index:9}
+</style></head><body>
+<canvas id="light" class="full" width="1920" height="1080"></canvas>
+<canvas id="dust" class="full" width="1920" height="1080"></canvas>
+<div id="wave"><canvas id="waveSoft" width="1920" height="540"></canvas><canvas id="waveSharp" width="1920" height="540"></canvas></div>
+<div id="stage"></div>
+<canvas id="wash" class="full" width="1920" height="1080"></canvas>
+<svg id="cur" width="84" height="96" viewBox="0 0 84 96" style="position:absolute;left:0;top:0;overflow:visible;filter:drop-shadow(0 10px 14px rgba(0,0,0,.5))"><path d="M8 6 L8 74 L26 58 L38 85 L52 79 L40 53 L65 51 Z" fill="#fff" stroke="#161618" stroke-width="7" stroke-linejoin="round"/></svg>
+<script src="data.js"></script><script src="icons.js"></script><script src="engine.js"></script><script src="scenes-a.js"></script><script src="scenes-b.js"></script><script src="main.js"></script>
+</body></html>
