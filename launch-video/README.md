@@ -1,6 +1,6 @@
 # DevPrep launch video
 
-The source of the 92-second launch film (1920 x 1080, 30 fps). Every frame is drawn from code, so any word, colour or moment can be changed and the film rendered again. Nothing here is part of the app.
+The source of two films (1920 x 1080, 30 fps): the full 92-second launch film, and a 30-second cut for X and LinkedIn in `short/`. Every frame is drawn from code, so any word, colour or moment can be changed and the film rendered again. Nothing here is part of the app.
 
 | File | What it holds |
 | --- | --- |
@@ -26,6 +26,16 @@ The film lands in `out/devprep-launch.mp4`. To look at single moments instead, g
 ```bash
 node shot.js out/sheet.jpg 3 2.6 12.0 24.0
 ```
+
+## The 30-second cut
+
+`short/film.js` holds its scenes, `short/timeline.json` its voice times and `short/mix.py` its music. It shares the engine and the icons with the full film. Its cuts sit on the beat of the music, and its first frame is meant to be the thumbnail, so keep the question complete on frame 0.
+
+```bash
+./short/render.sh
+```
+
+The film lands in `short/out/devprep-launch-30s.mp4`. For single moments, run `FILM=short node shot.js short/out/sheet.jpg 3 0 6.9 8.9`. In `short/voice/`, the stumbled answer is recorded in pieces (`phon.json`) and joined with its pauses by `stumble.py`; `phon-film.json` lists the lines that `align.py` times.
 
 ## Change a line
 

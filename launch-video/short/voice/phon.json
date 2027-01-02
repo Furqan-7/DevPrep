@@ -1,0 +1,104 @@
+{
+ "h1": [
+  "af_heart",
+  1,
+  "Tell me about yourself.",
+  "tˈɛl mi əbˌWt jʊɹsˈɛlf."
+ ],
+ "ua": [
+  "am_michael",
+  0.9,
+  "Um,",
+  "ˈʌm,"
+ ],
+ "ub": [
+  "am_michael",
+  1.02,
+  "so, basically,",
+  "sˈO, bˈAsɪkli,"
+ ],
+ "uc": [
+  "am_michael",
+  0.98,
+  "I'm, um,",
+  "ˈIm, ˈʌm,"
+ ],
+ "ud": [
+  "am_michael",
+  1.1,
+  "basically a developer?",
+  "bˈAsɪkli ə dɪvˈɛləpəɹ?"
+ ],
+ "uf": [
+  "am_michael",
+  0.98,
+  "I code things.",
+  "I kˈOd θˈɪŋz."
+ ],
+ "h2": [
+  "af_heart",
+  1,
+  "That sounded better in your head.",
+  "ðˈæt sˈWndᵻd bˈɛTəɹ ɪn jʊɹ hˈɛd."
+ ],
+ "h3": [
+  "af_heart",
+  1.05,
+  "Good thing this isn't the real interview.",
+  "ɡˈʊd θˈɪŋ ðɪs ˈɪzᵊnt ðə ɹˈiᵊl ˈɪntəɹvjˌu."
+ ],
+ "h4": [
+  "af_heart",
+  1,
+  "Four out of ten.",
+  "fˈɔɹ ˌWt əv tˈɛn."
+ ],
+ "h4b": [
+  "af_heart",
+  0.95,
+  "Again.",
+  "əɡˈɛn."
+ ],
+ "u2": [
+  "am_michael",
+  1.08,
+  "I'm a backend developer. I built a chat app that five thousand students use.",
+  "Im ə bˈækˌɛnd dɪvˈɛləpəɹ. I bˈɪlt ə ʧˈæt ˌæp ðæt fˈIv θˈWzᵊnd stˈudᵊnts jˈuz."
+ ],
+ "h5": [
+  "af_heart",
+  1,
+  "Now that's an answer.",
+  "nˈW ðˈæts ən ˈænsəɹ."
+ ],
+ "h6": [
+  "af_heart",
+  1.08,
+  "Twenty-four roles.",
+  "twˈɛntifˌɔɹ ɹˈOlz."
+ ],
+ "h7": [
+  "af_heart",
+  1.08,
+  "Sixteen companies.",
+  "sˈɪkstin kˈʌmpəniz."
+ ],
+ "h8": [
+  "af_heart",
+  1.05,
+  "Even your own resume.",
+  "ˈivən jʊɹ ˈOn ɹˈɛzəmˌA."
+ ],
+ "h9": [
+  "af_heart",
+  0.97,
+  "Ace the interview, before it begins.",
+  "ˈAs ði ˈɪntəɹvjˌu, bᵻfˌɔɹ ɪt bɪɡˈɪnz."
+ ],
+ "h10": [
+  "af_heart",
+  0.95,
+  "Your turn.",
+  "jʊɹ tˈɜɹn."
+ ]
+}
