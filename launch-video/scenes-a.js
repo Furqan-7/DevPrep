@@ -87,7 +87,7 @@ const dialog = add('<div class="panel" style="border-radius:84px"></div>');
     cards.forEach((k, i) => {
       const a = P(t, 12.42 + i * .07, .5); k.c.style.transform = `translateY(${((1 - a) * 34).toFixed(1)}px)`; vis(k.c, a * (i ? lerp(1, .45, zoom) : 1)); k.hv.style.opacity = on[i]; k.rim.style.opacity = on[i] * .9;
       vis(k.tx, P(t, 12.58 + i * .07, .4));
-      orb(k.cv, t, { size: 190, e: .12 + .25 * on[i], seed: i * 2 + 1, rows: 15, cols: 44, dot: 2.1, R: .37, spin: i ? -.9 : .9 });
+      orb(k.cv, t, { size: 190, e: .12 + .25 * on[i], seed: i * 2 + 1, dot: 1.05, R: .37, spin: i ? -.9 : .9 });
     });
   });
 }
@@ -152,7 +152,7 @@ const setup = add('<div class="panel" style="z-index:2;width:1060px;height:930px
       put(c.el, lerp(1236, rx, k), lerp(CY + d * 318, ry, k), { s: ss, o: lerp(clamp(1 - .78 * ad), 1, k) * (ad > 1.4 && k === 0 ? 0 : 1), b: (1 - k) * Math.min(ad, 1) * 3.5, pre: k < 1 ? `perspective(1500px) rotateX(${(-d * 20 * (1 - k)).toFixed(2)}deg)` : '' });
       const os = lerp(1, .46, k); c.cv.style.transform = `translate(${lerp(34, 18, k)}px,-50%) scale(${os})`; c.tx.style.transform = `translateY(-50%) scale(${lerp(1, .56, k)})`; c.tx.style.left = lerp(282, 138, k) + 'px';
       c.el.style.zIndex = 3; const sel = P(t, 30.62, .3) * (i === 2); c.sel.style.opacity = sel; c.rd.style.cssText += `;right:36px;width:38px;height:38px;margin-top:-19px;opacity:${k};border-color:${sel > .5 ? '#f0f0f0' : '#5a5a5e'}`; c.rb.style.opacity = sel;
-      if (ad < 1.5 || k > 0) orb(c.cv, t, { size: 210, e: e * 1.1 + .05, seed: 1 + i * 1.9, rows: 17, cols: 50, dot: 2.1, R: .37, spin: .8 + i * .25 });
+      if (ad < 1.5 || k > 0) orb(c.cv, t, { size: 210, e: e * .85 + .05, seed: 1 + i * 1.9, dot: 1.05, R: .37, spin: .8 + i * .25 });
     });
     caps.forEach((c, i) => { const d = i - idx, L = LINES[ids[i]]; put(c, 120 + c.offsetWidth / 2, CY - d * -130, { o: clamp(1 - Math.abs(d) * 2.4) * P(t, i ? 0 : 22.5, .4) * (1 - P(t, 30.0, .15, lin)), b: Math.min(Math.abs(d), 1) * 12 }); c.sync(t); });
     const done = P(t, 31.34, .24), ah = P(t, 31.02, .16) , pr = Math.sin(clamp((t - 31.2) / .14) * Math.PI) * .05;

@@ -105,26 +105,25 @@ function dust(t, o) {
 }
 
 /* ── the dotted sphere: a hollow, rotating band of dots that the voice pushes outward ── */
-function orb(canvas, t, { size, e = 0, R = .34, tint = [255, 255, 255], low = [150, 150, 158], seed = 0, rows = 34, cols = 92, dot = 1, spin = .42, open = 1 }) {
+function orb(canvas, t, { size, e = 0, R = .34, tint = [255, 255, 255], low = [150, 150, 158], seed = 0, dot = 1, spin = .42, hole = 0, tilt = .74, band = .54 }) {
   const c = canvas.ctx || (canvas.ctx = canvas.getContext('2d')); c.clearRect(0, 0, size, size);
-  const mid = size / 2, rad = size * R, rot = t * spin + seed, tx = .46, ct = Math.cos(tx), st = Math.sin(tx), pts = [];
-  for (let j = 0; j < rows; j++) {
-    const v = j / (rows - 1), la = lerp(.86, -1.02, v), pole = Math.pow(Math.cos(la), .6);
-    for (let i = 0; i < cols; i++) {
-      const th = (i / cols) * Math.PI * 2 + (j % 2) * (Math.PI / cols);
-      const wave = Math.sin(th * 4 + t * 1.9 + seed) * .42 + Math.sin(th * 7 - t * 2.7 + seed * 2) * .34 + Math.sin(th * 12 + t * 4.1) * .24;
-      const top = clamp(1.15 - v * 1.05), r = rad * (1 + (.035 + e * .24) * wave * (.35 + top) + e * .05), y0 = Math.sin(la) * (1 + e * .05) + (.085 + e * .28) * wave * top * pole;
-      const x = Math.cos(la) * Math.cos(th + rot) * r, z = Math.cos(la) * Math.sin(th + rot) * r, y = y0 * rad;
-      const yy = y * ct - z * st, zz = y * st + z * ct, d = zz / rad, rim = Math.pow(clamp(Math.hypot(x, yy) / rad, 0, 1.25), 2.6);
-      const f = 1 + d * .16, a = (.10 + .9 * rim) * (d > 0 ? 1 : .42) * lerp(1, .55, v) * lerp(1, clamp(rim * 1.5 + .06), open);
-      pts.push([mid + x * f, mid - yy * f, a, (d > 0 ? 1 : .8) * f, v, x / rad]);
+  // a band of dot columns around a ball, tipped so that the near side hangs from the top and the far side shows faintly below
+  const cols = 44, rows = 10, mid = size / 2, rad = size * R, rot = t * spin + seed, ct = Math.cos(tilt), st = Math.sin(tilt), pts = [];
+  for (let i = 0; i < cols; i++) {
+    const th = (i / cols) * Math.PI * 2, a = th + rot;
+    const w = Math.sin(th * 2 + t * 1.25 + seed) * .5 + Math.sin(th * 3 - t * 1.7 + seed * 2) * .34 + Math.sin(th * 5 + t * 2.9) * .22;
+    const shift = w * (.09 + e * .40), half = band * (1 + e * .20 * Math.sin(th * 4 - t * 2.3 + seed)), puff = 1 + e * .09 * Math.sin(th * 3 + t * 2.1);
+    for (let j = 0; j < rows; j++) {
+      const la = shift + lerp(half, -half, j / (rows - 1)), x = Math.cos(la) * Math.sin(a), z = Math.cos(la) * Math.cos(a), y = Math.sin(la);
+      const yy = (y * ct + z * st) * puff, zz = z * ct - y * st, near = clamp(zz * 1.5 + .5), f = 1 + zz * .07;
+      let o = lerp(.26, 1, near * near * (3 - 2 * near)); if (hole) o *= 1 - hole * clamp(1.7 - Math.hypot(x * .9, yy * 1.5) * 2.3); // room for a number in the middle
+      pts.push([zz, mid + x * puff * rad * f, mid - yy * rad * f, o, lerp(.6, 1, near) * f, clamp(.5 - yy * .62)]);
     }
   }
-  const drift = Math.sin(t * .7 + seed) * .9;
-  for (const [x, y, a, s, v, sx] of pts) {
-    const side = clamp(.72 + .42 * sx * drift), k = clamp(v * 1.25);
-    c.globalAlpha = clamp(a * (.8 + e * .5) * lerp(.72, 1.1, side)); c.fillStyle = `rgb(${lerp(tint[0], low[0], k) | 0},${lerp(tint[1], low[1], k) | 0},${lerp(tint[2], low[2], k) | 0})`;
-    c.beginPath(); c.arc(x, y, size * .0042 * s * dot, 0, 6.3); c.fill();
+  pts.sort((p, q) => p[0] - q[0]);
+  for (const [, x, y, o, s, k] of pts) {
+    c.globalAlpha = clamp(o * (.84 + e * .4)); c.fillStyle = `rgb(${lerp(tint[0], low[0], k) | 0},${lerp(tint[1], low[1], k) | 0},${lerp(tint[2], low[2], k) | 0})`;
+    c.beginPath(); c.arc(x, y, rad * .0285 * s * dot * (1 + e * .22), 0, 6.3); c.fill();
   }
   c.globalAlpha = 1;
 }
@@ -134,16 +133,16 @@ const waveEl = document.getElementById('wave'), waveS = document.getElementById(
 function wave(t, { o = 1, x = 0, y = CY, conv = 0, grow = 1, gain = 1, idle = .05, tint = [255, 255, 255], left = [196, 202, 214], right = [255, 232, 204], width = 1 }) {
   waveEl.style.display = o > .004 ? '' : 'none'; if (o <= .004) return;
   waveEl.style.opacity = o; waveEl.style.transform = `translate(${x}px,${y - 270}px)`;
-  const N = 84, gap = 22.5, cw = 9;
+  const N = 46, gap = 41, cw = 17;
   for (const c of [waveS, waveB]) {
     c.clearRect(0, 0, W, 540);
     for (let i = 0; i < N; i++) {
       const u = i - (N - 1) / 2, d = Math.abs(u), k = d / (N / 2);
-      const speak = env(t - d * .0125), shape = Math.pow(Math.cos(clamp(k) * 1.5), .9);
-      const wob = .22 + .5 * noise1(i * .52 + t * 2.3) + .42 * noise1(i * 1.7 - t * 3.1) * (.5 + .5 * Math.sin(i * .9 + t * 5));
-      let hh = cw + 300 * gain * grow * shape * (speak * clamp(wob, .06, 1) + idle * (.5 + .5 * Math.sin(i * .33 - t * 3.4)));
+      const speak = env(t - d * .023), shape = Math.pow(Math.cos(clamp(k) * 1.5), .9);
+      const wob = .22 + .5 * noise1(i * .7 + t * 2.3) + .42 * noise1(i * 1.9 - t * 3.1) * (.5 + .5 * Math.sin(i * 1.3 + t * 5));
+      let hh = cw + 300 * gain * grow * shape * (speak * clamp(wob, .06, 1) + idle * (.5 + .5 * Math.sin(i * .6 - t * 3.4)));
       const pull = Math.pow(1 - conv, 1.4); hh = lerp(cw, hh, pull);
-      const px = CX + u * gap * width * pull, stretch = conv > 0 ? 1 + conv * 5 * (1 - conv) * 4 * clamp(k + .2) : 1;
+      const px = CX + u * gap * width * pull, stretch = conv > 0 ? 1 + conv * 1.5 * (1 - conv) * 4 * clamp(k + .2) : 1;
       const col = u < 0 ? [0, 1, 2].map((q) => lerp(tint[q], left[q], clamp(k * 1.3))) : [0, 1, 2].map((q) => lerp(tint[q], right[q], clamp(k * 1.3)));
       c.globalAlpha = clamp(1.05 - k * .72) * (.58 + .42 * clamp(speak * 1.4 + .3)); c.fillStyle = `rgb(${col.map(Math.round)})`;
       c.beginPath(); c.roundRect(px - (cw * stretch) / 2, 270 - hh / 2, cw * stretch, hh, cw / 2); c.fill();

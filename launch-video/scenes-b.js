@@ -136,7 +136,7 @@ const pick = add('<div></div>');
   scene(78.5, 86.9, [cv, num, of, dot, cap], (t) => {
     const a = P(t, 78.5, 1.0, soft), ex = P(t, 86.1, .5, inn), y = 366;
     put(cv, CX, y + (1 - a) * 90, { o: P(t, 78.6, .4, lin) * (1 - ex), b: 30 * (1 - P(t, 78.6, .9)) + ex * 30, s: lerp(1.25, 1, a) * (1 + ex * .22) });
-    orb(cv, t, { size: 860, e: env(t) * .85, R: .31, tint: [226, 255, 240], low: [62, 190, 134], rows: 38, cols: 104, dot: .92, spin: .36 });
+    orb(cv, t, { size: 860, e: env(t) * .6, R: .315, tint: [232, 255, 243], low: [62, 190, 134], spin: .36, hole: .94, tilt: .9, band: .47 });
     const n = Math.round(82 * P(t, 78.95, 1.5, bez(.2, .6, .2, 1))), p = P(t, 78.95, .5); num.textContent = n;
     put(num, CX, y - 14, { o: p * (1 - ex), b: (1 - p) * 12 + ex * 18, s: lerp(.86, 1, p) }); put(of, CX, y + 96, { o: P(t, 79.3, .5) * (1 - ex), b: ex * 14 });
     const w = cap.offsetWidth; put(cap, CX + 20, 838, { o: P(t, 79.0, .5) * (1 - ex), b: ex * 16 }); cap.sync(t); put(dot, CX + 20 - w / 2 - 40, 838 - cap.offsetHeight / 2 + 31, { o: P(t, 79.0, .4) * (1 - ex), s: lerp(.2, 1, P(t, 79, .5)), b: ex * 10 });

@@ -78,7 +78,7 @@ function pointer(t) {
   const k = p[3], at = (v) => (typeof v === 'function' ? v() : v); let i = k.findIndex((q) => q[0] > t); if (i < 0) i = k.length; if (i === 0) i = 1;
   const [ta, a] = k[i - 1], [tb, b] = k[Math.min(i, k.length - 1)], e = bez(.5, .05, .2, 1)(clamp((t - ta) / Math.max(.001, tb - ta))), A = at(a), B = at(b), dx = B[0] - A[0], dy = B[1] - A[1], far = Math.hypot(dx, dy), bow = Math.sin(e * Math.PI) * Math.min(70, far * .09);
   const x = lerp(A[0], B[0], e) + (far ? (-dy / far) * bow : 0), y = lerp(A[1], B[1], e) + (far ? (dx / far) * bow : 0), c = CLICKS.reduce((m, q) => Math.max(m, Math.sin(clamp((t - q + .02) / .17) * Math.PI)), 0);
-  cur.style.display = ''; cur.style.opacity = P(t, p[0], .1, lin) * (1 - P(t, p[1] - .12, .12, lin)); cur.style.transform = `translate(${(x - 8).toFixed(1)}px,${(y - 6).toFixed(1)}px) rotate(${(clamp(dx / 900, -1, 1) * 9 * Math.sin(e * Math.PI)).toFixed(2)}deg) scale(${(p[2] * .82 * (1 - .13 * c)).toFixed(3)})`; cur.style.transformOrigin = '8px 6px';
+  cur.style.display = ''; cur.style.opacity = P(t, p[0], .1, lin) * (1 - P(t, p[1] - .12, .12, lin)); cur.style.transform = `translate(${(x - 8).toFixed(1)}px,${(y - 6).toFixed(1)}px) rotate(${(clamp(dx / 900, -1, 1) * 9 * Math.sin(e * Math.PI)).toFixed(2)}deg) scale(${(p[2] * 1.06 * (1 - .13 * c)).toFixed(3)})`; cur.style.transformOrigin = '8px 6px';
 }
 
 const shared = new Map(); // elements used by more than one scene are only hidden when none of them is on
